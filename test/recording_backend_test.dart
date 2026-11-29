@@ -5,9 +5,9 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remya_screen_capture/features/recording/recording_backend.dart';
-import 'package:remya_screen_capture/features/screenshot/capture_geometry.dart';
 
 import 'fake_app_preferences.dart';
+import 'test_helpers.dart';
 
 void main() {
   test(
@@ -40,19 +40,16 @@ void main() {
     },
   );
 
-  final output = CaptureMonitor({
-    'id': 2,
-    'name': 'DP-TEST',
-    'focused': true,
-    'activeWorkspace': {'id': 3},
-    'specialWorkspace': {},
-    'x': -1600,
-    'y': 20,
-    'width': 2560,
-    'height': 1440,
-    'scale': 1.6,
-    'transform': 0,
-  });
+  final output = testCaptureMonitor(
+    id: 2,
+    name: 'DP-TEST',
+    activeWorkspaceId: 3,
+    x: -1600,
+    y: 20,
+    width: 2560,
+    height: 1440,
+    scale: 1.6,
+  );
 
   test(
     'recording uses output names or logical coordinates with signed origins',

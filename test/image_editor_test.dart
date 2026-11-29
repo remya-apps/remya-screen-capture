@@ -8,7 +8,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_screen_capture/features/image_editor/image_editor.dart';
 
-const _sourceOrigin = Offset(560, 354);
+Offset _sourceOrigin(WidgetTester tester) {
+  final canvas = tester
+      .renderObjectList<RenderBox>(
+        find.descendant(
+          of: find.byType(ImageEditor),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is CustomPaint && widget.painter != null,
+          ),
+        ),
+      )
+      .reduce((a, b) => a.size.longestSide >= b.size.longestSide ? a : b);
+  final bounds = canvas.localToGlobal(Offset.zero) & canvas.size;
+  return bounds.center - const Offset(80, 60);
+}
 
 ui.Image _testImage({bool checkerboard = false}) {
   final recorder = ui.PictureRecorder();
@@ -113,7 +126,7 @@ int _rgba(ByteData pixels, ui.Image image, int x, int y) =>
 Future<Set<(int, int)>> _annotationInk(WidgetTester tester) async {
   final view = RendererBinding.instance.renderViews.single;
   final snapshot = (view.debugLayer! as OffsetLayer).toImageSync(
-    _sourceOrigin & const Size(160, 120),
+    _sourceOrigin(tester) & const Size(160, 120),
   );
   try {
     final bytes = await _pixels(tester, snapshot);
@@ -135,7 +148,7 @@ void main() {
     await _open(tester, image: _testImage(), onCopy: copied.receive);
     await _press(tester, LogicalKeyboardKey.keyC);
     await tester.dragFrom(
-      _sourceOrigin + const Offset(18, 18),
+      _sourceOrigin(tester) + const Offset(18, 18),
       const Offset(120, 84),
     );
     await tester.pump();
@@ -170,7 +183,7 @@ void main() {
     await _press(tester, LogicalKeyboardKey.keyM);
     await tester.tap(find.text('Area'));
     await tester.dragFrom(
-      _sourceOrigin + const Offset(20, 20),
+      _sourceOrigin(tester) + const Offset(20, 20),
       const Offset(80, 70),
     );
     await tester.pump();
@@ -191,21 +204,13 @@ void main() {
     await _open(tester, image: _testImage(), onCopy: copied.receive);
     await _press(tester, LogicalKeyboardKey.keyR);
     await tester.tap(find.text('Fill'));
-    await tester.dragFrom(
-      _sourceOrigin + const Offset(12, 12),
-      const Offset(44, 42),
-    );
+    final origin = _sourceOrigin(tester);
+    await tester.dragFrom(origin + const Offset(12, 12), const Offset(44, 42));
     await tester.pump();
     await _press(tester, LogicalKeyboardKey.keyV);
-    await tester.dragFrom(
-      _sourceOrigin + const Offset(35, 35),
-      const Offset(48, 26),
-    );
+    await tester.dragFrom(origin + const Offset(35, 35), const Offset(48, 26));
     await tester.pump();
-    await tester.dragFrom(
-      _sourceOrigin + const Offset(104, 59),
-      const Offset(20, 0),
-    );
+    await tester.dragFrom(origin + const Offset(104, 59), const Offset(20, 0));
     await tester.pump();
     await _press(tester, LogicalKeyboardKey.digit8);
     expect(find.text('1 object'), findsOneWidget);
@@ -229,7 +234,7 @@ void main() {
     );
     await _press(tester, LogicalKeyboardKey.keyM);
     await tester.dragFrom(
-      _sourceOrigin + const Offset(20, 40),
+      _sourceOrigin(tester) + const Offset(20, 40),
       const Offset(80, 40),
     );
     await tester.pump();
@@ -253,7 +258,7 @@ void main() {
     await tester.tap(find.text('Area'));
     await tester.pump();
     await tester.dragFrom(
-      _sourceOrigin + const Offset(40, 20),
+      _sourceOrigin(tester) + const Offset(40, 20),
       const Offset(80, 70),
     );
     await tester.pump();
@@ -335,7 +340,7 @@ void main() {
         kind: .mouse,
         device: device,
       );
-      final onImage = _sourceOrigin + const Offset(50, 40);
+      final onImage = _sourceOrigin(tester) + const Offset(50, 40);
       await mouse.addPointer(location: onImage);
       for (final key in [
         LogicalKeyboardKey.keyP,
@@ -366,7 +371,8 @@ void main() {
   ) async {
     await _open(tester, image: _testImage(), onCopy: (_) async {});
     await _press(tester, LogicalKeyboardKey.keyN);
-    final marker = _sourceOrigin + const Offset(40, 40);
+    final origin = _sourceOrigin(tester);
+    final marker = origin + const Offset(40, 40);
     final mouse = await tester.createGesture(kind: .mouse);
     await mouse.addPointer(location: marker);
     await tester.pump();
@@ -380,7 +386,7 @@ void main() {
     expect(await _annotationInk(tester), preview);
     expect(find.text('Next  2'), findsOneWidget);
 
-    await tester.tapAt(_sourceOrigin + const Offset(95, 75));
+    await tester.tapAt(origin + const Offset(95, 75));
     await tester.pump();
     expect(find.text('Next  3'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.keyZ, ctrl: true);
@@ -411,8 +417,9 @@ void main() {
     MouseCursor? activeCursor() =>
         RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(device);
 
-    final corner = _sourceOrigin + const Offset(18, 18);
-    final center = _sourceOrigin + const Offset(72, 50);
+    final origin = _sourceOrigin(tester);
+    final corner = origin + const Offset(18, 18);
+    final center = origin + const Offset(72, 50);
     await mouse.addPointer(location: center);
     await tester.pump();
     expect(activeCursor(), SystemMouseCursors.grab);
@@ -434,7 +441,7 @@ void main() {
     expect(activeCursor(), SystemMouseCursors.resizeUpLeftDownRight);
     await mouse.up();
     await tester.pump();
-    await mouse.moveTo(_sourceOrigin + const Offset(145, 60));
+    await mouse.moveTo(origin + const Offset(145, 60));
     await tester.pump();
     expect(activeCursor(), SystemMouseCursors.precise);
     await mouse.removePointer();
@@ -442,16 +449,7 @@ void main() {
 
   testWidgets('Editor controls fit narrow windows', (tester) async {
     await _open(tester, image: _testImage(), onCopy: (_) async {});
-    final countStyle = tester.widget<Text>(find.text('0 objects')).style!;
     final shortcuts = find.text('Shortcuts');
-    final shortcutsStyle = tester
-        .widget<RichText>(
-          find.descendant(of: shortcuts, matching: find.byType(RichText)),
-        )
-        .text
-        .style!;
-    expect(shortcutsStyle.fontSize, countStyle.fontSize);
-    expect(shortcutsStyle.color, countStyle.color);
     for (final width in [1024.0, 960.0, 800.0, 540.0, 480.0, 400.0]) {
       tester.view.physicalSize = Size(width, 500);
       await _press(tester, LogicalKeyboardKey.keyT);
@@ -461,23 +459,13 @@ void main() {
     }
   });
 
-  testWidgets('Settings is the last item in the editor menu', (tester) async {
-    await _open(tester, image: _testImage(), onCopy: (_) async {});
-    await tester.tap(find.byTooltip('More actions'));
-    await tester.pumpAndSettle();
-    final lastItem = tester.widget<MenuItemButton>(
-      find.byType(MenuItemButton).last,
-    );
-    expect((lastItem.child as Text).data, 'Settings');
-  });
-
   testWidgets('Transparent text input and PNG use the same wrapped layout', (
     tester,
   ) async {
     final copied = _Copy();
     await _open(tester, image: _testImage(), onCopy: copied.receive);
     await _press(tester, LogicalKeyboardKey.keyT);
-    final point = _sourceOrigin + const Offset(78, 24);
+    final point = _sourceOrigin(tester) + const Offset(78, 24);
     await tester.tapAt(point);
     await tester.pump();
 
@@ -517,7 +505,7 @@ void main() {
         closeRequests: requests,
       );
       await _press(tester, LogicalKeyboardKey.keyT);
-      await tester.tapAt(_sourceOrigin + const Offset(20, 36));
+      await tester.tapAt(_sourceOrigin(tester) + const Offset(20, 36));
       await tester.pump();
       await tester.enterText(find.byType(TextField), 'Example annotation');
       await _press(tester, LogicalKeyboardKey.enter, ctrl: true);

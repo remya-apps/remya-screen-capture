@@ -34,11 +34,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  // The color store checks the history file with real I/O.
-  Future<void> settle(WidgetTester tester) async {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+  // Wait for async ColorPickerStore I/O without relying on a fixed sleep.
+  Future<void> settleUntil(
+    WidgetTester tester,
+    bool Function() condition,
+  ) async {
+    await tester.pump();
+    final deadline = DateTime.now().add(const Duration(seconds: 2));
+    while (!condition() && DateTime.now().isBefore(deadline)) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+    }
     await tester.pumpAndSettle();
   }
 
@@ -92,7 +98,14 @@ void main() {
     await tester.ensureVisible(hex);
     await tester.pumpAndSettle();
     await tester.tap(hex);
-    await settle(tester);
+    await settleUntil(
+      tester,
+      () =>
+          !(preferences.values['color-picker'] as Map)['formats'].contains(
+            'hex',
+          ) &&
+          tester.widget<Switch>(switchOf('format-rgb')).onChanged != null,
+    );
     final saved = preferences.values['color-picker'] as Map;
     expect(saved['formats'], isNot(contains('hex')));
     expect(saved['defaultFormat'], 'rgb');
@@ -101,7 +114,14 @@ void main() {
     await tester.ensureVisible(find.byTooltip('Move RGB down'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Move RGB down'));
-    await settle(tester);
+    await settleUntil(
+      tester,
+      () =>
+          ((preferences.values['color-picker'] as Map)['formats'] as List)
+                  .first ==
+              'hsl' &&
+          tester.widget<Switch>(switchOf('format-rgb')).onChanged != null,
+    );
     expect(
       ((preferences.values['color-picker'] as Map)['formats'] as List).take(2),
       ['hsl', 'rgb'],

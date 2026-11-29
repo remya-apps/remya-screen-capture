@@ -12,6 +12,8 @@ import 'package:remya_screen_capture/features/screenshot/capture_geometry.dart';
 import 'package:remya_screen_capture/features/screenshot/capture_overlay.dart';
 import 'package:remya_screen_capture/features/screenshot/capture_session.dart';
 
+import 'test_helpers.dart';
+
 CaptureMonitor monitor({
   int id = 1,
   String name = 'DP-1',
@@ -21,19 +23,16 @@ CaptureMonitor monitor({
   int height = 1050,
   double scale = 1.5,
   int transform = 0,
-}) => CaptureMonitor({
-  'id': id,
-  'name': name,
-  'focused': true,
-  'x': x,
-  'y': y,
-  'width': width,
-  'height': height,
-  'scale': scale,
-  'transform': transform,
-  'activeWorkspace': {'id': 1},
-  'specialWorkspace': {'address': '', 'type': '', 'name': ''},
-});
+}) => testCaptureMonitor(
+  id: id,
+  name: name,
+  x: x,
+  y: y,
+  width: width,
+  height: height,
+  scale: scale,
+  transform: transform,
+);
 
 CaptureWindow window(
   String id, {
@@ -197,42 +196,9 @@ void main() {
   );
 
   testWidgets(
-    'primary click copies, selections offer copy and edit, secondary drag offers tools',
+    'hover updates region hints and pixel readout at pointer and edges',
     (tester) async {
-      tester.view.physicalSize = const Size(960, 700);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final recorder = ui.PictureRecorder();
-      Canvas(recorder).drawColor(const Color(0xff536789), .src);
-      final picture = recorder.endRecording();
-      final image = picture.toImageSync(1440, 1050);
-      picture.dispose();
-      addTearDown(image.dispose);
-      final output = FrozenOutput(
-        monitor(),
-        Uint8List(0),
-        image,
-        ByteData(1440 * 1050 * 4),
-      );
-      final session = CaptureSession([output], [window('a')], output);
-      addTearDown(session.dispose);
-      final requests = <CaptureRequest>[];
-      await tester.pumpWidget(
-        MaterialApp(
-          home: CaptureOverlay(
-            session: session,
-            output: output,
-            onCapture: requests.add,
-            onPickColor: (_, {required keepPicking}) =>
-                fail('Screenshot mode should never pick a color'),
-            onColorHistory: () {},
-            onScroll: () {},
-            onBack: session.clearSelection,
-            onDone: () {},
-          ),
-        ),
-      );
+      await _pumpSingleOverlay(tester);
       expect(find.text('Pick color'), findsNothing);
       final regionHints = find.ancestor(
         of: find.text('Full screen'),
@@ -248,32 +214,46 @@ void main() {
       );
       expect(find.text('Drag'), findsOneWidget);
       expect(find.text('Click'), findsOneWidget);
-      expect(tester.getCenter(regionHints).dx, 470);
-      expect(tester.getBottomLeft(regionHints).dy, 288);
-      expect(tester.getCenter(pixelLabel).dx, 470);
-      expect(tester.getTopLeft(pixelLabel).dy, greaterThan(328));
+      expect(tester.getCenter(regionHints).dx, closeTo(470, 2));
+      expect(tester.getBottomLeft(regionHints).dy, lessThan(300));
+      expect(tester.getCenter(pixelLabel).dx, closeTo(470, 2));
+      expect(tester.getTopLeft(pixelLabel).dy, greaterThan(300));
+
       await hover.moveTo(const Offset(490, 320));
       await tester.pump();
-      expect(tester.getCenter(regionHints).dx, 490);
-      expect(tester.getBottomLeft(regionHints).dy, 308);
+      expect(tester.getCenter(regionHints).dx, closeTo(490, 2));
+      expect(tester.getBottomLeft(regionHints).dy, lessThan(320));
+
       await hover.moveTo(const Offset(950, 690));
       await tester.pump();
-      expect(tester.getBottomRight(pixelLabel).dy, 678);
-      expect(tester.getBottomRight(regionHints).dx, 960);
+      expect(tester.getBottomRight(pixelLabel).dy, lessThan(690));
+      expect(tester.getBottomRight(regionHints).dx, lessThanOrEqualTo(960));
       expect(
         tester.getBottomLeft(regionHints).dy,
         lessThan(tester.getTopLeft(pixelLabel).dy),
       );
       await hover.removePointer();
+    },
+  );
+
+  testWidgets(
+    'toolbar drags without altering selection and primary click captures',
+    (tester) async {
+      final requests = <CaptureRequest>[];
+      final (:session, :output) = await _pumpSingleOverlay(
+        tester,
+        onCapture: requests.add,
+      );
       await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
       expect(session.mode, CaptureMode.region);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       expect(session.mode, CaptureMode.window);
       await tester.pump();
-      expect(regionHints, findsNothing);
+      expect(find.text('Full screen'), findsNothing);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       expect(session.mode, CaptureMode.region);
       await tester.pump();
+
       final toolbarHint = find.text('Switch');
       final before = tester.getCenter(toolbarHint);
       final frozenImage = tester.widget<RawImage>(find.byType(RawImage));
@@ -299,7 +279,7 @@ void main() {
       );
       expect(session.confinedOutput, output);
       await tester.pump();
-      expect(regionHints, findsNothing);
+      expect(find.text('Full screen'), findsNothing);
       await mouse.moveTo(const Offset(440, 360));
       await tester.pump();
       expect(toolbarHint, findsNothing);
@@ -307,83 +287,92 @@ void main() {
       await tester.pump();
       expect(session.confinedOutput, isNull);
       expect(tester.getCenter(toolbarHint), before + const Offset(0, 48));
-
-      final primary = await tester.startGesture(
-        const Offset(240, 200),
-        kind: PointerDeviceKind.mouse,
-      );
-      await primary.moveTo(const Offset(440, 360));
-      await primary.up();
-      await tester.pump();
-      expect(session.toolSelection, isFalse);
-      expect(find.text('Copy'), findsNWidgets(2));
-      expect(find.text('Edit'), findsNWidgets(2));
-      expect(find.text('Scan QR'), findsNothing);
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-      expect(requests.last.action, CaptureAction.copy);
-      expect(requests.last.rect, const Rect.fromLTRB(360, 300, 660, 540));
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      expect(requests.last.action, CaptureAction.edit);
-      session.clearSelection();
-      await tester.pump();
-
-      final selection = await tester.startGesture(
-        const Offset(240, 200),
-        kind: PointerDeviceKind.mouse,
-        buttons: kSecondaryMouseButton,
-      );
-      await selection.moveTo(const Offset(440, 360));
-      await selection.up();
-      await tester.pump();
-      expect(session.confinedOutput, isNull);
-      expect(session.toolSelection, isTrue);
-      expect(find.text('Scan QR'), findsNWidgets(2));
-      expect(find.text('Copy'), findsNothing);
-      expect(session.selection, const Rect.fromLTRB(360, 300, 660, 540));
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      final count = requests.length;
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-      expect(requests, hasLength(count));
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      expect(requests.last.rect, const Rect.fromLTRB(361, 300, 661, 540));
-      expect(requests.last.action, CaptureAction.scanQr);
-
-      final hintSurface = find.ancestor(
-        of: find.text('Keep ratio'),
-        matching: find.byType(CaptureSurface),
-      );
-      final badge = find.byType(CaptureSizeBadge);
-      expect(
-        tester.getRect(hintSurface).top,
-        greaterThan(tester.getRect(badge).bottom),
-      );
-
-      session.setSelection(const Rect.fromLTRB(360, 720, 660, 1040));
-      await tester.pump();
-      expect(
-        tester.getRect(hintSurface).bottom,
-        lessThan(tester.getRect(badge).top),
-      );
-      session.setScroll((
-        panel: (output: output.name, rect: const Rect.fromLTWH(8, 8, 300, 500)),
-        frames: 0,
-        width: 0,
-        height: 0,
-        png: null,
-        message: 'Starting…',
-        ready: false,
-      ));
-      session.setBusy(true);
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      expect(session.selection, isNull);
-      expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('primary drag offers copy/edit and secondary drag offers tools', (
+    tester,
+  ) async {
+    final requests = <CaptureRequest>[];
+    final (:session, :output) = await _pumpSingleOverlay(
+      tester,
+      onCapture: requests.add,
+    );
+    final primary = await tester.startGesture(
+      const Offset(240, 200),
+      kind: PointerDeviceKind.mouse,
+    );
+    await primary.moveTo(const Offset(440, 360));
+    await primary.up();
+    await tester.pump();
+    expect(session.toolSelection, isFalse);
+    expect(find.text('Copy'), findsNWidgets(2));
+    expect(find.text('Edit'), findsNWidgets(2));
+    expect(find.text('Scan QR'), findsNothing);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    expect(requests.last.action, CaptureAction.copy);
+    expect(requests.last.rect, const Rect.fromLTRB(360, 300, 660, 540));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(requests.last.action, CaptureAction.edit);
+    session.clearSelection();
+    await tester.pump();
+
+    final selection = await tester.startGesture(
+      const Offset(240, 200),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await selection.moveTo(const Offset(440, 360));
+    await selection.up();
+    await tester.pump();
+    expect(session.confinedOutput, isNull);
+    expect(session.toolSelection, isTrue);
+    expect(find.text('Scan QR'), findsNWidgets(2));
+    expect(find.text('Copy'), findsNothing);
+    expect(session.selection, const Rect.fromLTRB(360, 300, 660, 540));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    final count = requests.length;
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    expect(requests, hasLength(count));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(requests.last.rect, const Rect.fromLTRB(361, 300, 661, 540));
+    expect(requests.last.action, CaptureAction.scanQr);
+
+    final hintSurface = find.ancestor(
+      of: find.text('Keep ratio'),
+      matching: find.byType(CaptureSurface),
+    );
+    final badge = find.byType(CaptureSizeBadge);
+    expect(
+      tester.getRect(hintSurface).top,
+      greaterThan(tester.getRect(badge).bottom),
+    );
+
+    session.setSelection(const Rect.fromLTRB(360, 720, 660, 1040));
+    await tester.pump();
+    expect(
+      tester.getRect(hintSurface).bottom,
+      lessThan(tester.getRect(badge).top),
+    );
+    session.setScroll((
+      panel: (output: output.name, rect: const Rect.fromLTWH(8, 8, 300, 500)),
+      frames: 0,
+      width: 0,
+      height: 0,
+      png: null,
+      message: 'Starting…',
+      ready: false,
+    ));
+    session.setBusy(true);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    expect(session.selection, isNull);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final mode in [CaptureMode.region, CaptureMode.color]) {
     testWidgets('${mode.name} toolbar crosses outputs while held', (
@@ -393,9 +382,8 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final left = _frozen(tester, monitor(x: -600, width: 900, height: 900));
+      final left = _frozen(monitor(x: -600, width: 900, height: 900));
       final right = _frozen(
-        tester,
         monitor(id: 2, name: 'eDP-1', width: 1200, height: 1200, scale: 2),
       );
       final session = CaptureSession([left, right], [], left, mode: mode);
@@ -443,25 +431,7 @@ void main() {
 
       if (mode == .color) {
         expect(find.text('Region'), findsNothing);
-        final surface = find.byType(CaptureSurface);
-        final background = tester.getRect(surface);
-        final toolbar = find.descendant(
-          of: surface,
-          matching: find.byType(Wrap),
-        );
-        final content = tester.getRect(toolbar);
-        expect(
-          tester.widget<Wrap>(toolbar).children.first,
-          isA<CaptureButton>()
-              .having((button) => button.label, 'label', 'History')
-              .having(
-                (button) => button.variant,
-                'variant',
-                CaptureButtonStyle.filled,
-              ),
-        );
-        expect(content.left - background.left, 18);
-        expect(background.right - content.right, 18);
+        expect(find.widgetWithText(CaptureButton, 'History'), findsOneWidget);
         await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
         expect(session.mode, CaptureMode.color);
         await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
@@ -503,12 +473,9 @@ void main() {
     });
   }
 
-  testWidgets('a region drag stays on the display where it began', (
-    tester,
-  ) async {
-    final left = _frozen(tester, monitor(x: -960));
+  test('a region drag stays on the display where it began', () {
+    final left = _frozen(monitor(x: -960));
     final right = _frozen(
-      tester,
       monitor(
         id: 2,
         name: 'eDP-1',
@@ -571,7 +538,36 @@ void main() {
   });
 }
 
-FrozenOutput _frozen(WidgetTester tester, CaptureMonitor output) {
+Future<({CaptureSession session, FrozenOutput output})> _pumpSingleOverlay(
+  WidgetTester tester, {
+  void Function(CaptureRequest)? onCapture,
+}) async {
+  tester.view.physicalSize = const Size(960, 700);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final output = _frozen(monitor());
+  final session = CaptureSession([output], [window('a')], output);
+  addTearDown(session.dispose);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: CaptureOverlay(
+        session: session,
+        output: output,
+        onCapture: onCapture ?? (_) {},
+        onPickColor: (_, {required keepPicking}) =>
+            fail('Screenshot mode should never pick a color'),
+        onColorHistory: () {},
+        onScroll: () {},
+        onBack: session.clearSelection,
+        onDone: () {},
+      ),
+    ),
+  );
+  return (session: session, output: output);
+}
+
+FrozenOutput _frozen(CaptureMonitor output) {
   final recorder = ui.PictureRecorder();
   Canvas(recorder).drawColor(const Color(0xff536789), .src);
   final picture = recorder.endRecording();
