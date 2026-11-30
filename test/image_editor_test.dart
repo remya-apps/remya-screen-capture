@@ -447,6 +447,39 @@ void main() {
     await mouse.removePointer();
   });
 
+  testWidgets('Font picker previews load one typeface per frame', (
+    tester,
+  ) async {
+    await _open(tester, image: _testImage(), onCopy: (_) async {});
+    await _press(tester, .keyT);
+    final loading = find.byType(CircularProgressIndicator);
+    // fc-list needs the real clock; a missing command also finishes loading.
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Inter'));
+      await tester.pump();
+      for (var i = 0; i < 100 && loading.evaluate().isNotEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump();
+      }
+    });
+    expect(find.byType(ListTile), findsAtLeast(3));
+
+    Set<String> previews() => {
+      for (final text in tester.widgetList<Text>(
+        find.descendant(of: find.byType(ListTile), matching: find.byType(Text)),
+      ))
+        ?text.style?.fontFamily,
+    };
+    var count = previews().length;
+    expect(count, lessThanOrEqualTo(1));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump();
+      expect(previews().length, lessThanOrEqualTo(count + 1));
+      count = previews().length;
+    }
+    expect(count, greaterThan(1));
+  });
+
   testWidgets('Editor controls fit narrow windows', (tester) async {
     await _open(tester, image: _testImage(), onCopy: (_) async {});
     final shortcuts = find.text('Shortcuts');
