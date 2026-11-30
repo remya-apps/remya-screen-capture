@@ -92,13 +92,14 @@ class _Style {
     this.brush = false,
     this.mosaic = .pixelate,
     this.ends = .line,
-    this.font = 'Inter',
+    required this.font,
     this.bold = true,
     this.italic = false,
     this.underline = false,
   });
 
   factory _Style.forTool(_Tool tool) => _Style(
+    font: themeController.theme.typography.display.first,
     color: tool.palette.values.firstOrNull ?? Colors.black,
     size: switch (tool) {
       .highlighter => 18,
@@ -607,7 +608,7 @@ class _EditorRenderer {
         final text = _textPainter(
           '${style.number}',
           TextStyle(
-            fontFamily: 'Inter',
+            fontFamily: style.font,
             color: style.color.computeLuminance() < .25
                 ? Colors.white
                 : Colors.black,

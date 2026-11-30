@@ -44,9 +44,7 @@ class InstallTest(unittest.TestCase):
             (bundle / installer.APP_ID).touch()
             (root / "linux").symlink_to(ROOT / "linux", target_is_directory=True)
             (root / "assets").symlink_to(ROOT / "assets", target_is_directory=True)
-            with patch.object(installer, "require_inter_font"), patch.object(
-                installer.shutil, "which", return_value=None
-            ):
+            with patch.object(installer.shutil, "which", return_value=None):
                 with self.assertRaisesRegex(RuntimeError, "Install Remya Core first"):
                     installer.install(root, environment)
                 self.assertFalse(data.exists())

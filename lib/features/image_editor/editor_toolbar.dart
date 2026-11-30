@@ -536,10 +536,7 @@ class _TextOptions extends StatelessWidget {
   final _Style style;
 
   Future<void> _chooseFont(BuildContext context) async {
-    final family = await showDialog<String>(
-      context: context,
-      builder: (_) => _FontPicker(selected: style.font),
-    );
+    final family = await showRemyaFontPicker(context, selected: style.font);
     if (!editor.mounted) return;
     if (family != null && family != editor._style.font) {
       editor._changeStyle(editor._style.copyWith(font: family));
@@ -557,7 +554,7 @@ class _TextOptions extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 200),
           child: CaptureButton(
-            label: _FontPicker.label(style.font),
+            label: remyaFontLabel(style.font),
             icon: const CaptureIcon(.dropdown),
             variant: .tonal,
             onPressed: () => _chooseFont(context),

@@ -125,7 +125,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 - Установка системных и сборочных зависимостей в Arch Linux:
 
 ```bash
-sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols inter-font fontconfig
+sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols fontconfig
 # Зависимости для записи и редактирования видео
 sudo pacman -S gpu-screen-recorder ffmpeg mpv libepoxy
 ```

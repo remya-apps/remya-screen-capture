@@ -1,7 +1,7 @@
 {
   "lib/features/image_editor/image_editor.dart": {
     "reason": "The editor state coordinates document history, export, shortcuts, and pointer gestures across the editor parts.",
-    "sha256": "ead97b7fd8efeb115aa01a6884ac333c3a2b17d80f83c9d34949d4b1169edbfa"
+    "sha256": "d215fc1e7cd102bfd769e0311fb8ab776d2e27bc5ab6d1a32aa3eb798e782ca5"
   },
   "lib/features/screenshot/capture_host.dart": {
     "reason": "The screenshot host coordinates the session and owns the native windows and their cleanup across asynchronous capture transitions.",

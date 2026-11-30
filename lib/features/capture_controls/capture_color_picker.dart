@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import 'capture_buttons.dart';
 import 'capture_swatch.dart';
@@ -142,10 +143,8 @@ class _ColorPickerState extends State<_ColorPicker> {
                               ),
                               LengthLimitingTextInputFormatter(6),
                             ],
-                            style: const TextStyle(
-                              fontFamily: 'JetBrains Mono',
-                              fontSize: 13,
-                            ),
+                            style: RemyaFonts.of(context).monospace
+                                .copyWith(fontSize: 13),
                             decoration: InputDecoration(
                               prefixText: '#  ',
                               prefixStyle: TextStyle(

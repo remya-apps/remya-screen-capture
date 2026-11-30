@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_icon.dart';
@@ -10,10 +11,6 @@ import '../capture_controls/capture_labels.dart';
 import 'color_adjustment.dart';
 import 'color_data.dart';
 
-const _mono = TextStyle(
-  fontFamily: 'JetBrains Mono',
-  fontFamilyFallback: ['JetBrainsMono Nerd Font Mono', 'monospace'],
-);
 const _feedbackDuration = Duration(milliseconds: 1200);
 const _shadeSteps = [20, 10, 0, -10, -20];
 
@@ -700,7 +697,7 @@ class _Hero extends StatelessWidget {
                     alignment: .centerLeft,
                     child: Text(
                       value,
-                      style: _mono.copyWith(
+                      style: RemyaFonts.of(context).monospace.copyWith(
                         fontSize: 32,
                         fontWeight: .w500,
                         color: foreground,
@@ -933,7 +930,8 @@ class _FormatRow extends StatelessWidget {
                       value,
                       overflow: .ellipsis,
                       maxLines: 1,
-                      style: _mono.copyWith(fontSize: 14),
+                      style: RemyaFonts.of(context).monospace
+                          .copyWith(fontSize: 14),
                     ),
                   ),
                   Tooltip(

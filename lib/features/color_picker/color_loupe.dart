@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import 'color_data.dart';
 
@@ -130,14 +131,8 @@ class ColorLoupe extends StatelessWidget {
                             ),
                             Text(
                               value,
-                              style: const TextStyle(
-                                fontFamily: 'JetBrains Mono',
-                                fontFamilyFallback: [
-                                  'JetBrainsMono Nerd Font Mono',
-                                  'monospace',
-                                ],
-                                fontSize: 13,
-                              ),
+                              style: RemyaFonts.of(context).monospace
+                                  .copyWith(fontSize: 13),
                             ),
                             Text(
                               coordinate,

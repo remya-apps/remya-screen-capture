@@ -6,20 +6,14 @@ final themeController = SettingsThemeController.service();
 RemyaTheme? _themeSource;
 final _themes = <Brightness, ThemeData>{};
 
-/// The shared theme for [brightness], keeping the app's Inter font.
+/// The shared theme for [brightness].
 ThemeData remyaCaptureTheme(Brightness brightness) {
   final source = themeController.theme;
   if (_themeSource != source) {
     _themeSource = source;
     _themes.clear();
   }
-  return _themes.putIfAbsent(brightness, () {
-    final theme = source.theme(brightness);
-    return theme.copyWith(
-      textTheme: theme.textTheme.apply(fontFamily: 'Inter'),
-      primaryTextTheme: theme.primaryTextTheme.apply(fontFamily: 'Inter'),
-    );
-  });
+  return _themes.putIfAbsent(brightness, () => source.theme(brightness));
 }
 
 class RemyaScreenCaptureApp extends StatelessWidget {

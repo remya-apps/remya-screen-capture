@@ -394,11 +394,10 @@ class _RecordingStatus extends StatelessWidget {
                     elapsed,
                     semanticsLabel:
                         '${paused ? 'Paused' : 'Recording'}, $elapsed elapsed',
-                    style: TextStyle(
+                    style: RemyaFonts.of(context).monospace.copyWith(
                       color: paused
                           ? colors.onSecondaryContainer
                           : colors.onErrorContainer,
-                      fontFamily: 'JetBrains Mono',
                       fontFeatures: const [FontFeature.tabularFigures()],
                       fontSize: 14,
                     ),
