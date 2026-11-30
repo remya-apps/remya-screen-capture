@@ -34,24 +34,32 @@
 
 ## 🚀 インストール
 
-### 1a. AUR からインストール
+### Arch Linux（AUR）
 
 ```bash
 paru -S remya-screen-capture || yay -S remya-screen-capture
 ```
 
-### 1b. リリースアーカイブからインストール
+### NixOS (x86_64)
 
-手動でインストールする場合は、先に Core をインストールし、[GitHub Releases](https://github.com/remyhuang03/remya-screen-capture/releases) から x86_64 アーカイブと `SHA256SUMS` をダウンロードしてください。
+NixOS の flake に以下の入力を追加し、ホストのモジュール一覧に `inputs.remya-screen-capture.nixosModules.default` を追加してから、システムを再構築してください。このモジュールには Remya Core `0.3.0` が含まれます。
+
+```nix
+inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.4.0/remya-screen-capture-0.4.0-nix-x86_64.tar.gz";
+```
+
+### Arch Linux（アーカイブから手動インストール）
+
+手動でインストールする場合は、先に Remya Core `0.3.0` をインストールし、[GitHub Releases](https://github.com/remyhuang03/remya-screen-capture/releases) から x86_64 アーカイブと `SHA256SUMS` をダウンロードしてください。
 
 ```bash
 sha256sum -c SHA256SUMS
-tar --zstd -xf remya_screen_capture-0.3.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.3.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.4.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.4.0-linux-x86_64
 python tool/install.py
 ```
 
-### 2. Hyprland ショートカット設定
+### Hyprland ショートカット設定
 
 以下のキーバインドを Hyprland 設定に追加してください（`~/.local/bin` がセッションの `PATH` に含まれない場合は、実行ファイルの絶対パスを指定してください）：
 
@@ -70,12 +78,16 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 
 ### スクリーンショット
 
-| スクリーンショット | 注釈エディタ |
-|:---:|:---:|
-| ![スクリーンショットのオーバーレイと選択](images/demo-screenshot.png) | ![スクリーンショットと注釈エディタ](images/demo-screenshot-editor.png) |
+| コピーまたは編集 | QRコードを読み取る |
+| :---: | :---: |
+| ![コピーまたは編集](../showcase/region-copy-edit.png) | ![QRコードを読み取る](../showcase/region-scan-qr.png) |
 
 <p align="center">
-  <img src="images/demo-screenshot-tools.png" alt="注釈編集ツールバー" width="100%">
+  <img src="../showcase/demo-screenshot-editor.png" alt="スクリーンショットと注釈エディタ" width="100%">
+</p>
+
+<p align="center">
+  <img src="../showcase/demo-screenshot-tools.png" alt="注釈編集ツールバー" width="100%">
 </p>
 
 - **あらゆる撮影シーンに対応**：ウィンドウ撮影、カスタム領域選択、および `zwlr_virtual_pointer_v1` プロトコルによる自動縦スクロール撮影に対応。
@@ -86,7 +98,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 ### 画面録画
 
 <p align="center">
-  <img src="images/demo-video-editor.png" alt="画面録画と動画エディタ" width="100%">
+  <img src="../showcase/demo-video-editor.png" alt="画面録画と動画エディタ" width="100%">
 </p>
 
 - **録画中のリアルタイム注釈**：録画しながらマーカーやレーザーポインターで描画可能。
@@ -95,7 +107,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 ### カラーピッカー
 
 <p align="center">
-  <img src="images/demo-color-picker.png" alt="カラーピッカーと結果パネル" width="540">
+  <img src="../showcase/demo-color-picker.png" alt="カラーピッカーと結果パネル" width="540">
 </p>
 
 - **高度なカラー解析と編集**：複数のカラー形式・コントラスト・シェードをリアルタイム表示し、HSL 微調整や取得履歴の参照に対応。
@@ -130,7 +142,7 @@ sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols inter
 sudo pacman -S gpu-screen-recorder ffmpeg mpv libepoxy
 ```
 
-- `packages/remya_client` と `packages/remya_ui` を提供する隣接チェックアウト `../remya-core` の `v0.2.0`。
+- `packages/remya_client` と `packages/remya_ui` を提供する隣接チェックアウト `../remya-core` の `v0.3.0`。
 
 ```bash
 fvm install

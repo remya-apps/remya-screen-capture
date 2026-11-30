@@ -34,24 +34,32 @@ Una interfaz moderna y elegante creada con **Material Design 3 Expressive**, que
 
 ## 🚀 Instalación
 
-### 1a. Instalar desde AUR
+### Arch Linux (AUR)
 
 ```bash
 paru -S remya-screen-capture || yay -S remya-screen-capture
 ```
 
-### 1b. Instalar desde un archivo de la versión
+### NixOS (x86_64)
 
-Para instalar manualmente, instala primero Core. Descarga el archivo x86_64 y `SHA256SUMS` desde [GitHub Releases](https://github.com/remyhuang03/remya-screen-capture/releases).
+Añade esta entrada al flake de NixOS e incluye `inputs.remya-screen-capture.nixosModules.default` en la lista de módulos del equipo. Después, recompila el sistema. El módulo incluye Remya Core `0.3.0`.
+
+```nix
+inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.4.0/remya-screen-capture-0.4.0-nix-x86_64.tar.gz";
+```
+
+### Arch Linux (instalación manual desde el archivo)
+
+Para instalar manualmente, instala primero Remya Core `0.3.0`. Descarga el archivo x86_64 y `SHA256SUMS` desde [GitHub Releases](https://github.com/remyhuang03/remya-screen-capture/releases).
 
 ```bash
 sha256sum -c SHA256SUMS
-tar --zstd -xf remya_screen_capture-0.3.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.3.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.4.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.4.0-linux-x86_64
 python tool/install.py
 ```
 
-### 2. Atajos de Hyprland
+### Atajos de Hyprland
 
 Añade estos atajos a tu configuración de Hyprland (usa la ruta absoluta del ejecutable si `~/.local/bin` está fuera del `PATH` de la sesión):
 
@@ -70,12 +78,16 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 
 ### Capturas de pantalla
 
-| Captura de pantalla | Editor de anotaciones |
-|:---:|:---:|
-| ![Superposición y selección de captura](images/demo-screenshot.png) | ![Captura y editor de anotaciones](images/demo-screenshot-editor.png) |
+| Copiar o editar | Escanear código QR |
+| :---: | :---: |
+| ![Copiar o editar](../showcase/region-copy-edit.png) | ![Escanear código QR](../showcase/region-scan-qr.png) |
 
 <p align="center">
-  <img src="images/demo-screenshot-tools.png" alt="Barra de herramientas de anotación" width="100%">
+  <img src="../showcase/demo-screenshot-editor.png" alt="Captura y editor de anotaciones" width="100%">
+</p>
+
+<p align="center">
+  <img src="../showcase/demo-screenshot-tools.png" alt="Barra de herramientas de anotación" width="100%">
 </p>
 
 - **Captura para cualquier escenario**: Admite captura de ventanas, regiones personalizadas y desplazamiento vertical automático (mediante el protocolo `zwlr_virtual_pointer_v1`).
@@ -86,7 +98,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 ### Grabación de pantalla
 
 <p align="center">
-  <img src="images/demo-video-editor.png" alt="Grabación de pantalla y editor de vídeo" width="100%">
+  <img src="../showcase/demo-video-editor.png" alt="Grabación de pantalla y editor de vídeo" width="100%">
 </p>
 
 - **Anotaciones en vivo durante la grabación**: Herramientas de marcador y puntero láser en tiempo real mientras grabas.
@@ -95,7 +107,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 ### Selector de color
 
 <p align="center">
-  <img src="images/demo-color-picker.png" alt="Selector de color y panel de resultados" width="540">
+  <img src="../showcase/demo-color-picker.png" alt="Selector de color y panel de resultados" width="540">
 </p>
 
 - **Análisis y edición de color profesional**: Muestra múltiples formatos, contraste y matices en tiempo real, con ajuste HSL e historial de muestras.
@@ -130,7 +142,7 @@ sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols inter
 sudo pacman -S gpu-screen-recorder ffmpeg mpv libepoxy
 ```
 
-- Una copia de `../remya-core` en `v0.2.0` junto al repositorio, con `packages/remya_client` y `packages/remya_ui`.
+- Una copia de `../remya-core` en `v0.3.0` junto al repositorio, con `packages/remya_client` y `packages/remya_ui`.
 
 ```bash
 fvm install

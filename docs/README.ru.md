@@ -34,24 +34,32 @@
 
 ## 🚀 Установка
 
-### 1a. Установка через AUR
+### Arch Linux (AUR)
 
 ```bash
 paru -S remya-screen-capture || yay -S remya-screen-capture
 ```
 
-### 1b. Установка из архива выпуска
+### NixOS (x86_64)
 
-Для ручной установки сначала установите Core, затем загрузите архив x86_64 и `SHA256SUMS` со страницы [GitHub Releases](https://github.com/remyhuang03/remya-screen-capture/releases).
+Добавьте этот вход в flake NixOS, включите `inputs.remya-screen-capture.nixosModules.default` в список модулей хоста и пересоберите систему. Модуль включает Remya Core `0.3.0`.
+
+```nix
+inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.4.0/remya-screen-capture-0.4.0-nix-x86_64.tar.gz";
+```
+
+### Arch Linux (установка из архива вручную)
+
+Для ручной установки сначала установите Remya Core `0.3.0`, затем загрузите архив x86_64 и `SHA256SUMS` со страницы [GitHub Releases](https://github.com/remyhuang03/remya-screen-capture/releases).
 
 ```bash
 sha256sum -c SHA256SUMS
-tar --zstd -xf remya_screen_capture-0.3.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.3.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.4.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.4.0-linux-x86_64
 python tool/install.py
 ```
 
-### 2. Горячие клавиши Hyprland
+### Горячие клавиши Hyprland
 
 Добавьте привязки клавиш в конфигурацию Hyprland (укажите абсолютный путь к исполняемому файлу, если `~/.local/bin` отсутствует в `PATH` сессии):
 
@@ -70,12 +78,16 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 
 ### Снимки экрана
 
-| Снимок экрана | Редактор аннотаций |
-|:---:|:---:|
-| ![Оверлей и выделение области](images/demo-screenshot.png) | ![Снимок экрана и редактор аннотаций](images/demo-screenshot-editor.png) |
+| Копирование или редактирование | Сканирование QR-кода |
+| :---: | :---: |
+| ![Копирование или редактирование](../showcase/region-copy-edit.png) | ![Сканирование QR-кода](../showcase/region-scan-qr.png) |
 
 <p align="center">
-  <img src="images/demo-screenshot-tools.png" alt="Панель инструментов редактора" width="100%">
+  <img src="../showcase/demo-screenshot-editor.png" alt="Снимок экрана и редактор аннотаций" width="100%">
+</p>
+
+<p align="center">
+  <img src="../showcase/demo-screenshot-tools.png" alt="Панель инструментов редактора" width="100%">
 </p>
 
 - **Захват любых сценариев**: поддержка снимков окон, произвольных областей и автоматической вертикальной прокрутки (на базе протокола `zwlr_virtual_pointer_v1`).
@@ -86,7 +98,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 ### Запись экрана
 
 <p align="center">
-  <img src="images/demo-video-editor.png" alt="Запись экрана и видеоредактор" width="100%">
+  <img src="../showcase/demo-video-editor.png" alt="Запись экрана и видеоредактор" width="100%">
 </p>
 
 - **Аннотации в реальном времени**: инструменты маркера и лазерной указки прямо во время записи.
@@ -95,7 +107,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 ### Пипетка цвета
 
 <p align="center">
-  <img src="images/demo-color-picker.png" alt="Пипетка цвета и панель результатов" width="540">
+  <img src="../showcase/demo-color-picker.png" alt="Пипетка цвета и панель результатов" width="540">
 </p>
 
 - **Профессиональный анализ и правка цвета**: отображение множества цветовых форматов, контрастности и оттенков в реальном времени, настройка HSL и история выборок.
@@ -130,7 +142,7 @@ sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols inter
 sudo pacman -S gpu-screen-recorder ffmpeg mpv libepoxy
 ```
 
-- Соседняя копия `../remya-core` на теге `v0.2.0` с пакетами `packages/remya_client` и `packages/remya_ui`.
+- Соседняя копия `../remya-core` на теге `v0.3.0` с пакетами `packages/remya_client` и `packages/remya_ui`.
 
 ```bash
 fvm install

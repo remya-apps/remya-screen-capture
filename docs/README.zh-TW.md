@@ -34,24 +34,32 @@
 
 ## 🚀 安裝
 
-### 1a. 透過 AUR 安裝
+### Arch Linux（AUR）
 
 ```bash
 paru -S remya-screen-capture || yay -S remya-screen-capture
 ```
 
-### 1b. 從發行封存檔安裝
+### NixOS (x86_64)
 
-手動安裝時，請先安裝 Core，再從 [GitHub Releases](https://github.com/remyhuang03/remya-screen-capture/releases) 下載 x86_64 封存檔與 `SHA256SUMS`。
+在 NixOS flake 中新增下列輸入，將 `inputs.remya-screen-capture.nixosModules.default` 加入主機的模組清單，然後重新建置系統。此模組包含 Remya Core `0.3.0`。
+
+```nix
+inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.4.0/remya-screen-capture-0.4.0-nix-x86_64.tar.gz";
+```
+
+### Arch Linux（從封存檔手動安裝）
+
+手動安裝時，請先安裝 Remya Core `0.3.0`，再從 [GitHub Releases](https://github.com/remyhuang03/remya-screen-capture/releases) 下載 x86_64 封存檔與 `SHA256SUMS`。
 
 ```bash
 sha256sum -c SHA256SUMS
-tar --zstd -xf remya_screen_capture-0.3.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.3.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.4.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.4.0-linux-x86_64
 python tool/install.py
 ```
 
-### 2. Hyprland 快捷鍵設定
+### Hyprland 快捷鍵設定
 
 將快捷鍵綁定新增至 Hyprland 設定中（若 `~/.local/bin` 不在工作階段的 `PATH` 中，請填寫執行檔的絕對路徑），以下為設定範例：
 
@@ -70,12 +78,16 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 
 ### 螢幕截圖
 
-| 螢幕截圖                                          | 標註編輯器                                                 |
-|:-------------------------------------------------:|:----------------------------------------------------------:|
-| ![螢幕截圖遮罩與選區](images/demo-screenshot.png) | ![螢幕截圖與標註編輯器](images/demo-screenshot-editor.png) |
+| 複製或編輯 | 掃描 QR 碼 |
+| :---: | :---: |
+| ![複製或編輯](../showcase/region-copy-edit.png) | ![掃描 QR 碼](../showcase/region-scan-qr.png) |
 
 <p align="center">
-  <img src="images/demo-screenshot-tools.png" alt="標註編輯工具列" width="100%">
+  <img src="../showcase/demo-screenshot-editor.png" alt="螢幕截圖與標註編輯器" width="100%">
+</p>
+
+<p align="center">
+  <img src="../showcase/demo-screenshot-tools.png" alt="標註編輯工具列" width="100%">
 </p>
 
 - **全場景擷取**：支援視窗截圖、自訂區域截圖以及自動垂直捲動長截圖（基於 `zwlr_virtual_pointer_v1` 協定自動捲動並拼接）。
@@ -86,7 +98,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 ### 螢幕錄製
 
 <p align="center">
-  <img src="images/demo-video-editor.png" alt="螢幕錄製與影片編輯器" width="100%">
+  <img src="../showcase/demo-video-editor.png" alt="螢幕錄製與影片編輯器" width="100%">
 </p>
 
 - **錄製中即時標註**：支援錄影過程中使用畫筆與雷射筆工具。
@@ -95,7 +107,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 ### 取色器
 
 <p align="center">
-  <img src="images/demo-color-picker.png" alt="取色器與結果面板" width="540">
+  <img src="../showcase/demo-color-picker.png" alt="取色器與結果面板" width="540">
 </p>
 
 - **專業色彩分析與編輯**：即時顯示多種色彩格式、對比度與色階，支援 HSL 色彩微調與歷史紀錄回溯。
@@ -130,7 +142,7 @@ sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols inter
 sudo pacman -S gpu-screen-recorder ffmpeg mpv libepoxy
 ```
 
-- 這個版本需要同層的 `../remya-core` 儲存庫切換至 `v0.2.0`，以提供 `packages/remya_client` 和 `packages/remya_ui`。
+- 這個版本需要同層的 `../remya-core` 儲存庫切換至 `v0.3.0`，以提供 `packages/remya_client` 和 `packages/remya_ui`。
 
 ```bash
 fvm install

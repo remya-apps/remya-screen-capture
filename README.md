@@ -34,24 +34,32 @@ A modern, refined interface built with **Material Design 3 Expressive**, combini
 
 ## 🚀 Installation
 
-### 1a. Install via AUR
+### Arch Linux (AUR)
 
 ```bash
 paru -S remya-screen-capture || yay -S remya-screen-capture
 ```
 
-### 1b. Install from a release archive
+### NixOS (x86_64)
 
-For a manual install, install Core first. Download the x86_64 archive and `SHA256SUMS` from [GitHub Releases](https://github.com/remyhuang03/remya-screen-capture/releases).
+Add this input to your NixOS flake and import `inputs.remya-screen-capture.nixosModules.default` in the host’s module list. Then rebuild your system. The module includes Remya Core `0.3.0`.
+
+```nix
+inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.4.0/remya-screen-capture-0.4.0-nix-x86_64.tar.gz";
+```
+
+### Arch Linux (manual archive)
+
+For a manual install, install Remya Core `0.3.0` first. Download the x86_64 archive and `SHA256SUMS` from [GitHub Releases](https://github.com/remyhuang03/remya-screen-capture/releases).
 
 ```bash
 sha256sum -c SHA256SUMS
-tar --zstd -xf remya_screen_capture-0.3.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.3.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.4.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.4.0-linux-x86_64
 python tool/install.py
 ```
 
-### 2. Hyprland Keybindings
+### Hyprland Keybindings
 
 Add these keybindings to your Hyprland configuration (use the executable's absolute path if `~/.local/bin` is outside your session's `PATH`):
 
@@ -70,12 +78,16 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 
 ### Screenshots
 
-| Screenshot                                                           | Annotation Editor                                                           |
-|:--------------------------------------------------------------------:|:---------------------------------------------------------------------------:|
-| ![Screenshot overlay and selection](docs/images/demo-screenshot.png) | ![Screenshot and annotation editor](docs/images/demo-screenshot-editor.png) |
+| Copy or edit | Scan QR |
+| :---: | :---: |
+| ![Copy or edit](showcase/region-copy-edit.png) | ![Scan QR](showcase/region-scan-qr.png) |
 
 <p align="center">
-  <img src="docs/images/demo-screenshot-tools.png" alt="Annotation editor toolbar" width="100%">
+  <img src="showcase/demo-screenshot-editor.png" alt="Screenshot and annotation editor" width="100%">
+</p>
+
+<p align="center">
+  <img src="showcase/demo-screenshot-tools.png" alt="Annotation editor toolbar" width="100%">
 </p>
 
 - **Full-scenario capture**: Supports window capture, custom region selection, and automatic vertical scrolling capture (powered by `zwlr_virtual_pointer_v1` auto-scrolling and stitching).
@@ -86,7 +98,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 ### Screen Recording
 
 <p align="center">
-  <img src="docs/images/demo-video-editor.png" alt="Screen recording and video editor" width="100%">
+  <img src="showcase/demo-video-editor.png" alt="Screen recording and video editor" width="100%">
 </p>
 
 - **Live annotations while recording**: Supports marker and laser pointer tools during recording.
@@ -95,7 +107,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 ### Color Picker
 
 <p align="center">
-  <img src="docs/images/demo-color-picker.png" alt="Color picker and result panel" width="540">
+  <img src="showcase/demo-color-picker.png" alt="Color picker and result panel" width="540">
 </p>
 
 - **Professional color analysis and editing**: Displays multiple color formats, contrast, and shades in real time, with HSL adjustments and sampling history.
@@ -132,7 +144,7 @@ sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols inter
 sudo pacman -S gpu-screen-recorder ffmpeg mpv libepoxy
 ```
 
-- A sibling `../remya-core` checkout at `v0.2.0` for this release, providing `packages/remya_client` and `packages/remya_ui`.
+- A sibling `../remya-core` checkout at `v0.3.0` for this release, providing `packages/remya_client` and `packages/remya_ui`.
 
 ```bash
 fvm install
