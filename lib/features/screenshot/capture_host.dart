@@ -1105,6 +1105,7 @@ return "pending"
         image: image,
         initialName: name,
         onCopy: (png) => rust.copyPng(png: png),
+        onCopyText: (text) => rust.copyText(text: text),
         onSave: (png, {required saveAs}) => _saveEdited(id, png, name, saveAs),
         onClose: () => unawaited(_quit()),
         closeRequests: _closeRequests,

@@ -81,7 +81,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 - **Full-scenario capture**: Supports window capture, custom region selection, and automatic vertical scrolling capture (powered by `zwlr_virtual_pointer_v1` auto-scrolling and stitching).
 - **Precision selection**: Mouse drag and keyboard pixel-level adjustments.
 - **Selection actions and tools**: Left-drag a region, then copy it (Ctrl+C) or open it in the editor (Enter). Right-drag a region to use tools instead; Scan QR copies the decoded text and offers to open links.
-- **Built-in editor**: Rich drawing and annotation tools.
+- **Built-in editor**: Rich drawing and annotation tools, with an eyedropper (I) to pick colors from the image.
 
 ### Screen Recording
 

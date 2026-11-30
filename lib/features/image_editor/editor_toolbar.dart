@@ -354,8 +354,20 @@ class _ToolOptions extends StatelessWidget {
                       editor._changeStyle(style.copyWith(color: entry.value)),
                 ),
               CaptureSwatch.custom(
+                color: tool.palette.containsValue(style.color)
+                    ? null
+                    : style.color,
                 selected: !tool.palette.containsValue(style.color),
                 onPressed: editor._chooseColor,
+              ),
+              CaptureIconButton(
+                icon: .colorize,
+                label: 'Eyedropper',
+                shortcut: 'I',
+                selected: editor._picking,
+                onPressed: editor._picking
+                    ? editor._endPicking
+                    : editor._startPicking,
               ),
               const CaptureDivider(),
             ],
@@ -532,7 +544,7 @@ class _TextOptions extends StatelessWidget {
     if (family != null && family != editor._style.font) {
       editor._changeStyle(editor._style.copyWith(font: family));
     }
-    if (editor._typing) editor._textFocus.requestFocus();
+    if (editor._typing && !editor._picking) editor._textFocus.requestFocus();
   }
 
   @override
@@ -624,7 +636,9 @@ class _EditorStatus extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${editor._tool.label} — ${editor._tool.hint}',
+                  editor._picking
+                      ? 'Eyedropper — Click to apply the color, then return to ${editor._tool.label}'
+                      : '${editor._tool.label} — ${editor._tool.hint}',
                   overflow: .ellipsis,
                   style: style,
                 ),
@@ -637,9 +651,17 @@ class _EditorStatus extends StatelessWidget {
                   }
                   final crop = view.crop;
                   final point = view.toImage(cursor);
-                  return Text(
-                    '${(point.dx - crop.left).floor()}, ${(point.dy - crop.top).floor()}',
-                    style: style,
+                  final value = editor._pickValue(view, cursor);
+                  return ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: view.workspace.width / 3,
+                    ),
+                    child: Text(
+                      '${value == null ? '' : '$value   '}${(point.dx - crop.left).floor()}, ${(point.dy - crop.top).floor()}',
+                      maxLines: 1,
+                      overflow: .ellipsis,
+                      style: style,
+                    ),
                   );
                 },
               ),
@@ -678,6 +700,7 @@ Future<void> _showShortcuts(BuildContext context) => showDialog<void>(
             final sections = [
               _ShortcutColumn('Tools', [
                 for (final tool in _Tool.values) (tool.label, [tool.shortcut]),
+                ('Eyedropper', ['I']),
                 ('Stroke size', ['[', ']']),
                 ('Preset color', ['1', '…', '8']),
               ]),

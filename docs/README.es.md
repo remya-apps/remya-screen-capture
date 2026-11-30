@@ -81,7 +81,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 - **Captura para cualquier escenario**: Admite captura de ventanas, regiones personalizadas y desplazamiento vertical automático (mediante el protocolo `zwlr_virtual_pointer_v1`).
 - **Selección de precisión**: Arrastrar con el ratón y ajuste píxel a píxel con el teclado.
 - **Acciones y herramientas de selección**: Arrastra con el botón izquierdo para seleccionar una región y luego cópiala (Ctrl+C) o ábrela en el editor (Intro). Arrastra con el botón derecho para usar las herramientas. Al escanear un código QR, se copia el texto decodificado y se ofrece abrir los enlaces.
-- **Editor integrado**: Amplia variedad de herramientas de dibujo y anotación.
+- **Editor integrado**: Amplia variedad de herramientas de dibujo y anotación, con un cuentagotas (I) para tomar colores de la imagen.
 
 ### Grabación de pantalla
 

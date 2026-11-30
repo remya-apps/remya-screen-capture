@@ -81,7 +81,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 - **Aufnahme für jedes Szenario**: Unterstützt Fensteraufnahmen, benutzerdefinierte Bereiche sowie automatische vertikale Scroll-Screenshots (per `zwlr_virtual_pointer_v1`-Protokoll).
 - **Präzise Auswahl**: Bereichsauswahl per Maus und pixelgenaue Feinjustierung per Tastatur.
 - **Auswahlaktionen und Werkzeuge**: Ziehe mit der linken Maustaste einen Bereich auf und kopiere ihn (Strg+C) oder öffne ihn im Editor (Eingabetaste). Ziehe mit der rechten Maustaste, um die Werkzeuge zu nutzen. Der QR-Scan kopiert den dekodierten Text und bietet an, Links zu öffnen.
-- **Integrierter Editor**: Umfangreiche Zeichen- und Anmerkungswerkzeuge.
+- **Integrierter Editor**: Umfangreiche Zeichen- und Anmerkungswerkzeuge sowie eine Pipette (I), um Farben aus dem Bild zu übernehmen.
 
 ### Bildschirmaufnahme
 

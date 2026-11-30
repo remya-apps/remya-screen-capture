@@ -346,7 +346,8 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                   final pointer?,
                 ))
                   ColorLoupe(
-                    output: output,
+                    bounds: Offset.zero & output.size,
+                    colorAt: output.colorAt,
                     pointer: pointer,
                     pixel: pixel,
                     position: session.colorPosition,

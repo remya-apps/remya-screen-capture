@@ -14,10 +14,11 @@ class CaptureSwatch extends StatelessWidget {
 
   const CaptureSwatch.custom({
     super.key,
+    this.color,
     this.label = 'Custom color',
     required this.selected,
     required this.onPressed,
-  }) : color = null;
+  });
 
   final Color? color;
   final String label;
