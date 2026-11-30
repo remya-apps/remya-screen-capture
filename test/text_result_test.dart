@@ -1,0 +1,160 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:remya_screen_capture/features/text_recognition/text_layout.dart';
+import 'package:remya_screen_capture/features/text_recognition/text_models.dart';
+import 'package:remya_screen_capture/features/text_recognition/text_result.dart';
+import 'package:remya_screen_capture/features/text_recognition/text_review_panel.dart';
+import 'package:remya_screen_capture/src/rust_bridge/api.dart';
+
+TextLine _line(String text, int x, int y, {int? uncertain}) => TextLine(
+  region: TextRegion(x: x, y: y, width: 10 * text.length, height: 20),
+  glyphs: text.split(''),
+  centers: .fromList([for (var i = 0; i < text.length; i++) x + 10.0 * i + 5]),
+  scores: .fromList([
+    for (var i = 0; i < text.length; i++) i == uncertain ? .4 : 1.0,
+  ]),
+);
+
+final _lines = [
+  _line('if ready {', 10, 10),
+  _line('return 0k;', 50, 40, uncertain: 7),
+  _line('}', 10, 70),
+];
+
+void _size(WidgetTester tester, Size size) {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
+}
+
+void main() {
+  testWidgets('Result keys change the copied layout and keep the bar open', (
+    tester,
+  ) async {
+    _size(tester, const Size(TextResult.width, TextResult.height));
+    final copied = <String>[];
+    final edited = <TextLayout>[];
+    var closed = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TextResult(
+          lines: _lines,
+          layout: .code,
+          restoreSymbols: true,
+          copyError: null,
+          onCopy: (text) async => copied.add(text),
+          onEdit: edited.add,
+          onOpen: (_) => fail('The text is not a link'),
+          onClose: () => closed++,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Text copied · 3 lines'), findsOneWidget);
+    expect(find.text('Open'), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
+    expect(copied, ['if ready {\nreturn 0k;\n}']);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
+    expect(copied.last, 'if ready {\n    return 0k;\n}');
+    await tester.pump(const Duration(seconds: 5));
+    expect(closed, 0);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+    expect(edited, [TextLayout.code]);
+    await tester.pump(const Duration(seconds: 7));
+    expect(closed, 0);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    expect(closed, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Result offers to open a lone link and keeps failed copies', (
+    tester,
+  ) async {
+    _size(tester, const Size(TextResult.width, TextResult.height));
+    final opened = <Uri>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TextResult(
+          lines: [_line('https://example.com', 0, 0)],
+          layout: .lines,
+          restoreSymbols: true,
+          copyError: 'wl-copy failed',
+          onCopy: (_) async {},
+          onEdit: (_) {},
+          onOpen: opened.add,
+          onClose: () => fail('A failed copy stays'),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Text found · Copy failed'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyO);
+    expect(opened.single.host, 'example.com');
+    await tester.pump(const Duration(seconds: 10));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Review panel edits, finds uncertain text and copies', (
+    tester,
+  ) async {
+    _size(tester, TextReviewPanel.size);
+    final copied = <String>[];
+    var closed = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TextReviewPanel(
+          png: _pixel,
+          imageSize: const Size(300, 100),
+          lines: _lines,
+          layout: .code,
+          restoreSymbols: true,
+          model: .small,
+          models: const [TextModel.small, TextModel.medium],
+          onRecognize: (model) async => [_line('better', 10, 10)],
+          onCopy: (text) async => copied.add(text),
+          onOpenSettings: () async {},
+          onClose: () => closed++,
+          onMoveWindow: () {},
+        ),
+      ),
+    );
+    await tester.pump();
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(find.text('1 uncertain'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+    expect(field.controller!.selection.textInside(field.controller!.text), '0');
+    tester.testTextInput.enterText('if ready {\n    return Ok;\n}');
+    await tester.pump();
+    expect(find.text('1 uncertain'), findsNothing);
+
+    Future<void> control(LogicalKeyboardKey key) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(key);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+    }
+
+    await control(LogicalKeyboardKey.keyC);
+    expect(copied, ['if ready {\n    return Ok;\n}']);
+    await control(LogicalKeyboardKey.digit1);
+    expect(field.controller!.text, 'if ready {\nreturn 0k;\n}');
+    await control(LogicalKeyboardKey.keyM);
+    await tester.pump();
+    expect(field.controller!.text, 'better');
+    expect(find.textContaining('PP-OCRv6 medium'), findsWidgets);
+    await control(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(copied.last, 'better');
+    expect(closed, 1);
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.takeException(), isNull);
+  });
+}
+
+final Uint8List _pixel = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);

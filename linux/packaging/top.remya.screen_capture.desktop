@@ -7,11 +7,15 @@ Icon=top.remya.screen_capture
 Terminal=false
 Categories=Utility;Graphics;
 StartupWMClass=top.remya.screen_capture
-Actions=PickColor;settings;
+Actions=PickColor;ExtractText;settings;
 
 [Desktop Action PickColor]
 Name=Pick color
 Exec=remya_screen_capture --color-picker
+
+[Desktop Action ExtractText]
+Name=Extract text
+Exec=remya_screen_capture --mode text
 
 [Desktop Action settings]
 Name=Settings

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -5,16 +6,44 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 import 'package:remya_screen_capture/features/color_picker/color_data.dart';
 import 'package:remya_screen_capture/features/settings/settings_window.dart';
+import 'package:remya_screen_capture/features/text_recognition/text_models.dart';
 
 import 'fake_app_preferences.dart';
+
+/// Real files, but downloads that the test controls.
+class _FakeDownloads extends TextModelStore {
+  _FakeDownloads(Directory directory) : super(directory: directory);
+
+  StreamController<double>? current;
+  ModelSource? source;
+
+  void put(TextModel model) {
+    for (final path in [detector(model), recognizer(model)]) {
+      final part = path.endsWith('det.onnx') ? 'det' : 'rec';
+      final bytes = model.files.firstWhere((file) => file.part == part).bytes;
+      final file = File(path)..parent.createSync(recursive: true);
+      final output = file.openSync(mode: FileMode.write);
+      output.truncateSync(bytes);
+      output.closeSync();
+    }
+  }
+
+  @override
+  Stream<double> download(TextModel model, ModelSource source) {
+    this.source = source;
+    return (current = StreamController<double>()).stream;
+  }
+}
 
 void main() {
   late FakeAppPreferences preferences;
   late Directory state;
+  late _FakeDownloads models;
 
   setUp(() {
     preferences = FakeAppPreferences();
     state = Directory.systemTemp.createTempSync('capture-settings-');
+    models = _FakeDownloads(Directory('${state.path}/ocr'));
   });
   tearDown(() => state.deleteSync(recursive: true));
 
@@ -24,6 +53,7 @@ void main() {
         home: SettingsWindow(
           initialPage: page,
           preferences: preferences,
+          textModels: models,
           colorStore: ColorPickerStore(
             stateDirectory: state,
             preferences: preferences,
@@ -151,6 +181,142 @@ void main() {
       tester.widget<SettingsSegmentedButton<bool>>(choices).selected,
       true,
     );
+  });
+
+  Map<Object?, Object?> text() =>
+      preferences.values['text-recognition'] as Map<Object?, Object?>;
+
+  Finder modelRow(TextModel model, String label) => find.descendant(
+    of: find.byKey(ValueKey('text-model-${model.name}')),
+    matching: find.textContaining(label),
+  );
+
+  bool modelButtonEnabled(WidgetTester tester, TextModel model, String label) {
+    final button = find.ancestor(
+      of: modelRow(model, label),
+      matching: find.byType(SettingsButton),
+    );
+    return button.evaluate().isNotEmpty &&
+        tester.widget<SettingsButton>(button).onPressed != null;
+  }
+
+  Future<void> tapShown(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('text recognition writes each preference', (tester) async {
+    await pump(tester, 'text-recognition');
+
+    await tapShown(tester, find.text('Copy and show result'));
+    await tapShown(tester, find.text('Open panel without copying').last);
+    await tapShown(tester, find.text('Auto'));
+    await tapShown(tester, find.text('Paragraph').last);
+    await tapShown(tester, switchOf('text-restore-symbols'));
+    await tapShown(tester, find.text('Scan QR'));
+    await tapShown(tester, find.text('ModelScope'));
+    expect(text(), {
+      'action': 'openOnly',
+      'layout': 'paragraph',
+      'restoreSymbols': false,
+      'defaultTool': 'scanQr',
+      'model': 'small',
+      'source': 'modelScope',
+    });
+
+    await tapShown(tester, find.text('Paragraph'));
+    await tapShown(tester, find.text('Auto').last);
+    expect(text()['layout'], 'auto');
+  });
+
+  testWidgets('removing the selected model falls back to the preferred '
+      'installed one', (tester) async {
+    models
+      ..put(.tiny)
+      ..put(.small)
+      ..put(.medium);
+    await pump(tester, 'text-recognition');
+    await settleUntil(
+      tester,
+      () => modelButtonEnabled(tester, .medium, 'Remove'),
+    );
+    final choice = find.descendant(
+      of: find.byKey(const ValueKey('text-model')),
+      matching: find.text('Accurate'),
+    );
+    await tapShown(tester, choice);
+    expect(text()['model'], 'medium');
+
+    for (final (removed, next) in [
+      (TextModel.medium, 'small'),
+      (TextModel.small, 'tiny'),
+    ]) {
+      await tapShown(tester, modelRow(removed, 'Remove'));
+      await settleUntil(
+        tester,
+        () =>
+            text()['model'] == next &&
+            modelButtonEnabled(tester, removed, 'Download'),
+      );
+      expect(text()['model'], next);
+    }
+    expect(choice, findsNothing);
+    expect(modelRow(.tiny, 'Installed'), findsOneWidget);
+
+    // The last one stays selected and downloads again on the next use.
+    await tapShown(tester, modelRow(.tiny, 'Remove'));
+    await settleUntil(
+      tester,
+      () => modelButtonEnabled(tester, .tiny, 'Download'),
+    );
+    expect(modelRow(.tiny, 'Installed'), findsNothing);
+    expect(text()['model'], 'tiny');
+  });
+
+  testWidgets('downloads run one at a time, can be canceled, report errors and '
+      'replace a missing selected model', (tester) async {
+    await pump(tester, 'text-recognition');
+    Future<void> startTiny() async {
+      await settleUntil(
+        tester,
+        () => modelButtonEnabled(tester, .tiny, 'Download'),
+      );
+      await tapShown(tester, modelRow(.tiny, 'Download'));
+    }
+
+    await startTiny();
+    expect(models.source, ModelSource.huggingFace);
+    models.current!.add(.429);
+    await tester.pumpAndSettle();
+    expect(modelRow(.tiny, '42%'), findsOneWidget);
+    expect(modelButtonEnabled(tester, .medium, 'Download'), isFalse);
+    await tapShown(tester, modelRow(.tiny, 'Cancel'));
+    expect(models.current!.hasListener, isFalse);
+
+    await startTiny();
+    models.current!.addError(StateError('Could not download.'));
+    await settleUntil(
+      tester,
+      () => modelButtonEnabled(tester, .tiny, 'Download'),
+    );
+    expect(find.text('Could not download.'), findsOneWidget);
+
+    await startTiny();
+    expect(find.text('Could not download.'), findsNothing);
+    models.put(.tiny);
+    unawaited(models.current!.close());
+    await settleUntil(tester, () => text()['model'] == 'tiny');
+    expect(text()['model'], 'tiny');
+    expect(modelRow(.tiny, 'Installed'), findsOneWidget);
+    expect(modelButtonEnabled(tester, .medium, 'Download'), isTrue);
+
+    // Leaving the page stops a running download.
+    await tapShown(tester, modelRow(.medium, 'Download'));
+    expect(models.current!.hasListener, isTrue);
+    await tester.pumpWidget(const SizedBox());
+    expect(models.current!.hasListener, isFalse);
   });
 
   testWidgets(

@@ -64,6 +64,9 @@ hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
 
 -- Color picker
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picker"))
+
+-- Text recognition
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture --mode text"))
 ```
 
 ## ✨ Features
@@ -80,7 +83,8 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 
 - **Full-scenario capture**: Supports window capture, custom region selection, and automatic vertical scrolling capture (powered by `zwlr_virtual_pointer_v1` auto-scrolling and stitching).
 - **Precision selection**: Mouse drag and keyboard pixel-level adjustments.
-- **Selection actions and tools**: Left-drag a region, then copy it (Ctrl+C) or open it in the editor (Enter). Right-drag a region to use tools instead; Scan QR copies the decoded text and offers to open links.
+- **Selection actions and tools**: Left-drag a region, then copy it (Ctrl+C) or open it in the editor (Enter). Right-drag a region to use tools instead: Extract text (Enter or T) or Scan QR (Q), which copies the decoded text and offers to open links. The tool on Enter is configurable.
+- **Text recognition**: Extracts text from any region offline in about 50 languages and lays it out as lines, paragraphs, or code with indentation. The model is downloaded on first use; manage models in the settings window. Start it directly with `remya_screen_capture --mode text`.
 - **Built-in editor**: Rich drawing and annotation tools, with an eyedropper (I) to pick colors from the image.
 
 ### Screen Recording
@@ -108,11 +112,12 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 - **Rust**: `2024` edition, managed as a Cargo workspace with the root `rust-toolchain.toml`.
 - **FFI**: `flutter_rust_bridge`. The Linux build bundles the Rust screenshot library.
 - **Recording and video**: System GPU Screen Recorder for capture, libmpv for preview, and FFmpeg for export.
-- Shared themes and recording and color picker preferences use `remya_client` and `remya_ui` from Remya Core. Open the settings window with `remya_screen_capture --settings`.
+- Shared themes and recording, color picker, and text recognition preferences use `remya_client` and `remya_ui` from Remya Core. Open the settings window with `remya_screen_capture --settings`.
 - **Structure**:
   - `lib/main.dart` and `lib/app.dart`: Startup and theme.
   - `lib/features/`: Screenshot UI, image editor, and reusable capture controls.
   - `lib/src/rust/capture/`: Wayland capture commands, PNG processing, QR code decoding, and auto-scroll capture (using `wayland-client`, `wayland-protocols-wlr`, and `rqrr`). See its third-party notices for Rust dependency licenses.
+  - `lib/src/rust/ocr/`: Offline text recognition with PP-OCRv6 on `rten`. The Apache-2.0 models are not bundled; they are downloaded on first use.
   - `linux/`: Linux GTK runner and desktop packaging.
   - `assets/icons/`: Application icon.
   - `tool/install.py`: XDG installation helper.

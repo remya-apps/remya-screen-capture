@@ -51,6 +51,7 @@ int main(int argc, char** argv) {
   bool background = false;
   bool recording = false;
   bool color = false;
+  bool text = false;
   bool has_mode = false;
   for (int i = 1; i < argc; ++i) {
     settings |= g_str_equal(argv[i], "--settings");
@@ -59,14 +60,18 @@ int main(int argc, char** argv) {
     color |= g_str_equal(argv[i], "--color-picker");
     if (!has_mode && g_str_equal(argv[i], "--mode")) {
       color |= i + 1 < argc && g_str_equal(argv[i + 1], "color");
+      text |= i + 1 < argc && g_str_equal(argv[i + 1], "text");
       has_mode = true;
     }
   }
   if (settings) background = false;
   if (!settings && !background) {
-    const char* mode = color ? "colorPicker" : recording ? "recording" : "screenshot";
+    const char* mode = color       ? "colorPicker"
+                       : text      ? "extractText"
+                       : recording ? "recording"
+                                   : "screenshot";
     if (forward_resident_capture(mode)) return 0;
-    if (color || !recording) prefetch_cold_capture();
+    if (color || text || !recording) prefetch_cold_capture();
   }
   g_autoptr(MyApplication) app = my_application_new(background);
   return g_application_run(G_APPLICATION(app), argc, argv);

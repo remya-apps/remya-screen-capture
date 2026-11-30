@@ -11,7 +11,7 @@ class StartupSettingsPage extends StatelessWidget {
   final PreferenceController<bool> controller;
 
   @override
-  Widget build(BuildContext context) => _PreferencePage(
+  Widget build(BuildContext context) => PreferencePage(
     controller: controller,
     builder: (resident, write) => [
       SettingsGroup(
@@ -42,7 +42,7 @@ class RecordingSettingsPage extends StatelessWidget {
   final PreferenceController<RecordingOptions> controller;
 
   @override
-  Widget build(BuildContext context) => _PreferencePage(
+  Widget build(BuildContext context) => PreferencePage(
     controller: controller,
     builder: (options, write) => [
       SettingsGroup(
@@ -84,7 +84,7 @@ class ColorPickerSettingsPage extends StatelessWidget {
   final PreferenceController<ColorPickerPreferences> controller;
 
   @override
-  Widget build(BuildContext context) => _PreferencePage(
+  Widget build(BuildContext context) => PreferencePage(
     controller: controller,
     builder: (preferences, write) {
       ColorPickerPreferences change({
@@ -187,8 +187,12 @@ class ColorPickerSettingsPage extends StatelessWidget {
 }
 
 /// Shows the watched value, its loading state and any remyad error.
-class _PreferencePage<T> extends StatelessWidget {
-  const _PreferencePage({required this.controller, required this.builder});
+class PreferencePage<T> extends StatelessWidget {
+  const PreferencePage({
+    super.key,
+    required this.controller,
+    required this.builder,
+  });
 
   final PreferenceController<T> controller;
 

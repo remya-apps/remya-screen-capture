@@ -40,6 +40,25 @@ Future<void> copyText({required String text}) =>
 Future<List<String>> scanQr({required List<int> png}) =>
     ScreenshotRustLib.instance.api.crateApiScanQr(png: png);
 
+/// Text lines found in the PNG, in reading order.
+Future<List<TextRegion>> detectText({
+  required List<int> png,
+  required String model,
+}) => ScreenshotRustLib.instance.api.crateApiDetectText(png: png, model: model);
+
+/// Reads detected lines. `tiny` selects the dictionary of the tiny model.
+Future<List<TextLine>> recognizeText({
+  required List<int> png,
+  required List<TextRegion> regions,
+  required String model,
+  required bool tiny,
+}) => ScreenshotRustLib.instance.api.crateApiRecognizeText(
+  png: png,
+  regions: regions,
+  model: model,
+  tiny: tiny,
+);
+
 Future<String> savePng({
   required List<int> png,
   required String path,
@@ -175,4 +194,66 @@ class StartupFrame {
           runtimeType == other.runtimeType &&
           name == other.name &&
           png == other.png;
+}
+
+/// One recognized line. The lists hold one entry per character.
+class TextLine {
+  final TextRegion region;
+  final List<String> glyphs;
+
+  /// Horizontal pixel positions of the character centers.
+  final Float32List centers;
+
+  /// Probabilities from 0 to 1.
+  final Float32List scores;
+
+  const TextLine({
+    required this.region,
+    required this.glyphs,
+    required this.centers,
+    required this.scores,
+  });
+
+  @override
+  int get hashCode =>
+      region.hashCode ^ glyphs.hashCode ^ centers.hashCode ^ scores.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TextLine &&
+          runtimeType == other.runtimeType &&
+          region == other.region &&
+          glyphs == other.glyphs &&
+          centers == other.centers &&
+          scores == other.scores;
+}
+
+/// A pixel rectangle inside the recognized image.
+class TextRegion {
+  final int x;
+  final int y;
+  final int width;
+  final int height;
+
+  const TextRegion({
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+  });
+
+  @override
+  int get hashCode =>
+      x.hashCode ^ y.hashCode ^ width.hashCode ^ height.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TextRegion &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          width == other.width &&
+          height == other.height;
 }

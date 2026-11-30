@@ -340,7 +340,14 @@ void main() {
     expect(requests, hasLength(count));
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(requests.last.rect, const Rect.fromLTRB(361, 300, 661, 540));
+    expect(requests.last.action, CaptureAction.extractText);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     expect(requests.last.action, CaptureAction.scanQr);
+    session.setDefaultTool(.scanQr);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(requests.last.action, CaptureAction.scanQr);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyT);
+    expect(requests.last.action, CaptureAction.extractText);
 
     final hintSurface = find.ancestor(
       of: find.text('Keep ratio'),
@@ -371,6 +378,83 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     expect(session.selection, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Text mode extracts on release and Shift keeps adjusting', (
+    tester,
+  ) async {
+    final requests = <CaptureRequest>[];
+    final (:session, output: _) = await _pumpSingleOverlay(
+      tester,
+      mode: .text,
+      onCapture: requests.add,
+    );
+    expect(find.text('Extract text'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    expect(session.mode, CaptureMode.text);
+
+    Future<void> drag() async {
+      final gesture = await tester.startGesture(
+        const Offset(240, 200),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveTo(const Offset(440, 360));
+      await gesture.up();
+      await tester.pump();
+    }
+
+    await drag();
+    expect(requests.single.action, CaptureAction.extractText);
+    expect(requests.single.rect, const Rect.fromLTRB(360, 300, 660, 540));
+    session.clearSelection();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await drag();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect(requests, hasLength(1));
+    expect(session.toolSelection, isTrue);
+    session.clearSelection();
+
+    // A click reads the window under the pointer from the frozen picture.
+    await tester.tapAt(const Offset(100, 100), kind: PointerDeviceKind.mouse);
+    expect(requests.last.action, CaptureAction.extractText);
+    session.selectClicked();
+    final request = session.request(.extractText);
+    expect(request.window, isNull);
+    expect(request.rect, const Rect.fromLTRB(15, 45, 765, 645));
+  });
+
+  testWidgets('Extraction replaces the tools until it ends', (tester) async {
+    var downloads = 0;
+    final (:session, output: _) = await _pumpSingleOverlay(
+      tester,
+      mode: .text,
+      onDownloadModel: () => downloads++,
+    );
+    session
+      ..selectClicked()
+      ..setBusy(true)
+      ..setExtraction(const TextModelNeeded(.small));
+    await tester.pump();
+    expect(find.textContaining('PP-OCRv6 small'), findsOneWidget);
+    expect(find.text('Scan QR'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(downloads, 1);
+    session.setExtraction(const TextModelNeeded(.small, progress: .42));
+    await tester.pump();
+    expect(find.textContaining('42%'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(downloads, 1);
+    session.setExtraction(
+      const RecognizingText([Rect.fromLTWH(10, 10, 100, 20)]),
+    );
+    await tester.pump();
+    expect(find.text('Recognizing text…'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    expect(session.selection, isNull);
+    session.setBusy(false);
+    expect(session.extraction, isNull);
+    await tester.pump();
     expect(tester.takeException(), isNull);
   });
 
@@ -407,6 +491,8 @@ void main() {
                     onScroll: () {},
                     onBack: session.clearSelection,
                     onDone: () {},
+                    onDownloadModel: () {},
+                    onTextSettings: () {},
                   ),
                 ),
             ],
@@ -541,13 +627,15 @@ void main() {
 Future<({CaptureSession session, FrozenOutput output})> _pumpSingleOverlay(
   WidgetTester tester, {
   void Function(CaptureRequest)? onCapture,
+  CaptureMode mode = .region,
+  VoidCallback? onDownloadModel,
 }) async {
   tester.view.physicalSize = const Size(960, 700);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final output = _frozen(monitor());
-  final session = CaptureSession([output], [window('a')], output);
+  final session = CaptureSession([output], [window('a')], output, mode: mode);
   addTearDown(session.dispose);
   await tester.pumpWidget(
     MaterialApp(
@@ -561,6 +649,8 @@ Future<({CaptureSession session, FrozenOutput output})> _pumpSingleOverlay(
         onScroll: () {},
         onBack: session.clearSelection,
         onDone: () {},
+        onDownloadModel: onDownloadModel ?? () {},
+        onTextSettings: () {},
       ),
     ),
   );

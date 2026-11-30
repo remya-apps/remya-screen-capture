@@ -2,7 +2,7 @@ use anyhow::Result;
 use flutter_rust_bridge::frb;
 use std::sync::Mutex;
 
-use crate::{capture, files, qr, scroll::ScrollSession};
+use crate::{capture, files, qr, scroll::ScrollSession, text};
 
 pub fn capture_output(name: String) -> Result<Vec<u8>> {
     capture::output_png(&name)
@@ -27,6 +27,39 @@ pub fn copy_text(text: String) -> Result<()> {
 /// Text of every readable QR code in the PNG; empty when none is found.
 pub fn scan_qr(png: Vec<u8>) -> Result<Vec<String>> {
     qr::scan_png(&png)
+}
+
+/// Text lines found in the PNG, in reading order.
+pub fn detect_text(png: Vec<u8>, model: String) -> Result<Vec<TextRegion>> {
+    text::detect(&png, &model)
+}
+
+/// Reads detected lines. `tiny` selects the dictionary of the tiny model.
+pub fn recognize_text(
+    png: Vec<u8>,
+    regions: Vec<TextRegion>,
+    model: String,
+    tiny: bool,
+) -> Result<Vec<TextLine>> {
+    text::recognize(&png, regions, &model, tiny)
+}
+
+/// A pixel rectangle inside the recognized image.
+pub struct TextRegion {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// One recognized line. The lists hold one entry per character.
+pub struct TextLine {
+    pub region: TextRegion,
+    pub glyphs: Vec<String>,
+    /// Horizontal pixel positions of the character centers.
+    pub centers: Vec<f32>,
+    /// Probabilities from 0 to 1.
+    pub scores: Vec<f32>,
 }
 
 pub fn save_png(png: Vec<u8>, path: String, replace: bool, unique: bool) -> Result<String> {

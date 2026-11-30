@@ -4,9 +4,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Color, Offset, Rect, Size;
 
 import '../color_picker/color_data.dart';
+import '../text_recognition/text_models.dart';
+import '../text_recognition/text_preferences.dart';
 import 'capture_geometry.dart';
 
-enum CaptureMode { region, window, color }
+enum CaptureMode {
+  region,
+  window,
+  color,
+
+  /// Like [region], but a finished drag extracts its text right away.
+  text;
+
+  bool get draws => this == region || this == text;
+}
 
 class FrozenOutput {
   FrozenOutput(this.monitor, this.png, this.image, this.pixels);
@@ -50,7 +61,7 @@ class FrozenOutput {
 }
 
 /// What a confirmed capture does with its pixels.
-enum CaptureAction { copy, edit, scanQr }
+enum CaptureAction { copy, edit, scanQr, extractText }
 
 typedef CaptureRequest = ({
   FrozenOutput output,
@@ -58,6 +69,29 @@ typedef CaptureRequest = ({
   CaptureAction action,
   CaptureWindow? window,
 });
+
+/// Text extraction shown next to the selection.
+sealed class TextExtraction {
+  const TextExtraction();
+}
+
+class RecognizingText extends TextExtraction {
+  const RecognizingText([this.lines = const []]);
+
+  /// Detected lines in pixels of the selection.
+  final List<Rect> lines;
+}
+
+/// No recognition model is installed yet.
+class TextModelNeeded extends TextExtraction {
+  const TextModelNeeded(this.model, {this.progress, this.error});
+
+  final TextModel model;
+
+  /// From 0 to 1 while the model downloads.
+  final double? progress;
+  final String? error;
+}
 
 typedef ScrollPreview = ({
   PanelPlacement panel,
@@ -95,6 +129,8 @@ class CaptureSession extends ChangeNotifier {
   bool busy = false;
   String? message;
   ScrollPreview? scroll;
+  TextExtraction? extraction;
+  SelectionTool defaultTool = .extractText;
 
   ({FrozenOutput output, Offset start, bool confine})? _drag;
   Rect? draft;
@@ -108,6 +144,11 @@ class CaptureSession extends ChangeNotifier {
   /// Whether the selection came from a secondary-button drag and offers
   /// tools instead of copy and edit.
   bool get toolSelection => _tools && _selection != null;
+  CaptureAction get toolAction => switch (defaultTool) {
+    .extractText => .extractText,
+    .scanQr => .scanQr,
+  };
+
   bool get dragging => _drag != null || toolbarDragSource != null;
   FrozenOutput? get confinedOutput =>
       _drag?.confine == true ? _drag?.output : null;
@@ -138,7 +179,7 @@ class CaptureSession extends ChangeNotifier {
     pointer = local;
     if (mode == .color) {
       colorPixel = output.pixelAt(local, output.monitor.bounds.size);
-    } else if (mode == .window) {
+    } else if (mode == .window || mode == .text) {
       hoveredWindow = windowAt(
         output.monitor,
         windows,
@@ -153,8 +194,7 @@ class CaptureSession extends ChangeNotifier {
         dragging ||
         selection != null ||
         mode == value ||
-        mode == .color ||
-        value == .color) {
+        !{CaptureMode.region, CaptureMode.window}.containsAll([mode, value])) {
       return;
     }
     _mode = value;
@@ -255,7 +295,7 @@ class CaptureSession extends ChangeNotifier {
     _drag = (
       output: output,
       start: output.monitor.bounds.topLeft + local,
-      confine: mode == .region && confinePointer,
+      confine: mode.draws && confinePointer,
     );
     message = null;
     notifyListeners();
@@ -264,7 +304,7 @@ class CaptureSession extends ChangeNotifier {
 
   void updateDrag(FrozenOutput output, Offset position, Size viewport) {
     final drag = _drag;
-    if (drag == null || mode != .region) return;
+    if (drag == null || !mode.draws) return;
     final global = _desktopPoint(output, position, viewport);
     final bounds = drag.output.monitor.bounds;
     final bounded = Offset(
@@ -283,7 +323,13 @@ class CaptureSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  CaptureRequest? endDrag(FrozenOutput output, Offset position, Size viewport) {
+  /// [adjust] keeps a finished text-mode drag open for changes.
+  CaptureRequest? endDrag(
+    FrozenOutput output,
+    Offset position,
+    Size viewport, {
+    bool adjust = false,
+  }) {
     final drag = _drag;
     if (drag == null) return null;
     final global = _desktopPoint(output, position, viewport);
@@ -293,14 +339,21 @@ class CaptureSession extends ChangeNotifier {
     draft = null;
     if (rect != null && !rect.isEmpty) {
       final source = drag.output;
+      _tools |= mode == .text;
       setSelection(scaleRect(rect, source.monitor.bounds.size, source.size));
-      return null;
+      return mode == .text && !adjust ? request(.extractText) : null;
     }
     notifyListeners();
     if (drag.output.monitor.bounds.contains(global) &&
         (global - drag.start).distance < 4 &&
         (mode != .window || hoveredWindow != null)) {
-      return request(_tools ? .scanQr : .copy);
+      return request(
+        mode == .text
+            ? .extractText
+            : _tools
+            ? toolAction
+            : .copy,
+      );
     }
     return null;
   }
@@ -352,12 +405,38 @@ class CaptureSession extends ChangeNotifier {
     output: active,
     rect: selection ?? Offset.zero & active.size,
     action: action,
-    window: mode == .window ? hoveredWindow : null,
+    window: mode == .window && selection == null ? hoveredWindow : null,
   );
+
+  /// Turns a click on a window or display into an adjustable selection, so
+  /// its text is read from the frozen picture.
+  void selectClicked() {
+    if (selection != null) return;
+    final bounds = active.monitor.bounds;
+    final rect = hoveredWindow?.bounds.intersect(bounds);
+    _tools = true;
+    setSelection(
+      rect == null || rect.isEmpty
+          ? Offset.zero & active.size
+          : scaleRect(rect.shift(-bounds.topLeft), bounds.size, active.size),
+    );
+  }
+
+  void setDefaultTool(SelectionTool value) {
+    if (defaultTool == value) return;
+    defaultTool = value;
+    notifyListeners();
+  }
+
+  void setExtraction(TextExtraction? value) {
+    extraction = value;
+    notifyListeners();
+  }
 
   void setBusy(bool value, {String? error}) {
     busy = value;
     message = error;
+    if (!value) extraction = null;
     notifyListeners();
   }
 

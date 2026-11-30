@@ -29,6 +29,24 @@ class CaptureKeycap extends StatelessWidget {
   }
 }
 
+/// A key and what it does.
+class CaptureHint extends StatelessWidget {
+  const CaptureHint(this.keyLabel, this.label, {super.key});
+
+  final String keyLabel;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: .min,
+    spacing: 4,
+    children: [
+      CaptureKeycap(keyLabel),
+      Text(label, style: Theme.of(context).textTheme.labelSmall),
+    ],
+  );
+}
+
 class CaptureSizeBadge extends StatelessWidget {
   const CaptureSizeBadge(this.size, {super.key});
 

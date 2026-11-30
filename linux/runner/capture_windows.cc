@@ -263,7 +263,9 @@ class CaptureWindows {
   }
 
  private:
-  enum class Role { overlay, result, color_panel, recording_setup, recording_hud, editor };
+  enum class Role {
+    overlay, result, color_panel, text_panel, recording_setup, recording_hud, editor
+  };
 
   struct Window {
     CaptureWindows* host;
@@ -284,7 +286,8 @@ class CaptureWindows {
     bool background_visible = true;
 
     bool is_layer() const {
-      return role != Role::editor && role != Role::color_panel;
+      return role != Role::editor && role != Role::color_panel &&
+          role != Role::text_panel;
     }
 
     void update_background() const {
@@ -370,7 +373,7 @@ class CaptureWindows {
     const bool valid = *compositor != '\0' &&
         g_strcmp0(compositor, g_getenv("HYPRLAND_INSTANCE_SIGNATURE")) == 0 &&
         (g_str_equal(mode, "screenshot") || g_str_equal(mode, "recording") ||
-         g_str_equal(mode, "colorPicker"));
+         g_str_equal(mode, "colorPicker") || g_str_equal(mode, "extractText"));
     if (!valid) {
       g_dbus_method_invocation_return_value(invocation, g_variant_new("(b)", FALSE));
       return;
@@ -542,16 +545,17 @@ class CaptureWindows {
     const bool overlay = g_str_equal(role_name, "overlay");
     const bool result = g_str_equal(role_name, "result");
     const bool color_panel = g_str_equal(role_name, "colorPanel");
+    const bool text_panel = g_str_equal(role_name, "textPanel");
     const bool recording_setup = g_str_equal(role_name, "recordingSetup");
     const bool recording_hud = g_str_equal(role_name, "recordingHud");
-    if (!editor && !overlay && !result && !color_panel && !recording_setup &&
-        !recording_hud) {
+    if (!editor && !overlay && !result && !color_panel && !text_panel &&
+        !recording_setup && !recording_hud) {
       error(call, "bad-arguments", "Unknown capture window role.");
       return;
     }
 
     GdkMonitor* monitor = nullptr;
-    if (!editor && !color_panel) {
+    if (!editor && !color_panel && !text_panel) {
       const auto names = get_named_outputs(display_);
       const auto found = names.find(string_at(args, "output"));
       if (found == names.end()) {
@@ -564,6 +568,7 @@ class CaptureWindows {
     const auto role = editor            ? Role::editor
                       : overlay         ? Role::overlay
                       : color_panel     ? Role::color_panel
+                      : text_panel      ? Role::text_panel
                       : recording_setup ? Role::recording_setup
                       : recording_hud   ? Role::recording_hud
                                         : Role::result;
@@ -589,8 +594,9 @@ class CaptureWindows {
 
     auto* widget = gtk_application_window_new(application_);
     auto* window = GTK_WINDOW(widget);
-    gtk_window_set_title(window, color_panel ? "Remy'a Color Picker"
-                                             : "Remy'a Screen Capture");
+    gtk_window_set_title(window, color_panel  ? "Remy'a Color Picker"
+                                 : text_panel ? "Remy'a Extracted Text"
+                                              : "Remy'a Screen Capture");
     gtk_window_set_decorated(window, FALSE);
     auto* view = fl_view_new_for_engine(engine_);
     const int64_t id = fl_view_get_id(view);
@@ -600,9 +606,12 @@ class CaptureWindows {
       int64_t height = 0;
       if (!color_panel || !int_at(args, "height", &height) || height < 340 ||
           height > 1200) {
-        height = color_panel ? 695 : 800;
+        height = color_panel ? 695 : text_panel ? 640 : 800;
       }
-      gtk_window_set_default_size(window, color_panel ? 640 : 1280,
+      gtk_window_set_default_size(window,
+                                  color_panel  ? 640
+                                  : text_panel ? 1080
+                                               : 1280,
                                   static_cast<int>(height));
       gtk_widget_set_size_request(GTK_WIDGET(view), color_panel ? 540 : 480, 340);
       if (editor) register_capture_plugins(FL_PLUGIN_REGISTRY(view));
