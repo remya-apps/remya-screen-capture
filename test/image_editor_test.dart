@@ -525,4 +525,62 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('Ctrl+C clears unsaved edits only after a successful copy', (
+    tester,
+  ) async {
+    final requests = ChangeNotifier();
+    addTearDown(requests.dispose);
+    var closed = false;
+    var failCopy = true;
+    late Completer<void> copyAttempted;
+    await _open(
+      tester,
+      image: _testImage(),
+      onCopy: (_) async {
+        copyAttempted.complete();
+        if (failCopy) throw StateError('Clipboard unavailable');
+      },
+      onClose: () => closed = true,
+      closeRequests: requests,
+    );
+    Future<void> copy() async {
+      await tester.runAsync(() async {
+        copyAttempted = Completer<void>();
+        await _press(tester, LogicalKeyboardKey.keyC, ctrl: true);
+        await copyAttempted.future.timeout(const Duration(seconds: 5));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await _press(tester, LogicalKeyboardKey.keyN);
+    final origin = _sourceOrigin(tester);
+    await tester.tapAt(origin + const Offset(30, 30));
+    await tester.pump();
+    final edited = find.text('160 × 120 · Edited');
+    expect(edited, findsOneWidget);
+
+    await copy();
+    expect(edited, findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    failCopy = false;
+    await copy();
+    expect(edited, findsNothing);
+
+    await tester.tapAt(origin + const Offset(80, 70));
+    await tester.pump();
+    expect(edited, findsOneWidget);
+    requests.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard unsaved edits?'), findsOneWidget);
+    expect(closed, isFalse);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+
+    await _press(tester, LogicalKeyboardKey.keyZ, ctrl: true);
+    requests.notifyListeners();
+    expect(closed, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

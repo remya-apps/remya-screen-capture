@@ -277,7 +277,10 @@ class _ImageEditorState extends State<ImageEditor> {
       if (!mounted) return;
       if (copy) {
         await widget.onCopy(png);
-        if (mounted) _notify('Screenshot copied to the clipboard');
+        if (mounted) {
+          _saved = snapshot;
+          _notify('Screenshot copied to the clipboard');
+        }
       } else {
         final savedName = await widget.onSave(png, saveAs: saveAs);
         if (mounted && savedName != null) {
