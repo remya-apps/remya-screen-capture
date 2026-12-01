@@ -105,8 +105,7 @@ class CaptureSession extends ChangeNotifier {
 
   Rect? get selection => _selection;
 
-  /// Whether the selection came from a secondary-button drag and offers
-  /// tools instead of copy and edit.
+  /// Whether the pinned target is showing the tools menu.
   bool get toolSelection => _tools && _selection != null;
   bool get dragging => _drag != null || toolbarDragSource != null;
   FrozenOutput? get confinedOutput =>
@@ -296,12 +295,24 @@ class CaptureSession extends ChangeNotifier {
       setSelection(scaleRect(rect, source.monitor.bounds.size, source.size));
       return null;
     }
-    notifyListeners();
     if (drag.output.monitor.bounds.contains(global) &&
         (global - drag.start).distance < 4 &&
         (mode != .window || hoveredWindow != null)) {
-      return request(_tools ? .scanQr : .copy);
+      if (_tools) {
+        final bounds = active.monitor.bounds;
+        final window = hoveredWindow;
+        final target = mode == .window && window != null
+            ? window.bounds.intersect(bounds)
+            : bounds;
+        setSelection(
+          scaleRect(target.shift(-bounds.topLeft), bounds.size, active.size),
+        );
+        return null;
+      }
+      notifyListeners();
+      return request(.copy);
     }
+    notifyListeners();
     return null;
   }
 

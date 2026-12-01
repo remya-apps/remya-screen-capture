@@ -53,6 +53,7 @@ void main() {
                 region = selection;
                 wholeOutput = selection == null;
               }),
+              onSelectionGesture: (_) {},
               onOptions: (value) => setState(() => options = value),
               onStart: () => setState(() => countdown = 3),
               onCancel: () => cancelled = true,

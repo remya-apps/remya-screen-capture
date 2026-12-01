@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
@@ -97,6 +98,7 @@ void main() {
       expect(loaded.uppercase, isFalse);
       expect(loaded.action, ColorPickAction.copyOnly);
       expect(loaded.historySize, 128);
+      expect(await directory.list().toList(), isEmpty);
     },
   );
 
@@ -113,33 +115,118 @@ void main() {
   );
 
   test(
-    'Core failures keep the last valid capacity and report preference errors',
+    'Core failures leave existing history intact and report preference errors',
     () async {
-      await store.writePreferences(ColorPickerPreferences(historySize: 1));
+      final first = pick(0xff0000);
+      final second = pick(0x0000ff);
+      await store.add(first, 32);
+      await store.add(second, 32);
+      final file = File('${directory.path}/colors.json');
+      final original = await file.readAsString();
       preferences.unavailable = true;
       await expectLater(store.readPreferences(), throwsStateError);
       await expectLater(
         store.writePreferences(ColorPickerPreferences(historySize: 8)),
         throwsStateError,
       );
-      await store.add(pick(0xff0000), 32);
-      expect(await store.add(pick(0x0000ff), 32), hasLength(1));
-      expect(
-        await directory
-            .list()
-            .map((file) => file.path.split('/').last)
-            .toList(),
-        unorderedEquals(['colors.json', 'colors.json.lock']),
-      );
+      expect(await store.add(pick(0xaabbcc), 1), isEmpty);
+      await expectLater(store.remove(first, 1), throwsStateError);
+      expect(await file.readAsString(), original);
     },
   );
 
-  test('invalid Core values retain the last valid preferences', () async {
-    await store.writePreferences(ColorPickerPreferences(historySize: 1));
+  test('a failed trim after saving settings is reported', () async {
+    final first = pick(0xff0000);
+    await store.add(first, 32);
+    final failing = _ReadFailingAppPreferences();
+    final failingStore = ColorPickerStore(
+      stateDirectory: directory,
+      preferences: failing,
+    );
+
+    await expectLater(
+      failingStore.writePreferences(ColorPickerPreferences(historySize: 0)),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          contains('settings saved. Updating history failed.'),
+        ),
+      ),
+    );
+    expect(failing.values['color-picker']['historySize'], 0);
+    expect(await store.readHistory(), [first]);
+  });
+
+  test('disabling history trims a concurrent first pick', () async {
+    final delayed = _DelayedAppPreferences();
+    final history = File('${directory.path}/colors.json');
+    final checkedForHistory = Completer<bool>();
+    final originalZone = Zone.current;
+
+    await IOOverrides.runZoned(
+      () async {
+        final writer = ColorPickerStore(
+          stateDirectory: directory,
+          preferences: delayed,
+        );
+        final first = pick(0xff0000);
+        final adding = writer.add(first, 32);
+        await delayed.readStarted.future;
+        final disabling = writer.writePreferences(
+          ColorPickerPreferences(historySize: 0),
+        );
+        final existed = await checkedForHistory.future;
+        delayed.releaseRead.complete();
+
+        expect(existed, isFalse);
+        expect(await adding, [first]);
+        await disabling;
+        expect(await writer.readHistory(), isEmpty);
+      },
+      createFile: (path) => path == history.path
+          ? _ObservedHistory(history, checkedForHistory)
+          : originalZone.run(() => File(path)),
+    );
+  });
+
+  test('invalid Core values prevent creation of history', () async {
     preferences.values['color-picker'] = {'historySize': 'invalid'};
     await expectLater(store.readPreferences(), throwsFormatException);
-    await store.add(pick(0xff0000), 32);
-    expect(await store.add(pick(0x0000ff), 32), hasLength(1));
+    expect(await store.add(pick(0x0000ff), 32), isEmpty);
+    expect(await File('${directory.path}/colors.json').exists(), isFalse);
+  });
+
+  test('a slow refresh enforces a newly disabled history', () async {
+    final delayed = _DelayedAppPreferences();
+    delayed.values['color-picker'] = {
+      ...delayed.values['color-picker'] as Map<String, dynamic>,
+      'action': 'openOnly',
+      'historySize': 0,
+    };
+    final delayedStore = ColorPickerStore(
+      stateDirectory: directory,
+      preferences: delayed,
+    );
+    final adding = delayedStore.add(pick(0x0000ff), 32);
+    await delayed.readStarted.future;
+    final file = File('${directory.path}/colors.json');
+    expect(await file.exists(), isFalse);
+    delayed.releaseRead.complete();
+    expect(await adding, isEmpty);
+    expect(await file.exists(), isFalse);
+  });
+
+  testWidgets('preference reads have a three-second deadline', (tester) async {
+    final delayed = _DelayedAppPreferences();
+    final delayedStore = ColorPickerStore(preferences: delayed);
+    final result = expectLater(
+      delayedStore.readPreferences(),
+      throwsA(isA<TimeoutException>()),
+    );
+    await tester.pump(const Duration(seconds: 3));
+    await result;
+    delayed.releaseRead.complete();
   });
 
   test('skips invalid history entries and tolerates malformed JSON', () async {
@@ -152,4 +239,55 @@ void main() {
     await history.writeAsString(jsonEncode([false, {}, ...saved]));
     expect(await openStore().readHistory(), [sample]);
   });
+}
+
+class _ReadFailingAppPreferences extends FakeAppPreferences {
+  @override
+  Future<Map<String, dynamic>> set(String key, Object? value) async {
+    final reply = await super.set(key, value);
+    unavailable = true;
+    return reply;
+  }
+}
+
+class _DelayedAppPreferences extends FakeAppPreferences {
+  final readStarted = Completer<void>();
+  final releaseRead = Completer<void>();
+
+  @override
+  Future<Map<String, dynamic>> get(String key) async {
+    final reply = super.get(key);
+    if (!readStarted.isCompleted) {
+      readStarted.complete();
+      await releaseRead.future;
+    }
+    return reply;
+  }
+}
+
+class _ObservedHistory implements File {
+  _ObservedHistory(this.file, this.checked);
+
+  final File file;
+  final Completer<bool> checked;
+
+  @override
+  String get path => file.path;
+
+  @override
+  Directory get parent => file.parent;
+
+  @override
+  Future<String> readAsString({Encoding encoding = utf8}) =>
+      file.readAsString(encoding: encoding);
+
+  @override
+  Future<bool> exists() async {
+    final exists = await file.exists();
+    if (!checked.isCompleted) checked.complete(exists);
+    return exists;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

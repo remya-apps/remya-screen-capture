@@ -150,6 +150,7 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
     }
     final selection = session.selection;
     if (selection != null &&
+        session.mode == .region &&
         session.scroll == null &&
         move != null &&
         _focus.hasPrimaryFocus) {
@@ -204,6 +205,16 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                     .shift(-output.monitor.bounds.topLeft),
                 output.monitor.bounds.size,
                 size,
+              );
+        final windowBadge = window == null
+            ? null
+            : _WindowBadge(
+                window,
+                scaleRect(
+                  window.bounds,
+                  windowOutput.monitor.bounds.size,
+                  windowOutput.size,
+                ).size,
               );
         final logicalSize = output.monitor.bounds.size;
         Offset viewPoint(Offset point) => Offset(
@@ -356,19 +367,15 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                     format: session.colorFormat,
                     uppercase: session.uppercaseHex,
                   ),
-              if (window != null &&
+              if (selection == null &&
+                  windowBadge != null &&
                   windowRect != null &&
                   !windowRect.isEmpty &&
                   scroll == null)
                 _WindowLabel(
-                  window: window,
+                  badge: windowBadge,
                   rect: windowRect,
                   viewport: size,
-                  pixelSize: scaleRect(
-                    window.bounds,
-                    windowOutput.monitor.bounds.size,
-                    windowOutput.size,
-                  ).size,
                 ),
               if ((active || session.toolbarDragSource == output) &&
                   selection == null &&
@@ -410,21 +417,23 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                   ),
                 ),
               if (active && selection != null && scroll == null) ...[
-                CaptureSelection(
-                  rect: selection,
-                  nudgeUnit: Offset(
-                    size.width / output.size.width,
-                    size.height / output.size.height,
+                if (session.mode == .region)
+                  CaptureSelection(
+                    rect: selection,
+                    nudgeUnit: Offset(
+                      size.width / output.size.width,
+                      size.height / output.size.height,
+                    ),
+                    onChanged: session.busy
+                        ? null
+                        : (rect) => session.setSelection(
+                            scaleRect(rect, size, output.size),
+                          ),
                   ),
-                  onChanged: session.busy
-                      ? null
-                      : (rect) => session.setSelection(
-                          scaleRect(rect, size, output.size),
-                        ),
-                ),
                 _SelectionTools(
                   selection: selection,
-                  pixelSize: pixelSelection!.size,
+                  badge: windowBadge ?? CaptureSizeBadge(pixelSelection!.size),
+                  resizable: session.mode == .region,
                   tools: session.toolSelection,
                   busy: session.busy,
                   onCancel: widget.onBack,
@@ -593,16 +602,14 @@ class _Hint extends StatelessWidget {
 
 class _WindowLabel extends StatelessWidget {
   const _WindowLabel({
-    required this.window,
+    required this.badge,
     required this.rect,
     required this.viewport,
-    required this.pixelSize,
   });
 
-  final CaptureWindow window;
+  final Widget badge;
   final Rect rect;
   final Size viewport;
-  final Size pixelSize;
 
   @override
   Widget build(BuildContext context) {
@@ -617,28 +624,39 @@ class _WindowLabel extends StatelessWidget {
           constraints: BoxConstraints(
             maxWidth: math.min(450, viewport.width - left),
           ),
-          child: CaptureSurface(
-            child: Row(
-              mainAxisSize: .min,
-              spacing: 8,
-              children: [
-                const CaptureIcon(.window),
-                Flexible(child: Text(window.windowClass, overflow: .ellipsis)),
-                Flexible(child: Text(window.title, overflow: .ellipsis)),
-                CaptureSizeBadge(pixelSize),
-              ],
-            ),
-          ),
+          child: badge,
         ),
       ),
     );
   }
 }
 
+class _WindowBadge extends StatelessWidget {
+  const _WindowBadge(this.window, this.pixelSize);
+
+  final CaptureWindow window;
+  final Size pixelSize;
+
+  @override
+  Widget build(BuildContext context) => CaptureSurface(
+    child: Row(
+      mainAxisSize: .min,
+      spacing: 8,
+      children: [
+        const CaptureIcon(.window),
+        Flexible(child: Text(window.windowClass, overflow: .ellipsis)),
+        Flexible(child: Text(window.title, overflow: .ellipsis)),
+        CaptureSizeBadge(pixelSize),
+      ],
+    ),
+  );
+}
+
 class _SelectionTools extends StatelessWidget {
   const _SelectionTools({
     required this.selection,
-    required this.pixelSize,
+    required this.badge,
+    required this.resizable,
     required this.tools,
     required this.busy,
     required this.onCancel,
@@ -647,7 +665,8 @@ class _SelectionTools extends StatelessWidget {
   });
 
   final Rect selection;
-  final Size pixelSize;
+  final Widget badge;
+  final bool resizable;
   final bool tools;
   final bool busy;
   final VoidCallback onCancel;
@@ -661,7 +680,7 @@ class _SelectionTools extends StatelessWidget {
       children: [
         LayoutId(
           id: _SelectionPart.badge,
-          child: IgnorePointer(child: CaptureSizeBadge(pixelSize)),
+          child: IgnorePointer(child: badge),
         ),
         LayoutId(
           id: _SelectionPart.actions,
@@ -732,8 +751,10 @@ class _SelectionTools extends StatelessWidget {
                         _Hint('Enter', 'Edit'),
                       ],
                       const _Hint('Esc', 'Cancel'),
-                      const _Hint('Shift', 'Keep ratio'),
-                      const _Hint('←↑→↓', 'Nudge'),
+                      if (resizable) ...const [
+                        _Hint('Shift', 'Keep ratio'),
+                        _Hint('←↑→↓', 'Nudge'),
+                      ],
                     ],
                   ),
                 ),

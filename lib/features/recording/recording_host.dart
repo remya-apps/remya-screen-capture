@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_client/remya_client.dart';
 
 import '../../capture_windows.dart';
 import '../../hyprland_capture_rendering.dart';
@@ -26,9 +27,18 @@ enum _Phase {
 }
 
 class RecordingHost extends StatefulWidget {
-  const RecordingHost({super.key, this.onFinished});
+  const RecordingHost({
+    super.key,
+    this.onFinished,
+    this.optionsStore,
+    this.readLayout = _readLayout,
+    this.runtimeDirectory,
+  });
 
   final Future<void> Function()? onFinished;
+  final AppPreferences? optionsStore;
+  final Future<(List<CaptureMonitor>, Offset?)> Function() readLayout;
+  final String? runtimeDirectory;
 
   @override
   State<RecordingHost> createState() => _RecordingHostState();
@@ -38,6 +48,7 @@ class _RecordingHostState extends State<RecordingHost>
     with WidgetsBindingObserver {
   final _setupViews = <String, int>{};
   final _hudViews = <String, int>{};
+  final _editingRegions = <CaptureMonitor>{};
   final _closeRequests = ValueNotifier(0);
   final _signals = <StreamSubscription<ProcessSignal>>[];
   _Phase _phase = .opening;
@@ -56,10 +67,16 @@ class _RecordingHostState extends State<RecordingHost>
   RecordingShortcut? _shortcut;
   HyprlandCaptureRendering? _shader;
   Completer<void>? _cancelStart;
-  RecordingOptions _options = const RecordingOptions();
+  int _layoutRevision = 0;
+  RecordingOptions? _options;
+  Future<RecordingOptions>? _optionsRead;
+  String? _optionsError;
   RecordingRun? _run;
   RecordingHudController? _hud;
   Future<void> _setupInput = Future.value();
+
+  bool get _canStart =>
+      _phase == .selecting && _options != null && _editingRegions.isEmpty;
 
   @override
   void initState() {
@@ -95,12 +112,15 @@ class _RecordingHostState extends State<RecordingHost>
         active: monitor == _active,
         region: _region,
         options: _options,
+        optionsError: _optionsError,
         countdown: _countdown,
         message: _message,
         onFocus: () => _focusOutput(monitor),
         onSelect: (region) => _select(monitor, region),
-        onOptions: (options) => setState(() => _options = options),
-        onStart: () => unawaited(_start()),
+        onSelectionGesture: (editing) => _editRegion(monitor, editing),
+        onOptions: _changeOptions,
+        onRetryOptions: _retryOptions,
+        onStart: _canStart ? () => unawaited(_start()) : null,
         onCancel: _toggle,
       ),
     if (_hud case final hud?)
@@ -130,22 +150,24 @@ class _RecordingHostState extends State<RecordingHost>
     setState(() {
       _phase = .opening;
       _region = null;
+      _editingRegions.clear();
       _message = null;
       _countdown = null;
       _interruption = null;
     });
     try {
-      _captureLock ??= await tryCaptureLock();
+      final runtimeDirectory = widget.runtimeDirectory;
+      final shortcutPath = recordingShortcutPath(
+        runtimeDirectory: runtimeDirectory,
+      );
+      _captureLock ??= await tryCaptureLock(runtimeDirectory: runtimeDirectory);
       if (_captureLock == null) {
         // Another invocation may have acquired the lock while its socket opened.
-        await forwardRecordingShortcut(recordingShortcutPath());
+        await forwardRecordingShortcut(shortcutPath);
         await _quit();
         return;
       }
-      _shortcut ??= await RecordingShortcut.listen(
-        recordingShortcutPath(),
-        _toggle,
-      );
+      _shortcut ??= await RecordingShortcut.listen(shortcutPath, _toggle);
       if (_phase == .closing) return;
       final editor = _editorView;
       if (editor != null) {
@@ -154,64 +176,103 @@ class _RecordingHostState extends State<RecordingHost>
         setState(() => _editor = null);
       }
       unawaited(_readOptions());
-      final (outputs, allMonitors) = await (
-        captureWindows.invokeListMethod<String>('outputs'),
-        readMonitors(),
-      ).wait;
-      final monitors = allMonitors
-          .where((monitor) => outputs?.contains(monitor.name) ?? false)
-          .toList();
-      if (monitors.isEmpty) {
-        throw StateError('No Hyprland output supports the recording overlay.');
+      while (mounted && _phase == .opening) {
+        final revision = _layoutRevision;
+        try {
+          await _openSetup(revision);
+        } catch (_) {
+          if (_openingLayout(revision)) rethrow;
+        }
+        if (_openingLayout(revision)) {
+          setState(() => _phase = .selecting);
+          return;
+        }
+        await _closeSetup();
       }
-      final cursor = await readCursor();
-      if (_phase == .closing) return;
-      _active = monitors.firstWhere(
-        (monitor) => cursor != null && monitor.bounds.contains(cursor),
-        orElse: () => monitors.firstWhere(
-          (monitor) => monitor.focused,
-          orElse: () => monitors.first,
-        ),
-      );
-      _monitors = monitors;
-      for (final monitor in monitors) {
-        final id = await openCaptureWindow(
-          'recordingSetup',
-          output: monitor.name,
-        );
-        if (_phase == .closing) return;
-        _setupViews[monitor.name] = id;
-      }
-      await _configureSetupInput();
-      if (_phase == .closing) return;
-      setState(() => _phase = .selecting);
-      await _showSetup();
     } catch (error) {
-      if (_phase != .closing) {
+      if (mounted && _phase == .opening) {
         await _showError('Could not prepare recording. ${_describe(error)}');
       }
     }
   }
 
-  Future<void> _readOptions() async {
-    final previous = _options;
-    try {
-      final options = await RecordingOptions.read();
-      if (!mounted || _options != previous) return;
-      if (_phase == .opening || _phase == .selecting) {
-        setState(() => _options = options);
+  bool _openingLayout(int revision) =>
+      mounted && _phase == .opening && revision == _layoutRevision;
+
+  Future<void> _openSetup(int revision) async {
+    final (outputs, (allMonitors, cursor)) = await (
+      captureWindows.invokeListMethod<String>('outputs'),
+      widget.readLayout(),
+    ).wait;
+    if (!_openingLayout(revision)) return;
+    final monitors = allMonitors
+        .where((monitor) => outputs?.contains(monitor.name) ?? false)
+        .toList();
+    if (monitors.isEmpty) {
+      throw StateError('No Hyprland output supports the recording overlay.');
+    }
+    _active = monitors.firstWhere(
+      (monitor) => cursor != null && monitor.bounds.contains(cursor),
+      orElse: () => monitors.firstWhere(
+        (monitor) => monitor.focused,
+        orElse: () => monitors.first,
+      ),
+    );
+    _monitors = monitors;
+    for (final monitor in monitors) {
+      final id = await openCaptureWindow(
+        'recordingSetup',
+        output: monitor.name,
+      );
+      if (!_openingLayout(revision)) {
+        await changeCaptureWindow('close', id);
+        return;
       }
+      _setupViews[monitor.name] = id;
+    }
+    await _configureSetupInput();
+    if (!_openingLayout(revision)) return;
+    setState(() {});
+    await _showSetup(() => _openingLayout(revision));
+  }
+
+  Future<void> _readOptions() async {
+    final read = _optionsRead = RecordingOptions.read(
+      preferences: widget.optionsStore,
+    ).timeout(const Duration(seconds: 3));
+    setState(() {
+      _options = null;
+      _optionsError = null;
+    });
+    try {
+      final options = await read;
+      if (_acceptOptions(read)) setState(() => _options = options);
     } catch (error) {
-      if (!mounted || (_phase != .opening && _phase != .selecting)) return;
+      if (!_acceptOptions(read)) return;
       setState(() {
-        _message = 'Could not read recording settings. ${_describe(error)}';
+        _options = const RecordingOptions(systemAudio: false, cursor: false);
+        _optionsError =
+            'Could not load recording settings. '
+            'Changes apply to this recording only.';
       });
+      debugPrint('Reading recording settings: ${_describe(error)}');
     }
   }
 
-  Future<void> _showSetup() async {
+  bool _acceptOptions(Future<RecordingOptions> read) =>
+      mounted &&
+      _optionsRead == read &&
+      (_phase == .opening || _phase == .selecting);
+
+  void _retryOptions() {
+    if (_phase == .selecting && _optionsError != null) {
+      unawaited(_readOptions());
+    }
+  }
+
+  Future<void> _showSetup(bool Function() isCurrent) async {
     for (final id in _setupViews.values.toList()) {
-      if (_phase != .selecting) return;
+      if (!isCurrent()) return;
       await changeCaptureWindow('show', id);
     }
   }
@@ -220,6 +281,7 @@ class _RecordingHostState extends State<RecordingHost>
     if (_phase == .closing) return null;
     switch (call.method) {
       case 'outputsChanged':
+        _layoutRevision++;
         const message = 'The display layout changed during capture.';
         switch (_phase) {
           case .recording:
@@ -253,6 +315,19 @@ class _RecordingHostState extends State<RecordingHost>
   void _focusOutput(CaptureMonitor monitor) {
     if (_phase != .selecting || _active == monitor || _region != null) return;
     _select(monitor, null);
+  }
+
+  void _editRegion(CaptureMonitor monitor, bool editing) {
+    if (_phase != .opening && _phase != .selecting) return;
+    final changed = editing
+        ? _editingRegions.add(monitor)
+        : _editingRegions.remove(monitor);
+    if (changed) setState(() {});
+  }
+
+  void _changeOptions(RecordingOptions options) {
+    if (_phase != .selecting || _options == null) return;
+    setState(() => _options = options);
   }
 
   void _select(CaptureMonitor monitor, Rect? region) {
@@ -317,10 +392,10 @@ class _RecordingHostState extends State<RecordingHost>
 
   Future<void> _start() async {
     final monitor = _active;
-    if (_phase != .selecting || monitor == null) return;
+    final options = _options;
+    if (!_canStart || monitor == null || options == null) return;
     final cancel = _cancelStart = Completer<void>();
     final target = RecordingTarget(monitor, _region);
-    final options = _options;
     setState(() {
       _phase = .countdown;
       _countdown = 3;
@@ -329,7 +404,9 @@ class _RecordingHostState extends State<RecordingHost>
     RecordingResult? recovered;
     try {
       try {
-        await options.save();
+        if (_optionsError == null) {
+          await options.save(preferences: widget.optionsStore);
+        }
       } catch (error) {
         setState(() {
           _message = 'Could not save recording settings. ${_describe(error)}';
@@ -359,10 +436,12 @@ class _RecordingHostState extends State<RecordingHost>
         await changeCaptureWindow('hide', id);
       }
       if (cancel.isCompleted) return;
+      final directory = await _recordingsDirectory();
+      if (cancel.isCompleted) return;
       final run = await RecordingRun.start(
         target: target,
         options: options,
-        directory: await _recordingsDirectory(),
+        directory: directory,
         cancel: cancel.future,
       );
       _run = run;
@@ -403,7 +482,7 @@ class _RecordingHostState extends State<RecordingHost>
             }
           });
           try {
-            await _showSetup();
+            await _showSetup(() => mounted && _phase == .selecting);
           } catch (error) {
             await _showError(_withWarning(_message, _describe(error)));
           }
@@ -573,7 +652,10 @@ class _RecordingHostState extends State<RecordingHost>
     }
   }
 
-  Future<void> _closeSetup() => _closeViews(_setupViews);
+  Future<void> _closeSetup() {
+    _editingRegions.clear();
+    return _closeViews(_setupViews);
+  }
 
   Future<void> _closeHud() async {
     final hud = _hud;
@@ -634,6 +716,9 @@ class _RecordingHostState extends State<RecordingHost>
     }
   }
 }
+
+Future<(List<CaptureMonitor>, Offset?)> _readLayout() =>
+    (readMonitors(), readCursor()).wait;
 
 Future<String> _recordingsDirectory() async {
   final path = await captureWindows.invokeMethod<String>('videosDirectory');
