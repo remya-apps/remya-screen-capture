@@ -130,7 +130,7 @@ hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture --mode text")
 - Arch Linux で実行およびネイティブビルド依存パッケージをインストール：
 
 ```bash
-sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols inter-font fontconfig
+sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols fontconfig
 # 録画・動画編集用の依存パッケージ
 sudo pacman -S gpu-screen-recorder ffmpeg mpv libepoxy
 ```

@@ -39,7 +39,7 @@ jobs:
       - name: Install Arch Linux build dependencies
         run: |
           pacman -Syu --noconfirm --needed git curl cmake ninja clang rustup python zstd \
-            gtk3 gtk-layer-shell glib2-devel wayland wayland-protocols libxkbcommon inter-font mpv libepoxy ffmpeg unzip xz
+            gtk3 gtk-layer-shell glib2-devel wayland wayland-protocols libxkbcommon mpv libepoxy ffmpeg unzip xz
 
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -51,7 +51,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: remyhuang03/remya-core
-          ref: 988388e9d3144f7bc48e542eab5e4c0e6ddc12ec
+          ref: 811dcb66d87a391560dc7b8c690040539ec145dc
           path: source/remya-core
           persist-credentials: false
 

@@ -290,6 +290,53 @@ void main() {
     },
   );
 
+  for (final mode in [CaptureMode.region, CaptureMode.window]) {
+    testWidgets(
+      '${mode.name} right-click pins the target until Scan QR is confirmed',
+      (tester) async {
+        final requests = <CaptureRequest>[];
+        final (:session, :output) = await _pumpSingleOverlay(
+          tester,
+          onCapture: requests.add,
+        );
+        session.changeMode(mode);
+        await tester.pump();
+        final mouse = await tester.startGesture(
+          const Offset(260, 220),
+          kind: PointerDeviceKind.mouse,
+          buttons: kSecondaryMouseButton,
+        );
+        await mouse.up();
+        await tester.pump();
+        expect(requests, isEmpty);
+        expect(session.toolSelection, isTrue);
+
+        session.hover(
+          output,
+          const Offset(900, 600),
+          output.monitor.bounds.size,
+        );
+        final scan = find.widgetWithText(CaptureButton, 'Scan QR');
+        expect(scan, findsOneWidget);
+        await tester.tap(scan);
+        expect(requests.single.action, CaptureAction.scanQr);
+        if (mode == .window) {
+          expect(requests.single.window?.id, 'a');
+          expect(session.request(.extractText).window, isNull);
+          expect(session.request(.extractText).rect, session.selection);
+          expect(find.text('Nudge'), findsNothing);
+        } else {
+          expect(requests.single.window, isNull);
+          expect(requests.single.rect, Offset.zero & output.size);
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        expect(scan, findsNothing);
+        expect(requests, hasLength(1));
+      },
+    );
+  }
+
   testWidgets('primary drag offers copy/edit and secondary drag offers tools', (
     tester,
   ) async {
@@ -413,6 +460,9 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     expect(requests, hasLength(1));
     expect(session.toolSelection, isTrue);
+    final selection = session.selection!;
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    expect(session.selection, selection.shift(const Offset(1, 0)));
     session.clearSelection();
 
     // A click reads the window under the pointer from the frozen picture.

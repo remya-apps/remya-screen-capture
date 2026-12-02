@@ -185,6 +185,7 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
     }
     final selection = session.selection;
     if (selection != null &&
+        session.mode.draws &&
         session.scroll == null &&
         move != null &&
         _focus.hasPrimaryFocus) {
@@ -224,7 +225,9 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
         final selection = pixelSelection == null
             ? null
             : scaleRect(pixelSelection, output.size, size);
-        final window = active ? session.hoveredWindow : null;
+        final window = active && session.mode == .window
+            ? session.hoveredWindow
+            : null;
         final windowOutput = window == null
             ? output
             : session.outputs.firstWhere(
@@ -239,6 +242,16 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                     .shift(-output.monitor.bounds.topLeft),
                 output.monitor.bounds.size,
                 size,
+              );
+        final windowBadge = window == null
+            ? null
+            : _WindowBadge(
+                window,
+                scaleRect(
+                  window.bounds,
+                  windowOutput.monitor.bounds.size,
+                  windowOutput.size,
+                ).size,
               );
         final logicalSize = output.monitor.bounds.size;
         Offset viewPoint(Offset point) => Offset(
@@ -394,19 +407,15 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                     uppercase: session.uppercaseHex,
                   ),
               if (session.mode == .window &&
-                  window != null &&
+                  selection == null &&
+                  windowBadge != null &&
                   windowRect != null &&
                   !windowRect.isEmpty &&
                   scroll == null)
                 _WindowLabel(
-                  window: window,
+                  badge: windowBadge,
                   rect: windowRect,
                   viewport: size,
-                  pixelSize: scaleRect(
-                    window.bounds,
-                    windowOutput.monitor.bounds.size,
-                    windowOutput.size,
-                  ).size,
                 ),
               if ((active || session.toolbarDragSource == output) &&
                   selection == null &&
@@ -448,18 +457,19 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                   ),
                 ),
               if (active && selection != null && scroll == null) ...[
-                CaptureSelection(
-                  rect: selection,
-                  nudgeUnit: Offset(
-                    size.width / output.size.width,
-                    size.height / output.size.height,
+                if (session.mode.draws)
+                  CaptureSelection(
+                    rect: selection,
+                    nudgeUnit: Offset(
+                      size.width / output.size.width,
+                      size.height / output.size.height,
+                    ),
+                    onChanged: session.busy || extraction != null
+                        ? null
+                        : (rect) => session.setSelection(
+                            scaleRect(rect, size, output.size),
+                          ),
                   ),
-                  onChanged: session.busy || extraction != null
-                      ? null
-                      : (rect) => session.setSelection(
-                          scaleRect(rect, size, output.size),
-                        ),
-                ),
                 if (extraction case RecognizingText(:final lines))
                   TextLineMarks(
                     lines: [
@@ -473,7 +483,8 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                   ),
                 _SelectionTools(
                   selection: selection,
-                  pixelSize: pixelSelection!.size,
+                  badge: windowBadge ?? CaptureSizeBadge(pixelSelection!.size),
+                  resizable: session.mode.draws,
                   tools: session.toolSelection ? session.defaultTool : null,
                   extraction: extraction,
                   busy: session.busy,
@@ -638,16 +649,14 @@ class _ModeToolbar extends StatelessWidget {
 
 class _WindowLabel extends StatelessWidget {
   const _WindowLabel({
-    required this.window,
+    required this.badge,
     required this.rect,
     required this.viewport,
-    required this.pixelSize,
   });
 
-  final CaptureWindow window;
+  final Widget badge;
   final Rect rect;
   final Size viewport;
-  final Size pixelSize;
 
   @override
   Widget build(BuildContext context) {
@@ -662,28 +671,39 @@ class _WindowLabel extends StatelessWidget {
           constraints: BoxConstraints(
             maxWidth: math.min(450, viewport.width - left),
           ),
-          child: CaptureSurface(
-            child: Row(
-              mainAxisSize: .min,
-              spacing: 8,
-              children: [
-                const CaptureIcon(.window),
-                Flexible(child: Text(window.windowClass, overflow: .ellipsis)),
-                Flexible(child: Text(window.title, overflow: .ellipsis)),
-                CaptureSizeBadge(pixelSize),
-              ],
-            ),
-          ),
+          child: badge,
         ),
       ),
     );
   }
 }
 
+class _WindowBadge extends StatelessWidget {
+  const _WindowBadge(this.window, this.pixelSize);
+
+  final CaptureWindow window;
+  final Size pixelSize;
+
+  @override
+  Widget build(BuildContext context) => CaptureSurface(
+    child: Row(
+      mainAxisSize: .min,
+      spacing: 8,
+      children: [
+        const CaptureIcon(.window),
+        Flexible(child: Text(window.windowClass, overflow: .ellipsis)),
+        Flexible(child: Text(window.title, overflow: .ellipsis)),
+        CaptureSizeBadge(pixelSize),
+      ],
+    ),
+  );
+}
+
 class _SelectionTools extends StatelessWidget {
   const _SelectionTools({
     required this.selection,
-    required this.pixelSize,
+    required this.badge,
+    required this.resizable,
     required this.tools,
     required this.extraction,
     required this.busy,
@@ -695,7 +715,8 @@ class _SelectionTools extends StatelessWidget {
   });
 
   final Rect selection;
-  final Size pixelSize;
+  final Widget badge;
+  final bool resizable;
 
   /// The default tool of a tool selection.
   final SelectionTool? tools;
@@ -733,7 +754,7 @@ class _SelectionTools extends StatelessWidget {
       children: [
         LayoutId(
           id: _SelectionPart.badge,
-          child: IgnorePointer(child: CaptureSizeBadge(pixelSize)),
+          child: IgnorePointer(child: badge),
         ),
         LayoutId(
           id: _SelectionPart.actions,
@@ -825,8 +846,10 @@ class _SelectionTools extends StatelessWidget {
                           CaptureHint('Enter', 'Edit'),
                         ],
                         const CaptureHint('Esc', 'Cancel'),
-                        const CaptureHint('Shift', 'Keep ratio'),
-                        const CaptureHint('←↑→↓', 'Nudge'),
+                        if (resizable) ...const [
+                          CaptureHint('Shift', 'Keep ratio'),
+                          CaptureHint('←↑→↓', 'Nudge'),
+                        ],
                       ],
                     },
                   ),

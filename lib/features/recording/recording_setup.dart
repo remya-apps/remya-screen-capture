@@ -19,30 +19,37 @@ class RecordingSetup extends StatefulWidget {
     required this.options,
     required this.onFocus,
     required this.onSelect,
+    required this.onSelectionGesture,
     required this.onOptions,
     required this.onStart,
     required this.onCancel,
     this.countdown,
     this.message,
+    this.optionsError,
+    this.onRetryOptions,
   });
 
   final CaptureMonitor monitor;
   final bool active;
   final Rect? region;
-  final RecordingOptions options;
+  final RecordingOptions? options;
   final VoidCallback onFocus;
   final ValueChanged<Rect?> onSelect;
+  final ValueChanged<bool> onSelectionGesture;
   final ValueChanged<RecordingOptions> onOptions;
-  final VoidCallback onStart;
+  final VoidCallback? onStart;
   final VoidCallback onCancel;
   final int? countdown;
   final String? message;
+  final String? optionsError;
+  final VoidCallback? onRetryOptions;
 
   @override
   State<RecordingSetup> createState() => _RecordingSetupState();
 }
 
 class _RecordingSetupState extends State<RecordingSetup> {
+  final _selectionPointers = <int>{};
   Offset? _dragOrigin;
   Rect? _draft;
 
@@ -50,8 +57,8 @@ class _RecordingSetupState extends State<RecordingSetup> {
   Widget build(BuildContext context) => CallbackShortcuts(
     bindings: {
       const SingleActivator(LogicalKeyboardKey.escape): widget.onCancel,
-      if (widget.countdown == null)
-        const SingleActivator(LogicalKeyboardKey.enter): widget.onStart,
+      if (widget.countdown == null && widget.onStart != null)
+        const SingleActivator(LogicalKeyboardKey.enter): widget.onStart!,
     },
     child: Focus(
       autofocus: true,
@@ -85,46 +92,7 @@ class _RecordingSetupState extends State<RecordingSetup> {
             ),
           ),
           if (selecting) ...[
-            MouseRegion(
-              onHover: (_) {
-                if (_dragOrigin == null) widget.onFocus();
-              },
-              child: GestureDetector(
-                behavior: .opaque,
-                dragStartBehavior: .down,
-                onTap: () => widget.onSelect(null),
-                onPanStart: (details) {
-                  widget.onFocus();
-                  _dragOrigin = details.localPosition;
-                },
-                onPanUpdate: (details) {
-                  final origin = _dragOrigin;
-                  if (origin == null) return;
-                  setState(() {
-                    _draft = _draftRect(origin, details.localPosition, size);
-                  });
-                },
-                onPanCancel: _clearDraft,
-                onPanEnd: (_) {
-                  final draft = _draft;
-                  _clearDraft();
-                  if (draft != null) {
-                    widget.onSelect(
-                      scaleRect(draft, size, widget.monitor.bounds.size),
-                    );
-                  }
-                },
-              ),
-            ),
-            if (highlight != null)
-              CaptureSelection(
-                rect: highlight,
-                onChanged: _draft != null
-                    ? null
-                    : (value) => widget.onSelect(
-                        scaleRect(value, size, widget.monitor.bounds.size),
-                      ),
-              ),
+            _buildSelection(highlight, size),
             if (widget.active) ...[
               if (highlight != null)
                 Positioned(
@@ -151,6 +119,8 @@ class _RecordingSetupState extends State<RecordingSetup> {
                   onStart: widget.onStart,
                   onCancel: widget.onCancel,
                   message: widget.message,
+                  optionsError: widget.optionsError,
+                  onRetryOptions: widget.onRetryOptions,
                 ),
               ),
             ],
@@ -162,6 +132,66 @@ class _RecordingSetupState extends State<RecordingSetup> {
         ],
       ),
     );
+  }
+
+  Widget _buildSelection(Rect? highlight, Size size) => Listener(
+    onPointerDown: (event) => _pressPointer(event.pointer),
+    onPointerUp: (event) => _releasePointer(event.pointer),
+    onPointerCancel: (event) => _releasePointer(event.pointer),
+    onPointerPanZoomStart: (event) => _pressPointer(event.pointer),
+    onPointerPanZoomEnd: (event) => _releasePointer(event.pointer),
+    child: Stack(
+      fit: .expand,
+      children: [
+        MouseRegion(
+          onHover: (_) {
+            if (_dragOrigin == null) widget.onFocus();
+          },
+          child: GestureDetector(
+            behavior: .opaque,
+            dragStartBehavior: .down,
+            onTap: () => widget.onSelect(null),
+            onPanStart: (details) {
+              widget.onFocus();
+              _dragOrigin = details.localPosition;
+            },
+            onPanUpdate: (details) {
+              final origin = _dragOrigin;
+              if (origin == null) return;
+              setState(() {
+                _draft = _draftRect(origin, details.localPosition, size);
+              });
+            },
+            onPanCancel: _clearDraft,
+            onPanEnd: (_) {
+              final draft = _draft;
+              _clearDraft();
+              if (draft != null) _select(draft, size);
+            },
+          ),
+        ),
+        if (highlight != null)
+          CaptureSelection(
+            rect: highlight,
+            onChanged: _draft != null ? null : (value) => _select(value, size),
+          ),
+      ],
+    ),
+  );
+
+  void _select(Rect rect, Size size) =>
+      widget.onSelect(scaleRect(rect, size, widget.monitor.bounds.size));
+
+  void _pressPointer(int pointer) {
+    if (_selectionPointers.add(pointer) && _selectionPointers.length == 1) {
+      widget.onSelectionGesture(true);
+    }
+  }
+
+  void _releasePointer(int pointer) {
+    if (_selectionPointers.remove(pointer) && _selectionPointers.isEmpty) {
+      widget.onSelectionGesture(false);
+    }
   }
 
   void _clearDraft() {
@@ -241,13 +271,17 @@ class _SetupControls extends StatelessWidget {
     required this.onStart,
     required this.onCancel,
     required this.message,
+    required this.optionsError,
+    required this.onRetryOptions,
   });
 
-  final RecordingOptions options;
+  final RecordingOptions? options;
   final ValueChanged<RecordingOptions> onOptions;
-  final VoidCallback onStart;
+  final VoidCallback? onStart;
   final VoidCallback onCancel;
   final String? message;
+  final String? optionsError;
+  final VoidCallback? onRetryOptions;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -260,30 +294,37 @@ class _SetupControls extends StatelessWidget {
           spacing: 4,
           runSpacing: 6,
           children: [
-            CaptureToggleChip(
-              label: 'System audio',
-              selected: options.systemAudio,
-              icon: CaptureIcon(options.systemAudio ? .volumeUp : .volumeOff),
-              onChanged: (value) =>
-                  onOptions(options.copyWith(systemAudio: value)),
-            ),
-            CaptureToggleChip(
-              label: 'Microphone',
-              selected: options.microphone,
-              icon: CaptureIcon(options.microphone ? .mic : .micOff),
-              onChanged: (value) =>
-                  onOptions(options.copyWith(microphone: value)),
-            ),
-            CaptureToggleChip(
-              label: 'Show cursor',
-              selected: options.cursor,
-              icon: const CaptureIcon(.cursor),
-              onChanged: (value) => onOptions(options.copyWith(cursor: value)),
-            ),
-            const Padding(
-              padding: .symmetric(horizontal: 4),
-              child: CaptureDivider(),
-            ),
+            if (options case final options?) ...[
+              CaptureToggleChip(
+                label: 'System audio',
+                selected: options.systemAudio,
+                icon: CaptureIcon(options.systemAudio ? .volumeUp : .volumeOff),
+                onChanged: (value) =>
+                    onOptions(options.copyWith(systemAudio: value)),
+              ),
+              CaptureToggleChip(
+                label: 'Microphone',
+                selected: options.microphone,
+                icon: CaptureIcon(options.microphone ? .mic : .micOff),
+                onChanged: (value) =>
+                    onOptions(options.copyWith(microphone: value)),
+              ),
+              CaptureToggleChip(
+                label: 'Show cursor',
+                selected: options.cursor,
+                icon: const CaptureIcon(.cursor),
+                onChanged: (value) =>
+                    onOptions(options.copyWith(cursor: value)),
+              ),
+              const Padding(
+                padding: .symmetric(horizontal: 4),
+                child: CaptureDivider(),
+              ),
+            ] else
+              Semantics(
+                liveRegion: true,
+                child: const Text('Loading recording settings…'),
+              ),
             CaptureButton(
               label: 'Cancel',
               icon: const CaptureIcon(.close),
@@ -308,9 +349,28 @@ class _SetupControls extends StatelessWidget {
           _SetupHint('Shift', 'Keep ratio'),
         ],
       ),
-      if (!options.cursor)
+      if (options?.cursor == false)
         const CaptureTooltipLabel(
           'A display that cannot use a hardware cursor can still show it.',
+        ),
+      if (optionsError case final error?)
+        Semantics(
+          liveRegion: true,
+          child: CaptureSurface(
+            child: Wrap(
+              alignment: .center,
+              crossAxisAlignment: .center,
+              spacing: 8,
+              children: [
+                Text(error),
+                CaptureButton(
+                  label: 'Retry settings',
+                  variant: .text,
+                  onPressed: onRetryOptions,
+                ),
+              ],
+            ),
+          ),
         ),
       if (message case final message?)
         Semantics(

@@ -141,8 +141,7 @@ class CaptureSession extends ChangeNotifier {
 
   Rect? get selection => _selection;
 
-  /// Whether the selection came from a secondary-button drag and offers
-  /// tools instead of copy and edit.
+  /// Whether the pinned target is showing the tools menu.
   bool get toolSelection => _tools && _selection != null;
   CaptureAction get toolAction => switch (defaultTool) {
     .extractText => .extractText,
@@ -343,18 +342,17 @@ class CaptureSession extends ChangeNotifier {
       setSelection(scaleRect(rect, source.monitor.bounds.size, source.size));
       return mode == .text && !adjust ? request(.extractText) : null;
     }
-    notifyListeners();
     if (drag.output.monitor.bounds.contains(global) &&
         (global - drag.start).distance < 4 &&
         (mode != .window || hoveredWindow != null)) {
-      return request(
-        mode == .text
-            ? .extractText
-            : _tools
-            ? toolAction
-            : .copy,
-      );
+      if (_tools) {
+        selectClicked();
+        return null;
+      }
+      notifyListeners();
+      return request(mode == .text ? .extractText : .copy);
     }
+    notifyListeners();
     return null;
   }
 
@@ -405,7 +403,7 @@ class CaptureSession extends ChangeNotifier {
     output: active,
     rect: selection ?? Offset.zero & active.size,
     action: action,
-    window: mode == .window && selection == null ? hoveredWindow : null,
+    window: mode == .window && action != .extractText ? hoveredWindow : null,
   );
 
   /// Turns a click on a window or display into an adjustable selection, so

@@ -56,7 +56,8 @@ class _CaptureHostState extends State<CaptureHost>
   final _overlays = <String, int>{};
   final _closeRequests = ValueNotifier(0);
   final _colors = ColorPickerStore();
-  ColorPickerPreferences _colorPreferences = ColorPickerPreferences();
+  Future<ColorPickerPreferences?>? _colorPreferences;
+  bool _colorUppercase = true;
   @override
   int? _panelView;
   Timer? _colorToastTimer;
@@ -166,6 +167,12 @@ class _CaptureHostState extends State<CaptureHost>
         return;
       }
       if (!_current(revision)) return;
+      if (widget.initialMode == .color) {
+        _colorUppercase = true;
+        _colorPreferences = _readColorPreferences(revision);
+      } else {
+        _textPreferences = _readTextPreferences();
+      }
       if (widget.onFinished != null) {
         await captureWindows.invokeMethod<void>('prefetch');
       }
@@ -173,11 +180,6 @@ class _CaptureHostState extends State<CaptureHost>
       if (_errorVisible && editor != null) {
         _errorVisible = false;
         await changeCaptureWindow('hide', editor);
-      }
-      if (widget.initialMode == .color) {
-        unawaited(_readColorPreferences(revision));
-      } else {
-        _textPreferences = _readTextPreferences();
       }
       final (snapshot, connected) = await (
         _backend
@@ -244,7 +246,7 @@ class _CaptureHostState extends State<CaptureHost>
         windows,
         active,
         mode: widget.initialMode,
-        uppercaseHex: _colorPreferences.uppercase,
+        uppercaseHex: _colorUppercase,
       );
       if (cursor != null && active.monitor.bounds.contains(cursor)) {
         session.hover(
@@ -326,14 +328,16 @@ class _CaptureHostState extends State<CaptureHost>
     }
   }
 
-  Future<void> _readColorPreferences(int revision) async {
+  Future<ColorPickerPreferences?> _readColorPreferences(int revision) async {
     try {
       final preferences = await _colors.readPreferences();
-      if (!_current(revision)) return;
-      _colorPreferences = preferences;
+      if (!_current(revision)) return null;
+      _colorUppercase = preferences.uppercase;
       _session?.setUppercaseHex(preferences.uppercase);
+      return preferences;
     } catch (error) {
       debugPrint('Could not read color picker settings. ${_message(error)}');
+      return null;
     }
   }
 
@@ -356,14 +360,20 @@ class _CaptureHostState extends State<CaptureHost>
     if (session == null || session.mode != .color || session.busy) return;
     final revision = _revision;
     final output = session.active.monitor;
-    final preferences = _colorPreferences;
     session.setBusy(true);
+    final preferences = await _colorPreferences;
+    if (!_current(revision)) return;
     List<PickedColor> history = [];
-    String? error;
-    try {
-      history = await _colors.add(picked, preferences.historySize);
-    } catch (exception) {
-      error = 'Could not save the color to history. ${_message(exception)}';
+    String? error = preferences == null
+        ? 'Color picker settings are unavailable. '
+              'Automatic copy and history are paused.'
+        : null;
+    if (preferences != null && preferences.historySize > 0) {
+      try {
+        history = await _colors.add(picked, preferences.historySize);
+      } catch (exception) {
+        error = 'Could not save the color to history. ${_message(exception)}';
+      }
     }
     if (!_current(revision)) return;
     if (keepPicking) {
@@ -374,7 +384,7 @@ class _CaptureHostState extends State<CaptureHost>
     try {
       await _endCapture();
       if (!_current(revision)) return;
-      if (preferences.action != .openOnly) {
+      if (preferences != null && preferences.action != .openOnly) {
         final format = preferences.defaultFormat;
         try {
           await rust.copyText(
@@ -391,9 +401,11 @@ class _CaptureHostState extends State<CaptureHost>
         output,
         picked,
         history,
+        preferences ??
+            ColorPickerPreferences(action: .openOnly, historySize: 0),
         copied: copied,
         error: error,
-        toast: preferences.action == .copyOnly && error == null,
+        toast: preferences?.action == .copyOnly && error == null,
       );
     } catch (exception) {
       if (_current(revision)) await _showError(_message(exception));
@@ -407,9 +419,13 @@ class _CaptureHostState extends State<CaptureHost>
     final output = session.active.monitor;
     session.setBusy(true);
     try {
-      final history = await _colors.readHistory(
-        limit: _colorPreferences.historySize,
-      );
+      final preferences = await _colorPreferences;
+      if (!_current(revision)) return;
+      if (preferences == null) {
+        session.setBusy(false, error: 'Could not read color picker settings.');
+        return;
+      }
+      final history = await _colors.readHistory(limit: preferences.historySize);
       if (!_current(revision)) return;
       if (history.isEmpty) {
         session.setBusy(false, error: 'No colors in history yet.');
@@ -417,7 +433,7 @@ class _CaptureHostState extends State<CaptureHost>
       }
       await _endCapture();
       if (_current(revision)) {
-        await _showColorResult(output, history.first, history);
+        await _showColorResult(output, history.first, history, preferences);
       }
     } catch (error) {
       if (!_current(revision)) return;
@@ -432,13 +448,14 @@ class _CaptureHostState extends State<CaptureHost>
   Future<void> _showColorResult(
     CaptureMonitor output,
     PickedColor picked,
-    List<PickedColor> history, {
+    List<PickedColor> history,
+    ColorPickerPreferences preferences, {
     ColorFormat? copied,
     String? error,
     bool toast = false,
   }) async {
     final revision = _revision;
-    final height = ColorResultPanel.preferredHeight(_colorPreferences)
+    final height = ColorResultPanel.preferredHeight(preferences)
         .ceil()
         .clamp(340, math.max(340, output.bounds.height.toInt() - 16))
         .toInt();
@@ -469,7 +486,7 @@ class _CaptureHostState extends State<CaptureHost>
                   rect: scaleRect(bounds, size, constraints.biggest),
                   child: ColorCopyToast(
                     picked: picked,
-                    preferences: _colorPreferences,
+                    preferences: preferences,
                     onDetails: () => unawaited(
                       _continueColorResult(
                         id,
@@ -477,6 +494,7 @@ class _CaptureHostState extends State<CaptureHost>
                           output,
                           picked,
                           history,
+                          preferences,
                           copied: copied,
                         ),
                       ),
@@ -495,14 +513,14 @@ class _CaptureHostState extends State<CaptureHost>
           ColorResultPanel(
             picked: picked,
             history: history,
-            preferences: _colorPreferences,
+            preferences: preferences,
             copied: copied,
             error: error,
             onCopy: (text) => rust.copyText(text: text),
-            onRemember: (entry) =>
-                _colors.add(entry, _colorPreferences.historySize),
-            onDelete: (entry) =>
-                _colors.remove(entry, _colorPreferences.historySize),
+            onRemember: (entry) => preferences.historySize == 0
+                ? Future.value(<PickedColor>[])
+                : _colors.add(entry, preferences.historySize),
+            onDelete: (entry) => _colors.remove(entry, preferences.historySize),
             onOpenSettings: () => openCaptureSettings(page: 'color-picker'),
             onPickAgain: () => unawaited(_continueColorResult(id, _start)),
             onClose: () => unawaited(_quit()),
@@ -985,9 +1003,17 @@ return "pending"
     if (request.action == .edit) {
       await _showEditor(image, name);
     } else {
-      final receipt = await _copyAndSave(png, name);
+      final result = await CaptureResult.copyScreenshot(
+        image: image,
+        onCopy: () => rust.copyPng(png: png),
+        onSave: () => _saveDefault(png, name),
+        onEdit: () => unawaited(_editResult(image, name)),
+        onClose: () {
+          if (!_resultOpeningEditor) unawaited(_quit());
+        },
+      );
       if (_current(revision)) {
-        await _showResult(png, image, request.output.monitor, name, receipt);
+        await _showResultView(request.output.monitor, 66, result);
       }
     }
   }
@@ -1035,62 +1061,6 @@ return "pending"
     }
     await _quit();
   }
-
-  Future<CaptureReceipt> _copyAndSave(
-    Uint8List png,
-    String name, [
-    CaptureReceipt? previous,
-  ]) async {
-    var copied = previous?.copied ?? false;
-    var path = previous?.path;
-    String? copyError;
-    String? saveError;
-    await Future.wait([
-      if (!copied)
-        () async {
-          try {
-            await rust.copyPng(png: png);
-            copied = true;
-          } catch (error) {
-            copyError = _message(error);
-          }
-        }(),
-      if (path == null)
-        () async {
-          try {
-            path = await _saveDefault(png, name);
-          } catch (error) {
-            saveError = _message(error);
-          }
-        }(),
-    ]);
-    return (
-      copied: copied,
-      path: path,
-      copyError: copyError,
-      saveError: saveError,
-    );
-  }
-
-  Future<void> _showResult(
-    Uint8List png,
-    ui.Image image,
-    CaptureMonitor output,
-    String name,
-    CaptureReceipt receipt,
-  ) => _showResultView(
-    output,
-    receipt.copied && receipt.path != null ? 66.0 : 118.0,
-    CaptureResult(
-      image: image,
-      receipt: receipt,
-      onRetry: (previous) => _copyAndSave(png, name, previous),
-      onEdit: () => unawaited(_editResult(image, name)),
-      onClose: () {
-        if (!_resultOpeningEditor) unawaited(_quit());
-      },
-    ),
-  );
 
   @override
   Future<void> _showResultView(

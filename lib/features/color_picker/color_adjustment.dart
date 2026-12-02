@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 class ColorAdjustment extends StatelessWidget {
   const ColorAdjustment({
@@ -278,16 +279,11 @@ class _ChannelSliderState extends State<_ChannelSlider> {
                 FilteringTextInputFormatter.digitsOnly,
                 LengthLimitingTextInputFormatter(3),
               ],
-              style: const TextStyle(
-                fontFamily: 'JetBrains Mono',
-                fontSize: 13,
-              ),
+              style: RemyaFonts.of(context).monospace.copyWith(fontSize: 13),
               decoration: InputDecoration(
                 suffixText: widget.unit,
-                suffixStyle: const TextStyle(
-                  fontFamily: 'JetBrains Mono',
-                  fontSize: 13,
-                ),
+                suffixStyle: RemyaFonts.of(context).monospace
+                    .copyWith(fontSize: 13),
                 isDense: true,
                 filled: true,
                 fillColor: colors.surfaceContainerHighest,
