@@ -136,13 +136,13 @@ class _CaptureResultState extends State<CaptureResult> {
     final path = _path;
     final label = switch ((_copyError, _saveError, path)) {
       (_, String(), _) => 'Save failed',
-      (String(), _, String()) => 'Saved · Copy failed',
+      (String(), _, String()) => 'Saved (copy failed)',
       (String(), _, _) => 'Copy failed',
-      (_, _, String()) => 'Copied · Saved',
+      (_, _, String()) => 'Copied and saved',
       _ => 'Copied to clipboard',
     };
-    final size = '${image.width} × ${image.height} · PNG';
-    final details = path == null ? size : '$size · $path';
+    final size = 'PNG (${image.width} × ${image.height})';
+    final details = path == null ? size : '$size, $path';
     final bar = CaptureSurface(
       child: Row(
         spacing: 8,
@@ -159,8 +159,8 @@ class _CaptureResultState extends State<CaptureResult> {
               children: [
                 Tooltip(
                   message: [
-                    if (_copyError case final error?) 'Copy · $error',
-                    if (_saveError case final error?) 'Save · $error',
+                    if (_copyError case final error?) 'Copy failed ($error)',
+                    if (_saveError case final error?) 'Save failed ($error)',
                   ].join('\n'),
                   child: Text(
                     label,

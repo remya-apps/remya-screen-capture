@@ -27,6 +27,7 @@ void main() {
 
     await _show(tester, result);
     expect(find.text('Copied to clipboard'), findsOneWidget);
+    expect(find.text('PNG (20 × 16)'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 3999));
     expect(closes, 0);
@@ -77,7 +78,7 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pump();
     expect(find.text('Save failed'), findsOneWidget);
-    expect(find.byTooltip('Save · disk full'), findsOneWidget);
+    expect(find.byTooltip('Save failed (disk full)'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     expect(closes, 0);
     await tester.tap(find.text('Retry save'));
@@ -87,8 +88,8 @@ void main() {
     expect(saves, 2);
     save.complete(path);
     await tester.pump();
-    expect(find.text('Copied · Saved'), findsOneWidget);
-    expect(find.textContaining(path), findsOneWidget);
+    expect(find.text('Copied and saved'), findsOneWidget);
+    expect(find.text('PNG (20 × 16), $path'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
     expect(copies, 2);
 

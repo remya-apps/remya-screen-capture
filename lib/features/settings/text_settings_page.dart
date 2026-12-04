@@ -259,12 +259,10 @@ class _TextSettingsPageState extends State<TextSettingsPage> {
               SettingRow(
                 id: 'text-model-${model.name}',
                 label: SettingLabel(
-                  '${model.label} · ${model.product}',
-                  description: [
-                    model.size,
-                    model.languages,
-                    if (installed.contains(model)) 'Installed',
-                  ].join(' · '),
+                  '${model.label} (${model.product})',
+                  description:
+                      '${model.size} (${model.languages})'
+                      '${installed.contains(model) ? ' (Installed)' : ''}',
                 ),
                 control: model == _downloading
                     ? _DownloadProgress(
