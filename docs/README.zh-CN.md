@@ -47,7 +47,7 @@ yay -S remya-screen-capture
 将发布版 flake 加入 NixOS flake 输入。该模块包含 Remya Core `0.3.0`。
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.4.2/remya-screen-capture-0.4.2-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.5.0/remya-screen-capture-0.5.0-nix-x86_64.tar.gz";
 ```
 
 将 `inputs.remya-screen-capture.nixosModules.default` 加入系统的 `modules` 列表并重新构建。
@@ -61,8 +61,8 @@ inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解压并安装
-tar --zstd -xf remya_screen_capture-0.4.2-linux-x86_64.tar.zst
-cd remya_screen_capture-0.4.2-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.5.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.5.0-linux-x86_64
 python tool/install.py
 ```
 

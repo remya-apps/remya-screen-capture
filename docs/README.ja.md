@@ -47,7 +47,7 @@ yay -S remya-screen-capture
 リリースの flake を NixOS flake の inputs に追加します。このモジュールには Remya Core `0.3.0` が含まれます。
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.4.2/remya-screen-capture-0.4.2-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.5.0/remya-screen-capture-0.5.0-nix-x86_64.tar.gz";
 ```
 
 `inputs.remya-screen-capture.nixosModules.default` をシステムの `modules` リストに加え、再ビルドします。
@@ -61,8 +61,8 @@ inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 展開してインストール
-tar --zstd -xf remya_screen_capture-0.4.2-linux-x86_64.tar.zst
-cd remya_screen_capture-0.4.2-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.5.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.5.0-linux-x86_64
 python tool/install.py
 ```
 

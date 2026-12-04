@@ -47,7 +47,7 @@ yay -S remya-screen-capture
 Fügen Sie das Release-Flake zu den Inputs Ihres NixOS-Flakes hinzu. Das Modul enthält Remya Core `0.3.0`.
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.4.2/remya-screen-capture-0.4.2-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.5.0/remya-screen-capture-0.5.0-nix-x86_64.tar.gz";
 ```
 
 Fügen Sie `inputs.remya-screen-capture.nixosModules.default` zur `modules`-Liste des Systems hinzu und bauen Sie neu.
@@ -61,8 +61,8 @@ Installieren Sie zuerst Remya Core `0.3.0`. Laden Sie das Linux-x86_64-Release-A
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Entpacken und installieren
-tar --zstd -xf remya_screen_capture-0.4.2-linux-x86_64.tar.zst
-cd remya_screen_capture-0.4.2-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.5.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.5.0-linux-x86_64
 python tool/install.py
 ```
 
