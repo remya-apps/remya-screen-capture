@@ -60,16 +60,16 @@ Añade estos atajos a tu configuración de Hyprland (usa la ruta absoluta del ej
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
 -- Capturar toda la pantalla bajo el puntero y mostrar la barra de resultados
-hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture --mode screen"))
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture screen"))
 
 -- Grabación de pantalla
-hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
 
 -- Selector de color
-hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picker"))
+hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
 
 -- Reconocimiento de texto
-hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture --mode text"))
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
 ```
 
 ## ✨ Funciones
@@ -86,8 +86,8 @@ hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture --mode text")
 
 - **Captura para cualquier escenario**: Admite captura de ventanas, regiones personalizadas y desplazamiento vertical automático (mediante el protocolo `zwlr_virtual_pointer_v1`).
 - **Selección de precisión**: Arrastrar con el ratón y ajuste píxel a píxel con el teclado.
-- **Acciones y herramientas de selección**: Arrastra con el botón izquierdo para seleccionar una región y luego cópiala (Ctrl+C) o ábrela en el editor (Intro). Arrastra con el botón derecho para usar las herramientas: extraer texto (Intro o T) o escanear un código QR (Q), que copia el texto decodificado y ofrece abrir los enlaces. La herramienta que ejecuta Intro se puede cambiar en los ajustes.
-- **Reconocimiento de texto**: Extrae texto de cualquier región sin conexión, en unos 50 idiomas, y lo presenta por líneas, en párrafos o como código con sangría. El modelo se descarga la primera vez que se usa; puedes gestionar los modelos en la ventana de ajustes. Ábrelo directamente con `remya_screen_capture --mode text`.
+- **Modos de captura**: La barra superior cambia entre Región, Ventana, Texto y Código QR (Tab y Mayús+Tab los recorren). En Región, arrastra una selección y cópiala (Ctrl+C) o ábrela en el editor (Intro). En Texto y Código QR, arrastrar una región o hacer clic en una ventana extrae su texto o escanea sus códigos QR al instante; el resultado QR copia el texto decodificado y ofrece abrir los enlaces. Mantén Mayús al arrastrar para ajustar la selección primero.
+- **Reconocimiento de texto**: Extrae texto de cualquier región sin conexión, en unos 50 idiomas, y lo presenta por líneas, en párrafos o como código con sangría. El modelo se descarga la primera vez que se usa; puedes gestionar los modelos en la ventana de ajustes. Ábrelo directamente con `remya_screen_capture text`.
 - **Editor integrado**: Amplia variedad de herramientas de dibujo y anotación, con un cuentagotas (I) para tomar colores de la imagen.
 
 ### Grabación de pantalla

@@ -11,6 +11,7 @@
 #include <string>
 #include <utility>
 
+#include "capture_command.h"
 #include "capture_plugins.h"
 #include "frozen_background.h"
 #include "my_application.h"
@@ -372,9 +373,7 @@ class CaptureWindows {
     g_variant_get(parameters, "(&s&s)", &mode, &compositor);
     const bool valid = *compositor != '\0' &&
         g_strcmp0(compositor, g_getenv("HYPRLAND_INSTANCE_SIGNATURE")) == 0 &&
-        (g_str_equal(mode, "screenshot") || g_str_equal(mode, "recording") ||
-         g_str_equal(mode, "colorPicker") || g_str_equal(mode, "extractText") ||
-         g_str_equal(mode, "currentScreen"));
+        is_capture_command(mode);
     if (!valid) {
       g_dbus_method_invocation_return_value(invocation, g_variant_new("(b)", FALSE));
       return;

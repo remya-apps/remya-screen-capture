@@ -88,7 +88,7 @@ static void my_application_activate(GApplication* application) {
   // GTK sets the process locale at startup. libmpv requires C numeric parsing.
   std::setlocale(LC_NUMERIC, "C");
   if (self->dart_entrypoint_arguments != nullptr &&
-      g_strv_contains(self->dart_entrypoint_arguments, "--settings")) {
+      g_strcmp0(self->dart_entrypoint_arguments[0], "settings") == 0) {
     g_autoptr(FlDartProject) project = fl_dart_project_new();
     fl_dart_project_set_dart_entrypoint_arguments(
         project, self->dart_entrypoint_arguments);

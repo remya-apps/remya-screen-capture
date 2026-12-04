@@ -1,9 +1,11 @@
 #include "my_application.h"
 
+#include <cstdio>
 #include <fcntl.h>
 #include <gmodule.h>
 #include <unistd.h>
 
+#include "capture_command.h"
 #include "capture_windows.h"
 
 // The Dart lock uses fcntl too; locks are shared by threads in this process.
@@ -47,35 +49,53 @@ void prefetch_capture_snapshot() {
 }
 
 int main(int argc, char** argv) {
-  bool settings = false;
-  bool background = false;
-  bool recording = false;
-  bool color = false;
-  bool text = false;
-  bool screen = false;
-  bool has_mode = false;
-  for (int i = 1; i < argc; ++i) {
-    settings |= g_str_equal(argv[i], "--settings");
-    background |= g_str_equal(argv[i], "--background");
-    recording |= g_str_equal(argv[i], "--record");
-    color |= g_str_equal(argv[i], "--color-picker");
-    if (!has_mode && g_str_equal(argv[i], "--mode")) {
-      color |= i + 1 < argc && g_str_equal(argv[i + 1], "color");
-      text |= i + 1 < argc && g_str_equal(argv[i + 1], "text");
-      screen |= i + 1 < argc && g_str_equal(argv[i + 1], "screen");
-      has_mode = true;
+  gboolean background = FALSE;
+  gboolean settings = FALSE;
+  g_auto(GStrv) rest = nullptr;
+  const GOptionEntry entries[] = {
+      {"settings", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, &settings,
+       "Open the settings window, at PAGE if given", nullptr},
+      {"background", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, &background,
+       "Run the resident capture service", nullptr},
+      {G_OPTION_REMAINING, 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_STRING_ARRAY,
+       &rest, nullptr, nullptr},
+      {}};
+  g_autoptr(GOptionContext) context =
+      g_option_context_new("[COMMAND] | --settings [PAGE]");
+  g_option_context_set_summary(context, kCommandSummary);
+  g_option_context_add_main_entries(context, entries, nullptr);
+  g_autoptr(GError) error = nullptr;
+  if (!g_option_context_parse(context, &argc, &argv, &error)) {
+    fprintf(stderr, "%s\n", error->message);
+    return 64;
+  }
+  const guint count = rest == nullptr ? 0 : g_strv_length(rest);
+  // Remya Core opens settings with `--settings [PAGE]`, so it stays a flag.
+  const char* command = settings ? "settings" : count == 0 ? "region" : rest[0];
+  if ((background && (settings || count > 0)) || count > 1 ||
+      (!settings && !is_capture_command(command))) {
+    g_autofree char* help = g_option_context_get_help(context, TRUE, nullptr);
+    fprintf(stderr, "%s", help);
+    return 64;
+  }
+  if (!settings && !background) {
+    if (forward_resident_capture(command)) return 0;
+    if (!g_str_equal(command, "screen") && !g_str_equal(command, "record")) {
+      prefetch_cold_capture();
     }
   }
-  if (settings) background = false;
-  if (!settings && !background) {
-    const char* mode = color       ? "colorPicker"
-                       : text      ? "extractText"
-                       : screen    ? "currentScreen"
-                       : recording ? "recording"
-                                   : "screenshot";
-    if (forward_resident_capture(mode)) return 0;
-    if (color || text || (!screen && !recording)) prefetch_cold_capture();
+  // Dart receives the normalized command: [--background] or COMMAND [PAGE].
+  g_autoptr(GPtrArray) arguments = g_ptr_array_new();
+  g_ptr_array_add(arguments, argv[0]);
+  if (background) {
+    g_ptr_array_add(arguments, const_cast<char*>("--background"));
+  } else {
+    g_ptr_array_add(arguments, const_cast<char*>(command));
+    if (settings && count == 1) g_ptr_array_add(arguments, rest[0]);
   }
+  g_ptr_array_add(arguments, nullptr);
   g_autoptr(MyApplication) app = my_application_new(background);
-  return g_application_run(G_APPLICATION(app), argc, argv);
+  return g_application_run(G_APPLICATION(app),
+                           static_cast<int>(arguments->len) - 1,
+                           reinterpret_cast<char**>(arguments->pdata));
 }

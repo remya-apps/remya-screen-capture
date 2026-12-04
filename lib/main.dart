@@ -12,36 +12,36 @@ import 'capture_windows.dart';
 import 'features/recording/recording_host.dart';
 import 'features/recording/recording_shortcut.dart';
 import 'features/screenshot/capture_host.dart';
+import 'features/screenshot/capture_session.dart';
 import 'features/settings/preference_controller.dart';
 import 'features/settings/settings_window.dart';
 import 'features/settings/startup_mode.dart';
 
-/// Launch modes supported by the `remya_screen_capture` executable.
+/// Subcommands of the `remya_screen_capture` executable.
+///
+/// The names are the CLI words and the resident D-Bus modes. The Linux runner
+/// parses and validates the command line (`linux/runner/capture_command.h`)
+/// and passes Dart `--background`, `COMMAND` or `settings [PAGE]`.
 enum CaptureEntrypoint {
-  screenshot,
-  currentScreen,
-  recording,
-  colorPicker,
-  extractText,
+  region,
+  window,
+  text,
+  qr,
+  screen,
+  color,
+  record,
   settings,
 }
 
-/// Maps CLI flags to the requested capture mode.
-CaptureEntrypoint parseEntrypoint(List<String> args) {
-  if (args.contains('--settings')) return .settings;
-  final index = args.indexOf('--mode');
-  final mode = index >= 0 ? args.elementAtOrNull(index + 1) : null;
-  if (args.contains('--color-picker') || mode == 'color') return .colorPicker;
-  if (mode == 'text') return .extractText;
-  if (mode == 'screen') return .currentScreen;
-  if (args.contains('--record')) return .recording;
-  return .screenshot;
-}
+CaptureEntrypoint parseEntrypoint(List<String> args) =>
+    switch (args.firstOrNull) {
+      null || '--background' => .region,
+      final command => CaptureEntrypoint.values.byName(command),
+    };
 
 /// Core app registration page ID; null opens the first page.
 String? settingsPage(List<String> args) {
-  final index = args.indexOf('--settings');
-  final page = index >= 0 && index + 1 < args.length ? args[index + 1] : '';
+  final page = args.elementAtOrNull(1) ?? '';
   if (page.isNotEmpty &&
       page != remyaMaterialThemePageId &&
       !settingsPages.any((entry) => entry.id == page)) {
@@ -61,13 +61,13 @@ Future<void> main(List<String> args) async {
       exit(64);
     }
   }
-  final recording = entrypoint == .recording;
+  final recording = entrypoint == .record;
   if (recording &&
       Platform.environment['XDG_RUNTIME_DIR']?.startsWith('/') == true) {
     if (await forwardRecordingShortcut(recordingShortcutPath())) exit(0);
   }
   WidgetsFlutterBinding.ensureInitialized();
-  final background = entrypoint != .settings && args.contains('--background');
+  final background = args.firstOrNull == '--background';
   final preferences = background ? AppPreferences(capturePreferencesId) : null;
   if (preferences != null) {
     try {
@@ -116,23 +116,14 @@ Widget _captureHost(
   ValueChanged<VoidCallback?>? onStartupRetryChanged,
 }) => switch (entrypoint) {
   .settings => throw StateError('Settings is not a capture session'),
-  .screenshot => CaptureHost(
-    onFinished: onFinished,
-    onStartupRetryChanged: onStartupRetryChanged,
-  ),
-  .currentScreen => CaptureHost(
+  .screen => CaptureHost(
     captureCurrentScreen: true,
     onFinished: onFinished,
     onStartupRetryChanged: onStartupRetryChanged,
   ),
-  .recording => RecordingHost(onFinished: onFinished),
-  .colorPicker => CaptureHost(
-    initialMode: .color,
-    onFinished: onFinished,
-    onStartupRetryChanged: onStartupRetryChanged,
-  ),
-  .extractText => CaptureHost(
-    initialMode: .text,
+  .record => RecordingHost(onFinished: onFinished),
+  .region || .window || .text || .qr || .color => CaptureHost(
+    initialMode: CaptureMode.values.byName(entrypoint.name),
     onFinished: onFinished,
     onStartupRetryChanged: onStartupRetryChanged,
   ),
@@ -173,8 +164,8 @@ class _ResidentCaptureState extends State<_ResidentCapture> {
           retry();
           return true;
         }
-        return mode == .recording &&
-            _entrypoint == .recording &&
+        return mode == .record &&
+            _entrypoint == .record &&
             await forwardRecordingShortcut(recordingShortcutPath());
       }
       if (_startup.value == false) {

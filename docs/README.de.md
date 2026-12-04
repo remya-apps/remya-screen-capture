@@ -60,16 +60,16 @@ Fügen Sie diese Tastenkombinationen Ihrer Hyprland-Konfiguration hinzu (verwend
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
 -- Den Bildschirm unter dem Mauszeiger aufnehmen und die Ergebnisleiste anzeigen
-hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture --mode screen"))
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture screen"))
 
 -- Bildschirmaufnahme
-hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
 
 -- Farbwähler
-hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picker"))
+hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
 
 -- Texterkennung
-hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture --mode text"))
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
 ```
 
 ## ✨ Funktionen
@@ -86,8 +86,8 @@ hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture --mode text")
 
 - **Aufnahme für jedes Szenario**: Unterstützt Fensteraufnahmen, benutzerdefinierte Bereiche sowie automatische vertikale Scroll-Screenshots (per `zwlr_virtual_pointer_v1`-Protokoll).
 - **Präzise Auswahl**: Bereichsauswahl per Maus und pixelgenaue Feinjustierung per Tastatur.
-- **Auswahlaktionen und Werkzeuge**: Ziehe mit der linken Maustaste einen Bereich auf und kopiere ihn (Strg+C) oder öffne ihn im Editor (Eingabetaste). Ziehe mit der rechten Maustaste, um die Werkzeuge zu nutzen: Text extrahieren (Eingabetaste oder T) oder QR-Code scannen (Q). Der QR-Scan kopiert den dekodierten Text und bietet an, Links zu öffnen. Welches Werkzeug die Eingabetaste startet, lässt sich einstellen.
-- **Texterkennung**: Extrahiert Text aus beliebigen Bereichen offline in rund 50 Sprachen und gibt ihn zeilenweise, in Absätzen oder als Code mit Einrückungen aus. Das Modell wird bei der ersten Verwendung heruntergeladen; Modelle lassen sich im Einstellungsfenster verwalten. Direktstart mit `remya_screen_capture --mode text`.
+- **Aufnahmemodi**: Die obere Leiste wechselt zwischen Bereich, Fenster, Text und QR-Code (Tab und Umschalt+Tab schalten der Reihe nach weiter). Im Bereichsmodus ziehen Sie eine Auswahl auf und kopieren sie (Strg+C) oder öffnen sie im Editor (Enter). In den Modi Text und QR-Code wird beim Aufziehen eines Bereichs oder beim Klick auf ein Fenster sofort der Text extrahiert bzw. nach QR-Codes gesucht; ein QR-Ergebnis kopiert den dekodierten Text und bietet an, Links zu öffnen. Halten Sie beim Ziehen Umschalt gedrückt, um die Auswahl zuerst anzupassen.
+- **Texterkennung**: Extrahiert Text aus beliebigen Bereichen offline in rund 50 Sprachen und gibt ihn zeilenweise, in Absätzen oder als Code mit Einrückungen aus. Das Modell wird bei der ersten Verwendung heruntergeladen; Modelle lassen sich im Einstellungsfenster verwalten. Direktstart mit `remya_screen_capture text`.
 - **Integrierter Editor**: Umfangreiche Zeichen- und Anmerkungswerkzeuge sowie eine Pipette (I), um Farben aus dem Bild zu übernehmen.
 
 ### Bildschirmaufnahme

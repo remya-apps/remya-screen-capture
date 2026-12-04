@@ -60,16 +60,16 @@ Add these keybindings to your Hyprland configuration (use the executable's absol
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
 -- Capture the screen under the pointer and show the result bar
-hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture --mode screen"))
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture screen"))
 
 -- Screen recording
-hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
 
 -- Color picker
-hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picker"))
+hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
 
 -- Text recognition
-hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture --mode text"))
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
 ```
 
 ## ✨ Features
@@ -86,8 +86,8 @@ hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture --mode text")
 
 - **Full-scenario capture**: Supports window capture, custom region selection, and automatic vertical scrolling capture (powered by `zwlr_virtual_pointer_v1` auto-scrolling and stitching).
 - **Precision selection**: Mouse drag and keyboard pixel-level adjustments.
-- **Selection actions and tools**: Left-drag a region, then copy it (Ctrl+C) or open it in the editor (Enter). Right-drag a region to use tools instead: Extract text (Enter or T) or Scan QR (Q), which copies the decoded text and offers to open links. The tool on Enter is configurable.
-- **Text recognition**: Extracts text from any region offline in about 50 languages and lays it out as lines, paragraphs, or code with indentation. The model is downloaded on first use; manage models in the settings window. Start it directly with `remya_screen_capture --mode text`.
+- **Capture modes**: The top bar switches between Region, Window, Text, and QR code (Tab and Shift+Tab cycle through them). In Region, drag a selection, then copy it (Ctrl+C) or open it in the editor (Enter). In Text and QR code, dragging a region or clicking a window extracts its text or scans its QR codes right away; a QR result copies the decoded text and offers to open links. Hold Shift while dragging to adjust the selection first.
+- **Text recognition**: Extracts text from any region offline in about 50 languages and lays it out as lines, paragraphs, or code with indentation. The model is downloaded on first use; manage models in the settings window. Start it directly with `remya_screen_capture text`.
 - **Built-in editor**: Rich drawing and annotation tools, with an eyedropper (I) to pick colors from the image.
 
 ### Screen Recording

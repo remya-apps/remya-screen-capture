@@ -43,42 +43,26 @@ void main() {
     }
   });
 
-  test('settings routing takes priority and validates registered pages', () {
+  test('settings pages are validated against registered pages', () {
+    expect(parseEntrypoint(const ['settings']), CaptureEntrypoint.settings);
+    expect(settingsPage(const ['settings']), isNull);
+    expect(settingsPage(const ['settings', 'recording']), 'recording');
+    expect(settingsPage(const ['settings', 'color-picker']), 'color-picker');
     expect(
-      parseEntrypoint(['--record', '--settings']),
-      CaptureEntrypoint.settings,
-    );
-    expect(settingsPage(['--settings']), isNull);
-    expect(settingsPage(['--settings', 'recording']), 'recording');
-    expect(settingsPage(['--settings', 'color-picker']), 'color-picker');
-    expect(
-      settingsPage(['--settings', remyaMaterialThemePageId]),
+      settingsPage(const ['settings', remyaMaterialThemePageId]),
       remyaMaterialThemePageId,
     );
     expect(
-      () => settingsPage(['--settings', '../invalid']),
+      () => settingsPage(const ['settings', '../invalid']),
       throwsArgumentError,
     );
   });
 
-  test(
-    'parseEntrypoint recognizes screenshot, record and color picker flags',
-    () {
-      expect(parseEntrypoint(const []), CaptureEntrypoint.screenshot);
-      expect(parseEntrypoint(const ['--record']), CaptureEntrypoint.recording);
-      expect(parseEntrypoint(const ['--mode']), CaptureEntrypoint.screenshot);
-      expect(
-        parseEntrypoint(const ['--mode', 'screen']),
-        CaptureEntrypoint.currentScreen,
-      );
-      expect(
-        parseEntrypoint(const ['--mode', 'color']),
-        CaptureEntrypoint.colorPicker,
-      );
-      expect(
-        parseEntrypoint(const ['--color-picker']),
-        CaptureEntrypoint.colorPicker,
-      );
-    },
-  );
+  test('every subcommand names its entrypoint', () {
+    expect(parseEntrypoint(const []), CaptureEntrypoint.region);
+    expect(parseEntrypoint(const ['--background']), CaptureEntrypoint.region);
+    for (final entrypoint in CaptureEntrypoint.values) {
+      expect(parseEntrypoint([entrypoint.name]), entrypoint);
+    }
+  });
 }

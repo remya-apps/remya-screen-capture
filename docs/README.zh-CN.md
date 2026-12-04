@@ -60,16 +60,16 @@ python tool/install.py
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
 -- 截取鼠标指针所在的整个屏幕并显示结果栏
-hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture --mode screen"))
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture screen"))
 
 -- 屏幕录制
-hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
 
 -- 取色器
-hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picker"))
+hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
 
 -- 文字识别
-hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture --mode text"))
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
 ```
 
 ## ✨ 功能一览
@@ -86,8 +86,8 @@ hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture --mode text")
 
 - **全场景捕获**：支持窗口截图、自定义区域截图以及自动垂直滚动长截图（基于 `zwlr_virtual_pointer_v1` 协议自动滚动并拼接）。
 - **精细化选区**：支持鼠标拖拽与键盘像素级微调。
-- **选区操作与工具**：按住鼠标左键拖出选区，然后按 Ctrl+C 复制或按 Enter 在编辑器中打开。按住鼠标右键拖出选区可使用工具：提取文字（Enter 或 T），或扫描二维码（Q），后者会复制解码后的文本，并提供打开链接的选项。Enter 对应的工具可在设置中更改。
-- **文字识别**：离线提取任意区域中的文字，支持约 50 种语言，可按行、段落或代码（保留缩进）排版。模型在首次使用时下载，可在设置窗口中管理。运行 `remya_screen_capture --mode text` 可直接开始识别。
+- **捕获模式**：顶部栏可在区域、窗口、文字和二维码之间切换（Tab 与 Shift+Tab 循环切换）。在区域模式中拖出选区后，按 Ctrl+C 复制或按 Enter 在编辑器中打开。在文字和二维码模式中，拖出选区或点击窗口即可立即提取文字或扫描二维码；二维码结果会复制解码后的文本，并提供打开链接的选项。拖动时按住 Shift 可先调整选区。
+- **文字识别**：离线提取任意区域中的文字，支持约 50 种语言，可按行、段落或代码（保留缩进）排版。模型在首次使用时下载，可在设置窗口中管理。运行 `remya_screen_capture text` 可直接开始识别。
 - **内置编辑器**：提供丰富的绘图与标注工具，并可用吸管（I）从图像中取色。
 
 ### 屏幕录制

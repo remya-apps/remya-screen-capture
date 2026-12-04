@@ -27,7 +27,7 @@ picker and the settings window. Save screenshots into a temporary directory.
 ```sh
 capture=./build/linux/x64/debug/bundle/remya_screen_capture
 "$capture"
-"$capture" --color-picker
+"$capture" color
 "$capture" --settings
 ```
 
