@@ -19,6 +19,7 @@ import 'features/settings/startup_mode.dart';
 /// Launch modes supported by the `remya_screen_capture` executable.
 enum CaptureEntrypoint {
   screenshot,
+  currentScreen,
   recording,
   colorPicker,
   extractText,
@@ -32,6 +33,7 @@ CaptureEntrypoint parseEntrypoint(List<String> args) {
   final mode = index >= 0 ? args.elementAtOrNull(index + 1) : null;
   if (args.contains('--color-picker') || mode == 'color') return .colorPicker;
   if (mode == 'text') return .extractText;
+  if (mode == 'screen') return .currentScreen;
   if (args.contains('--record')) return .recording;
   return .screenshot;
 }
@@ -115,6 +117,11 @@ Widget _captureHost(
 }) => switch (entrypoint) {
   .settings => throw StateError('Settings is not a capture session'),
   .screenshot => CaptureHost(
+    onFinished: onFinished,
+    onStartupRetryChanged: onStartupRetryChanged,
+  ),
+  .currentScreen => CaptureHost(
+    captureCurrentScreen: true,
     onFinished: onFinished,
     onStartupRetryChanged: onStartupRetryChanged,
   ),

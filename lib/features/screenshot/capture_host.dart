@@ -38,12 +38,14 @@ class CaptureHost extends StatefulWidget {
   const CaptureHost({
     super.key,
     this.initialMode = .region,
+    this.captureCurrentScreen = false,
     this.onFinished,
     this.onStartupRetryChanged,
   });
 
   final ValueChanged<VoidCallback?>? onStartupRetryChanged;
   final CaptureMode initialMode;
+  final bool captureCurrentScreen;
   final Future<void> Function()? onFinished;
 
   @override
@@ -159,6 +161,7 @@ class _CaptureHostState extends State<CaptureHost>
     widget.onStartupRetryChanged?.call(null);
     final revision = ++_revision;
     final starting = _starting = Completer<void>();
+    final captureCurrentScreen = widget.captureCurrentScreen;
     final frozen = <FrozenOutput>[];
     var handedOff = false;
     try {
@@ -170,10 +173,10 @@ class _CaptureHostState extends State<CaptureHost>
       if (widget.initialMode == .color) {
         _colorUppercase = true;
         _colorPreferences = _readColorPreferences(revision);
-      } else {
+      } else if (!captureCurrentScreen) {
         _textPreferences = _readTextPreferences();
       }
-      if (widget.onFinished != null) {
+      if (widget.onFinished != null && !captureCurrentScreen) {
         await captureWindows.invokeMethod<void>('prefetch');
       }
       final editor = _editorView;
@@ -183,13 +186,17 @@ class _CaptureHostState extends State<CaptureHost>
       }
       final (snapshot, connected) = await (
         _backend
-            .then((_) => rust.takeStartupCapture())
+            .then(
+              (_) => captureCurrentScreen ? null : rust.takeStartupCapture(),
+            )
             .timeout(const Duration(seconds: 3), onTimeout: () => null),
         captureWindows.invokeListMethod<String>('outputs'),
       ).wait;
       final (allMonitors, windows, cursor) = await (
         readMonitors(snapshot: snapshot?.monitors),
-        readWindows(snapshot: snapshot?.windows),
+        captureCurrentScreen
+            ? Future.value(const <CaptureWindow>[])
+            : readWindows(snapshot: snapshot?.windows),
         readCursor(snapshot: snapshot?.cursor),
       ).wait;
       final monitors = allMonitors
@@ -199,16 +206,24 @@ class _CaptureHostState extends State<CaptureHost>
         throw StateError('No Hyprland output supports the capture overlay.');
       }
       if (!_current(revision)) return;
+      final activeMonitor = monitors.firstWhere(
+        (monitor) => cursor != null && monitor.bounds.contains(cursor),
+        orElse: () => monitors.firstWhere(
+          (monitor) => monitor.focused,
+          orElse: () => monitors.first,
+        ),
+      );
+      final targets = captureCurrentScreen ? [activeMonitor] : monitors;
       final prefetched = {
         for (final frame in snapshot?.frames ?? <rust.StartupFrame>[])
           frame.name: frame.png,
       };
       final freezing = _freezing =
-          monitors.every((monitor) => prefetched.containsKey(monitor.name))
+          targets.every((monitor) => prefetched.containsKey(monitor.name))
           ? Future.value([
-              for (final monitor in monitors) prefetched[monitor.name]!,
+              for (final monitor in targets) prefetched[monitor.name]!,
             ])
-          : _freeze(monitors);
+          : _freeze(targets);
       final List<Uint8List> frames;
       try {
         frames = await freezing;
@@ -216,6 +231,10 @@ class _CaptureHostState extends State<CaptureHost>
         _freezing = null;
       }
       if (!_current(revision)) return;
+      if (captureCurrentScreen) {
+        await _deliver(frames.single, activeMonitor, .copy);
+        return;
+      }
       await Future.wait(
         monitors.indexed.map((entry) async {
           final (index, monitor) = entry;
@@ -235,11 +254,7 @@ class _CaptureHostState extends State<CaptureHost>
       );
       if (!_current(revision)) return;
       final active = frozen.firstWhere(
-        (output) => cursor != null && output.monitor.bounds.contains(cursor),
-        orElse: () => frozen.firstWhere(
-          (output) => output.monitor.focused,
-          orElse: () => frozen.first,
-        ),
+        (output) => output.monitor == activeMonitor,
       );
       final session = CaptureSession(
         frozen,
@@ -664,7 +679,7 @@ return "pending"
       } else if (request.action == .extractText) {
         await _extractText(png, session, revision);
       } else {
-        await _deliver(png, request);
+        await _deliver(png, request.output.monitor, request.action);
       }
     } catch (error) {
       if (_current(revision) && _session == session) {
@@ -842,7 +857,9 @@ return "pending"
       // Stop after the scroll step in flight, keeping what it stitched.
       await run.loop;
       final png = await capture.finish();
-      if (_current(revision)) await _deliver(png, session.request(.copy));
+      if (_current(revision)) {
+        await _deliver(png, session.active.monitor, .copy);
+      }
     } catch (error) {
       if (!_current(revision)) return;
       if (_session == session && session.scroll != null) {
@@ -989,9 +1006,14 @@ return "pending"
     }
   }
 
-  Future<void> _deliver(Uint8List png, CaptureRequest request) async {
+  Future<void> _deliver(
+    Uint8List png,
+    CaptureMonitor monitor,
+    CaptureAction action,
+  ) async {
     final revision = _revision;
     await _endCapture();
+    await _releaseCaptureLock();
     if (!_current(revision)) return;
     final image = await _decodePng(png);
     if (!_current(revision)) {
@@ -1000,7 +1022,7 @@ return "pending"
     }
     _resultImage = image;
     final name = _screenshotName(DateTime.now());
-    if (request.action == .edit) {
+    if (action == .edit) {
       await _showEditor(image, name);
     } else {
       final result = await CaptureResult.copyScreenshot(
@@ -1013,7 +1035,7 @@ return "pending"
         },
       );
       if (_current(revision)) {
-        await _showResultView(request.output.monitor, 66, result);
+        await _showResultView(monitor, 66, result);
       }
     }
   }

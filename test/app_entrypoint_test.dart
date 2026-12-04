@@ -68,6 +68,10 @@ void main() {
       expect(parseEntrypoint(const ['--record']), CaptureEntrypoint.recording);
       expect(parseEntrypoint(const ['--mode']), CaptureEntrypoint.screenshot);
       expect(
+        parseEntrypoint(const ['--mode', 'screen']),
+        CaptureEntrypoint.currentScreen,
+      );
+      expect(
         parseEntrypoint(const ['--mode', 'color']),
         CaptureEntrypoint.colorPicker,
       );

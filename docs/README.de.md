@@ -59,6 +59,9 @@ Fügen Sie diese Tastenkombinationen Ihrer Hyprland-Konfiguration hinzu (verwend
 -- Bildschirmfoto
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
+-- Den Bildschirm unter dem Mauszeiger aufnehmen und die Ergebnisleiste anzeigen
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture --mode screen"))
+
 -- Bildschirmaufnahme
 hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
 

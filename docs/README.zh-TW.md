@@ -59,6 +59,9 @@ python tool/install.py
 -- 螢幕截圖
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
+-- 擷取滑鼠指標所在的整個螢幕並顯示結果列
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture --mode screen"))
+
 -- 螢幕錄製
 hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
 

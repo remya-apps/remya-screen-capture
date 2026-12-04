@@ -12,8 +12,8 @@
     "sha256": "d215fc1e7cd102bfd769e0311fb8ab776d2e27bc5ab6d1a32aa3eb798e782ca5"
   },
   "lib/features/screenshot/capture_host.dart": {
-    "reason": "The screenshot host coordinates the session and owns the native windows and their cleanup across asynchronous capture transitions.",
-    "sha256": "3fc24dae666a1c95475071bfa758e7e9b749c84e76e5e7a5c5210420ebcfd22c"
+    "reason": "The screenshot host owns the capture session and native window lifecycles. Direct and interactive screenshots share startup, result delivery, error recovery, and cleanup.",
+    "sha256": "07bbaf410352057b2ab1a9eebbcc69c414b243a9260184462267473a59149448"
   },
   "lib/features/screenshot/capture_overlay.dart": {
     "reason": "The overlay and its private widgets share one layout and pointer coordinate system for drawing and editing the screenshot selection.",

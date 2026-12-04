@@ -59,6 +59,9 @@ Add these keybindings to your Hyprland configuration (use the executable's absol
 -- Screenshot
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
+-- Capture the screen under the pointer and show the result bar
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture --mode screen"))
+
 -- Screen recording
 hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
 

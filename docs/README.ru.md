@@ -59,6 +59,9 @@ python tool/install.py
 -- Снимок экрана
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
+-- Снять весь экран под указателем и показать панель результата
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture --mode screen"))
+
 -- Запись экрана
 hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
 

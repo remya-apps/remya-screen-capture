@@ -59,6 +59,9 @@ Añade estos atajos a tu configuración de Hyprland (usa la ruta absoluta del ej
 -- Captura de pantalla
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
+-- Capturar toda la pantalla bajo el puntero y mostrar la barra de resultados
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture --mode screen"))
+
 -- Grabación de pantalla
 hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
 

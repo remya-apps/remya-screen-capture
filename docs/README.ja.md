@@ -59,6 +59,9 @@ python tool/install.py
 -- スクリーンショット
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
+-- ポインターがある画面全体を撮影し、結果バーを表示
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture --mode screen"))
+
 -- 画面録画
 hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
 
