@@ -61,8 +61,8 @@ String captureRuntimeDirectory() {
   return runtime;
 }
 
-Future<RandomAccessFile?> tryCaptureLock() async {
-  final runtime = captureRuntimeDirectory();
+Future<RandomAccessFile?> tryCaptureLock({String? runtimeDirectory}) async {
+  final runtime = runtimeDirectory ?? captureRuntimeDirectory();
   final lock = await File('$runtime/top.remya.screen_capture.lock')
       .open(mode: .append);
   try {

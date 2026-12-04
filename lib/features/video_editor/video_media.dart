@@ -236,8 +236,10 @@ class VideoExport {
           durationTolerance) {
         throw StateError('The exported video has an unexpected duration.');
       }
-      final completedFile = await File(staged).open(mode: .append);
+      final stagedFile = File(staged);
+      final completedFile = await stagedFile.open(mode: .append);
       try {
+        if (replace) await _setReplacementPermissions(output, stagedFile);
         await completedFile.flush();
       } finally {
         await completedFile.close();
@@ -251,7 +253,7 @@ class VideoExport {
             'Choose an export path different from the original.',
           );
         }
-        await File(staged).rename(destination);
+        await stagedFile.rename(destination);
       } else {
         final move = await Process.run('mv', [
           '-T',
@@ -260,7 +262,7 @@ class VideoExport {
           staged,
           destination,
         ]);
-        if (move.exitCode != 0 || await File(staged).exists()) {
+        if (move.exitCode != 0 || await stagedFile.exists()) {
           final detail = (move.stderr as String).trim();
           throw StateError(
             detail.isEmpty
@@ -310,6 +312,73 @@ class VideoExport {
           ? 'Install an FFmpeg build with the required encoder. $stderr'
           : stderr;
       throw StateError('FFmpeg could not export this video. $detail'.trim());
+    }
+  }
+}
+
+Future<void> _setReplacementPermissions(File output, File staged) async {
+  const permissionBits = 0xfff;
+  const ownerReadWrite = 0x180;
+  const timeout = Duration(seconds: 10);
+  const failure = 'Could not set safe permissions. Choose a new path.';
+  final stagedMode = (await staged.stat()).mode & permissionBits;
+  var currentMode = stagedMode;
+  final previousType = await FileSystemEntity.type(
+    output.path,
+    followLinks: false,
+  );
+  final previous = await output.stat();
+  var allowed = previous.type == .notFound
+      ? ownerReadWrite
+      : previous.mode & ownerReadWrite;
+
+  if (previousType == .file && previous.type == .file) {
+    // Both paths are on the destination filesystem. Preserve its ACL and ownership.
+    final copy = await runCommand('cp', [
+      '--attributes-only',
+      '--preserve=mode,ownership',
+      '--no-target-directory',
+      '--no-dereference',
+      '--',
+      output.path,
+      staged.path,
+    ], timeout: timeout);
+    final copied = await staged.stat();
+    currentMode = copied.mode & permissionBits;
+    if (await FileSystemEntity.type(staged.path, followLinks: false) != .file) {
+      throw StateError(failure);
+    }
+
+    if (copy.exitCode == 0) {
+      final stat = await runCommand('stat', [
+        '--format=%d:%f:%u:%g',
+        '--',
+        output.path,
+        staged.path,
+      ], timeout: timeout);
+      final attributes = (stat.stdout as String).trim().split('\n');
+      if (stat.exitCode != 0 ||
+          attributes.length != 2 ||
+          attributes.first != attributes.last ||
+          currentMode != previous.mode & permissionBits) {
+        throw StateError(failure);
+      }
+      allowed = currentMode & 0x1ff;
+    }
+  }
+
+  final mode = stagedMode & allowed;
+  if (mode != currentMode) {
+    final chmod = await runCommand('chmod', [
+      mode.toRadixString(8),
+      '--',
+      staged.path,
+    ], timeout: timeout);
+    final restricted = await staged.stat();
+    if (chmod.exitCode != 0 ||
+        restricted.type != .file ||
+        restricted.mode & permissionBits != mode) {
+      throw StateError('$failure ${chmod.stderr}'.trim());
     }
   }
 }

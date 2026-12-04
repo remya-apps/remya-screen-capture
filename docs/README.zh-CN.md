@@ -67,11 +67,17 @@ python tool/install.py
 -- 屏幕截图
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
+-- 截取鼠标指针所在的整个屏幕并显示结果栏
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture screen"))
+
 -- 屏幕录制
-hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
 
 -- 取色器
-hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picker"))
+hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
+
+-- 文字识别
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
 ```
 
 ## ✨ 功能一览
@@ -92,8 +98,9 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 
 - **全场景捕获**：支持窗口截图、自定义区域截图以及自动垂直滚动长截图（基于 `zwlr_virtual_pointer_v1` 协议自动滚动并拼接）。
 - **精细化选区**：支持鼠标拖拽与键盘像素级微调。
-- **选区操作与工具**：按住鼠标左键拖出选区，然后按 Ctrl+C 复制或按 Enter 在编辑器中打开。按住鼠标右键拖出选区可使用工具。扫描二维码会复制解码后的文本，并提供打开链接的选项。
-- **内置编辑器**：提供丰富的绘图与标注工具。
+- **捕获模式**：顶部栏可在区域、窗口、文字和二维码之间切换（Tab 与 Shift+Tab 循环切换）。在区域模式中拖出选区后，按 Ctrl+C 复制或按 Enter 在编辑器中打开。在文字和二维码模式中，拖出选区或点击窗口即可立即提取文字或扫描二维码；二维码结果会复制解码后的文本，并提供打开链接的选项。拖动时按住 Shift 可先调整选区。
+- **文字识别**：离线提取任意区域中的文字，支持约 50 种语言，可按行、段落或代码（保留缩进）排版。模型在首次使用时下载，可在设置窗口中管理。运行 `remya_screen_capture text` 可直接开始识别。
+- **内置编辑器**：提供丰富的绘图与标注工具，并可用吸管（I）从图像中取色。
 
 ### 屏幕录制
 
@@ -120,11 +127,12 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 - **Rust**：`2024` edition，通过根目录 `rust-toolchain.toml` 以 Cargo workspace 管理。
 - **FFI**：`flutter_rust_bridge`，Linux 构建会打包 Rust 截图库。
 - **录屏与视频**：使用系统 GPU Screen Recorder 采集画面，libmpv 进行预览，FFmpeg 负责导出。
-- 共享主题以及录屏和取色偏好通过 Remya Core 的 `remya_client` 与 `remya_ui` 提供。运行 `remya_screen_capture --settings` 打开设置窗口。
+- 共享主题以及录屏、取色和文字识别偏好通过 Remya Core 的 `remya_client` 与 `remya_ui` 提供。运行 `remya_screen_capture --settings` 打开设置窗口。
 - **目录结构**：
   - `lib/main.dart` 与 `lib/app.dart`：应用启动与主题配置。
   - `lib/features/`：截图 UI、图像编辑器及可复用采集控件。
   - `lib/src/rust/capture/`：Wayland 采集命令、PNG 处理、二维码解码与自动滚动捕获（使用 `wayland-client`、`wayland-protocols-wlr` 和 `rqrr`）。Rust 依赖许可请参见其中的第三方声明。
+  - `lib/src/rust/ocr/`：基于 `rten` 与 PP-OCRv6 的离线文字识别。模型采用 Apache-2.0 许可，不随应用打包，首次使用时下载。
   - `linux/`：Linux GTK 运行器与桌面打包配置。
   - `assets/icons/`：应用图标。
   - `tool/install.py`：XDG 安装辅助脚本。
@@ -137,7 +145,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 - 在 Arch Linux 上安装运行与原生构建依赖：
 
 ```bash
-sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols inter-font fontconfig
+sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols fontconfig
 # 录屏与视频编辑依赖
 sudo pacman -S gpu-screen-recorder ffmpeg mpv libepoxy
 ```

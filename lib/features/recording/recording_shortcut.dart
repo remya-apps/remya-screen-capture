@@ -4,8 +4,8 @@ import 'dart:io';
 
 import '../../capture_windows.dart';
 
-String recordingShortcutPath() =>
-    '${captureRuntimeDirectory()}/top.remya.screen_capture.record.sock';
+String recordingShortcutPath({String? runtimeDirectory}) =>
+    '${runtimeDirectory ?? captureRuntimeDirectory()}/top.remya.screen_capture.record.sock';
 
 Future<bool> forwardRecordingShortcut(String path) async {
   final Socket socket;

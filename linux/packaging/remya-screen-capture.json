@@ -17,6 +17,11 @@
       "keywords": []
     },
     {
+      "id": "text-recognition",
+      "title": "Text recognition",
+      "keywords": ["ocr", "text", "copy", "model"]
+    },
+    {
       "id": "startup",
       "title": "Startup",
       "keywords": ["startup", "fast", "background"]
@@ -311,6 +316,63 @@
             }
           }
         ]
+      }
+    },
+    "text-recognition": {
+      "title": "Text recognition",
+      "page": "text-recognition",
+      "keywords": ["ocr", "text", "copy", "model"],
+      "default": {
+        "action": "copyAndShow",
+        "layout": "auto",
+        "restoreSymbols": true,
+        "model": "small",
+        "source": "huggingFace"
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "copyAndShow",
+              "copyOnly",
+              "openOnly"
+            ]
+          },
+          "layout": {
+            "enum": [
+              "auto",
+              "lines",
+              "paragraph",
+              "code"
+            ]
+          },
+          "restoreSymbols": {
+            "type": "boolean"
+          },
+          "model": {
+            "enum": [
+              "tiny",
+              "small",
+              "medium"
+            ]
+          },
+          "source": {
+            "enum": [
+              "huggingFace",
+              "modelScope"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "layout",
+          "restoreSymbols",
+          "model",
+          "source"
+        ],
+        "additionalProperties": false
       }
     }
   }

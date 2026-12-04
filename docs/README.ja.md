@@ -67,11 +67,17 @@ python tool/install.py
 -- スクリーンショット
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
+-- ポインターがある画面全体を撮影し、結果バーを表示
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture screen"))
+
 -- 画面録画
-hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
 
 -- カラーピッカー
-hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picker"))
+hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
+
+-- 文字認識
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
 ```
 
 ## ✨ 機能一覧
@@ -92,8 +98,9 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 
 - **あらゆる撮影シーンに対応**：ウィンドウ撮影、カスタム領域選択、および `zwlr_virtual_pointer_v1` プロトコルによる自動縦スクロール撮影に対応。
 - **精密な範囲選択**：マウスドラッグとキーボードによるピクセル単位の微調整が可能。
-- **選択範囲の操作とツール**：左ボタンでドラッグして範囲を選択し、Ctrl+C でコピーするか、Enter でエディターを開きます。右ボタンでドラッグするとツールを使えます。QR コードをスキャンすると、読み取ったテキストがコピーされ、リンクを開くことができます。
-- **内蔵エディタ**：豊富な描画・注釈ツールを搭載。
+- **キャプチャモード**：上部バーで範囲・ウィンドウ・テキスト・QR コードを切り替えます（Tab / Shift+Tab で順に切り替え）。範囲モードでは範囲をドラッグし、Ctrl+C でコピー、Enter でエディターを開きます。テキストと QR コードのモードでは、ドラッグまたはウィンドウのクリックですぐに文字を抽出、または QR コードを読み取ります。QR コードの結果はデコードしたテキストをコピーし、リンクを開く操作を提示します。ドラッグ中に Shift を押すと、先に範囲を調整できます。
+- **文字認識**：任意の範囲の文字をオフラインで抽出します。約 50 言語に対応し、行・段落・コード（インデントを保持）の形式で整形できます。モデルは初回使用時にダウンロードされ、設定ウィンドウで管理できます。`remya_screen_capture text` で直接起動できます。
+- **内蔵エディタ**：豊富な描画・注釈ツールに加え、画像から色を取得できるスポイト（I）を搭載。
 
 ### 画面録画
 
@@ -120,11 +127,12 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 - **Rust**：`2024` エディション、ルートの `rust-toolchain.toml` とともに Cargo workspace として管理。
 - **FFI**：`flutter_rust_bridge`。Linux ビルドには Rust 製スクリーンショットライブラリを同梱。
 - **録画と動画**：キャプチャにシステムの GPU Screen Recorder、プレビューに libmpv、書き出しに FFmpeg を使用。
-- 共有テーマ、録画設定、カラーピッカー設定に Remya Core の `remya_client` と `remya_ui` を使用します。`remya_screen_capture --settings` で設定ウィンドウを開きます。
+- 共有テーマ、録画・カラーピッカー・文字認識の設定に Remya Core の `remya_client` と `remya_ui` を使用します。`remya_screen_capture --settings` で設定ウィンドウを開きます。
 - **構成**：
   - `lib/main.dart` / `lib/app.dart`: 起動処理とテーマ。
   - `lib/features/`: スクリーンショット UI、画像エディタ、再利用可能なキャプチャコントロール。
   - `lib/src/rust/capture/`: Wayland キャプチャコマンド、PNG 処理、QR コードのデコード、自動スクロールキャプチャ（`wayland-client`、`wayland-protocols-wlr`、`rqrr` を使用）。Rust 依存ライブラリのライセンスはサードパーティ表記を参照してください。
+  - `lib/src/rust/ocr/`: `rten` と PP-OCRv6 によるオフライン文字認識。Apache-2.0 ライセンスのモデルは同梱せず、初回使用時にダウンロードします。
   - `linux/`: Linux GTK ランナーおよびデスクトップパッケージング。
   - `assets/icons/`: アプリアイコン。
   - `tool/install.py`: XDG インストール補助スクリプト。
@@ -137,7 +145,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 - Arch Linux で実行およびネイティブビルド依存パッケージをインストール：
 
 ```bash
-sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols inter-font fontconfig
+sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols fontconfig
 # 録画・動画編集用の依存パッケージ
 sudo pacman -S gpu-screen-recorder ffmpeg mpv libepoxy
 ```

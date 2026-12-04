@@ -11,69 +11,27 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import time
+
+from resident_capture_helpers import (
+    cancel_screenshot, idle_outputs, lock_held, output, overlays, request_screenshot,
+    resident_reply, wait_for,
+)
 
 UNIT = "top.remya.screen_capture.gui.service"
-RESIDENT = "top.remya.screen_capture.Resident"
-OPEN = [
-    "busctl", "--user", "--timeout=1s", "call", RESIDENT,
-    "/top/remya/screen_capture/Resident", RESIDENT, "Open", "ss",
-]
-
-
-def output(*command):
-    return subprocess.check_output(command, text=True)
-
-
-def overlays():
-    layers = json.loads(output("hyprctl", "-j", "layers"))
-    return sum(
-        layer["namespace"] == "top.remya.screen_capture/overlay"
-        for monitor in layers.values()
-        for level in monitor["levels"].values()
-        for layer in level
-    )
-
-
-def lock_held():
-    return "top.remya.screen_capture.lock" in output("lslocks", "-n", "-o", "PATH")
-
-
-def wait_for(predicate, description):
-    deadline = time.monotonic() + 8
-    while not predicate():
-        if time.monotonic() >= deadline:
-            raise RuntimeError(f"Timed out waiting for {description}")
-        time.sleep(0.05)
 
 
 def main(bundle):
-    signature = os.environ["HYPRLAND_INSTANCE_SIGNATURE"]
-    outputs = json.loads(output("hyprctl", "-j", "monitors"))
-    count = sum(monitor["mirrorOf"] == "none" for monitor in outputs)
-    if not count or overlays() or lock_held():
-        raise RuntimeError("Use an idle session with at least one active output")
-
-    def resident_ready():
-        response = subprocess.run(
-            [*OPEN, "invalid", signature], capture_output=True, text=True
-        )
-        return response.stdout.strip() == "b false"
+    count = len(idle_outputs())
 
     def open_and_cancel():
-        if output(*OPEN, "screenshot", signature).strip() != "b true":
-            raise RuntimeError("The resident process rejected a new screenshot")
+        request_screenshot()
         wait_for(lambda: overlays() == count, "overlays on all outputs")
-        # The compositor may map the surface before giving it keyboard focus.
-        for _ in range(5):
-            time.sleep(0.25)
-            if not overlays():
-                break
-            subprocess.run(["wtype", "-P", "Escape", "-s", "80", "-p", "Escape"], check=True)
-        wait_for(lambda: not overlays(), "all overlays to close")
-        wait_for(lambda: not lock_held(), "the screenshot lock to be released")
+        cancel_screenshot()
 
     with tempfile.TemporaryDirectory() as directory:
+        grim = Path(directory) / "grim"
+        grim.write_text("#!/bin/sh\nexit 1\n")
+        grim.chmod(0o700)
         fault = Path(directory) / "fault.so"
         source = Path(__file__).with_name("overlay_close_fault.c")
         subprocess.run(["cc", "-shared", "-fPIC", source, "-ldl", "-o", fault], check=True)
@@ -84,12 +42,24 @@ def main(bundle):
             with (Path(directory) / "resident.log").open("w+") as log:
                 resident = subprocess.Popen(
                     [bundle, "--background"],
-                    env={**os.environ, "LD_PRELOAD": str(fault), "REMYA_TEST_FAIL_CLOSE": str(count)},
+                    env={
+                        **os.environ, "PATH": directory + os.pathsep + os.environ["PATH"],
+                        "LD_PRELOAD": str(fault), "REMYA_TEST_FAIL_CLOSE": str(count),
+                    },
                     stdout=log,
                     stderr=log,
                 )
                 try:
-                    wait_for(resident_ready, "resident service registration")
+                    wait_for(
+                        lambda: resident_reply("invalid") == "b false", "resident service registration"
+                    )
+                    request_screenshot()
+                    wait_for(lambda: any(
+                        w["pid"] == resident.pid and w["mapped"]
+                        for w in json.loads(output("hyprctl", "-j", "clients"))
+                    ), "the startup error window")
+                    wait_for(lambda: not lock_held(), "release after startup failure")
+                    grim.unlink()
                     open_and_cancel()
                     log.seek(0)
                     if "Injected overlay close failure" not in log.read():
@@ -110,7 +80,7 @@ def main(bundle):
                         resident.wait()
         finally:
             subprocess.run([*service, "start", UNIT], check=True)
-    print("The resident process released its lock and reopened after a close failure.")
+    print("The resident process released its lock and reopened after startup and close failures.")
 
 
 if __name__ == "__main__":

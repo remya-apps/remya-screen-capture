@@ -9,7 +9,8 @@ import 'package:remya_screen_capture/features/capture_controls/capture_selection
 import 'package:remya_screen_capture/features/recording/recording_backend.dart';
 import 'package:remya_screen_capture/features/recording/recording_setup.dart';
 import 'package:remya_screen_capture/features/recording/recording_shortcut.dart';
-import 'package:remya_screen_capture/features/screenshot/capture_geometry.dart';
+
+import 'test_helpers.dart';
 
 void main() {
   test('the shortcut is forwarded to the active recording owner', () async {
@@ -32,19 +33,7 @@ void main() {
   testWidgets(
     'select a display or region and start or cancel with the keyboard',
     (tester) async {
-      final monitor = CaptureMonitor({
-        'id': 1,
-        'name': 'DP-1',
-        'focused': true,
-        'activeWorkspace': {'id': 1},
-        'specialWorkspace': {},
-        'width': 1200,
-        'height': 900,
-        'x': -800,
-        'y': 0,
-        'scale': 1.5,
-        'transform': 0,
-      });
+      final monitor = testCaptureMonitor(width: 1200, height: 900, x: -800);
       Rect? region;
       var wholeOutput = false;
       var cancelled = false;
@@ -64,6 +53,7 @@ void main() {
                 region = selection;
                 wholeOutput = selection == null;
               }),
+              onSelectionGesture: (_) {},
               onOptions: (value) => setState(() => options = value),
               onStart: () => setState(() => countdown = 3),
               onCancel: () => cancelled = true,

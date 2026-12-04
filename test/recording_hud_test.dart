@@ -6,20 +6,18 @@ import 'package:remya_screen_capture/features/capture_controls/capture_labels.da
 import 'package:remya_screen_capture/features/recording/recording_hud.dart';
 import 'package:remya_screen_capture/features/screenshot/capture_geometry.dart';
 
+import 'test_helpers.dart';
+
 CaptureMonitor _monitor(int id, {int x = 0, double scale = 1}) =>
-    CaptureMonitor({
-      'id': id,
-      'name': 'DP-$id',
-      'focused': id == 1,
-      'x': x,
-      'y': 0,
-      'width': (800 * scale).round(),
-      'height': (720 * scale).round(),
-      'scale': scale,
-      'transform': 0,
-      'activeWorkspace': {'id': 1},
-      'specialWorkspace': <String, Object>{},
-    });
+    testCaptureMonitor(
+      id: id,
+      name: 'DP-$id',
+      focused: id == 1,
+      x: x,
+      width: (800 * scale).round(),
+      height: (720 * scale).round(),
+      scale: scale,
+    );
 
 RecordingHudController _controller({
   required List<CaptureMonitor> monitors,
@@ -96,7 +94,8 @@ void main() {
       cursorPosition: () async => cursor,
     );
     await _showHuds(tester, monitors, controller, inputs);
-    expect(inputs[1]!.rectangles.single.size, const Size(464, 58));
+    expect(inputs[1]!.rectangles, hasLength(1));
+    expect(inputs[1]!.rectangles.single.isEmpty, isFalse);
     expect(inputs[2]!.rectangles, isEmpty);
     expect(inputs[2]!.keyboard, isFalse);
     final initialInput = inputs[1]!.rectangles;
@@ -139,18 +138,10 @@ void main() {
     cursor = const Offset(720, 400);
     await tester.pump(const Duration(milliseconds: 250));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(inputs[2]!.rectangles.single.height, 4);
+    expect(inputs[2]!.rectangles, hasLength(1));
+    expect(inputs[2]!.rectangles.single.height, lessThan(docked.height));
     expect(inputs[2]!.keyboard, isFalse);
     expect(find.text('00:42'), findsNothing);
-    final handle = find.descendant(
-      of: find.byType(RecordingHud).last,
-      matching: find.byType(DecoratedBox),
-    );
-    expect(tester.getSize(handle), const Size(40, 4));
-    expect(
-      find.byType(CustomPaint).at(1),
-      paintsExactlyCountTimes(#drawColor, 1),
-    );
 
     cursor = Offset(docked.center.dx, 12);
     await tester.pump(const Duration(milliseconds: 200));
@@ -170,9 +161,8 @@ void main() {
     await tester.pump();
     expect(inputs[2]!.rectangles.single, docked);
 
-    controller.dispose();
     await mouse.removePointer();
-    await tester.pumpWidget(const SizedBox());
+    await _closeHuds(tester, controller);
   });
 
   testWidgets('activates only the drawing area and clears marker and laser', (

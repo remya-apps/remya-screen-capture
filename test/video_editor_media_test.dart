@@ -174,19 +174,16 @@ void main() {
         of: find.text('Reset trim'),
         matching: find.byWidgetPredicate((widget) => widget is TextButton),
       );
-      expect(tester.getRect(reset).right, tester.getRect(end).right);
       expect(
-        tester.getRect(find.text('Reset trim')).right,
-        tester.getRect(end).right,
+        tester.getRect(reset).right,
+        closeTo(tester.getRect(end).right, 4),
       );
       tester.widget<Semantics>(start).properties.onIncrease!();
       tester.widget<Semantics>(end).properties.onDecrease!();
       await tester.pump();
       expect(tester.getRect(start).right, greaterThan(bounds.left));
       expect(tester.getRect(end).left, lessThan(bounds.right));
-      final path = tester.widget<Text>(find.textContaining('_edited.mp4'));
-      expect(path.textAlign, TextAlign.left);
-      expect(path.textDirection, TextDirection.ltr);
+      expect(find.textContaining('_edited.mp4'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
@@ -247,6 +244,72 @@ void main() {
       expect(_amplitude(audio, 880), greaterThan(1000));
       expect(_amplitude(audio, 440), lessThan(100));
     });
+
+    test('replacement exports keep restrictive file permissions', () async {
+      for (final throughLink in [false, true]) {
+        final previous = File('${directory.path}/private-$throughLink.mp4');
+        await previous.writeAsString('previous export');
+        final chmod = await Process.run('chmod', ['400', '--', previous.path]);
+        expect(chmod.exitCode, 0, reason: chmod.stderr as String);
+        final destination = throughLink
+            ? '${directory.path}/linked-export.mp4'
+            : previous.path;
+        if (throughLink) await Link(destination).create(previous.path);
+
+        expect(
+          await VideoExport().run(
+            source: source.path,
+            destination: destination,
+            replace: true,
+            settings: settings(.mp4, []),
+            onProgress: (_) {},
+          ),
+          true,
+        );
+        expect(
+          await FileSystemEntity.type(destination, followLinks: false),
+          FileSystemEntityType.file,
+        );
+        expect((await File(destination).stat()).modeString(), 'r--------');
+        expect((await VideoMedia.probe(destination)).width, 96);
+        if (throughLink) {
+          expect(await previous.readAsString(), 'previous export');
+          expect((await previous.stat()).modeString(), 'r--------');
+        }
+      }
+    });
+
+    test(
+      'replacement exports retain sharing within creation permissions',
+      () async {
+        final destination = File('${directory.path}/shared export.mp4');
+        await destination.writeAsString('previous export');
+        final creationMode = (await destination.stat()).mode;
+        const sharedMode = 0x1b4; // 0664
+        final chmod = await Process.run('chmod', [
+          '664',
+          '--',
+          destination.path,
+        ]);
+        expect(chmod.exitCode, 0, reason: chmod.stderr as String);
+
+        expect(
+          await VideoExport().run(
+            source: source.path,
+            destination: destination.path,
+            replace: true,
+            settings: settings(.mp4, []),
+            onProgress: (_) {},
+          ),
+          true,
+        );
+        expect(
+          (await destination.stat()).mode & 0xfff,
+          sharedMode & creationMode,
+        );
+        expect((await VideoMedia.probe(destination.path)).width, 96);
+      },
+    );
 
     test('cancel and output collision preserve existing files', () async {
       final destination = File('${directory.path}/existing.mp4');

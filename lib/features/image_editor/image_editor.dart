@@ -4,8 +4,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
-import '../../process_command.dart';
+import '../../app.dart';
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_color_picker.dart';
 import '../capture_controls/capture_icon.dart';
@@ -13,10 +14,12 @@ import '../capture_controls/capture_labels.dart';
 import '../capture_controls/capture_selection.dart';
 import '../capture_controls/capture_slider.dart';
 import '../capture_controls/capture_swatch.dart';
+import '../color_picker/color_data.dart';
+import '../color_picker/color_loupe.dart';
 import '../settings/open_settings.dart';
 
 part 'editor_document.dart';
-part 'editor_fonts.dart';
+part 'editor_eyedropper.dart';
 part 'editor_toolbar.dart';
 part 'editor_viewport.dart';
 
@@ -29,6 +32,7 @@ class ImageEditor extends StatefulWidget {
     required this.onCopy,
     required this.onSave,
     required this.onClose,
+    this.onCopyText,
     this.closeRequests,
     this.onMoveWindow,
   });
@@ -36,6 +40,7 @@ class ImageEditor extends StatefulWidget {
   final ui.Image image;
   final String initialName;
   final Future<void> Function(Uint8List png) onCopy;
+  final Future<void> Function(String text)? onCopyText;
   final Future<String?> Function(Uint8List png, {required bool saveAs}) onSave;
   final VoidCallback onClose;
   final Listenable? closeRequests;
@@ -45,8 +50,10 @@ class ImageEditor extends StatefulWidget {
   State<ImageEditor> createState() => _ImageEditorState();
 }
 
-class _ImageEditorState extends State<ImageEditor> {
+class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
+  @override
   final _focus = FocusNode(debugLabel: 'Screenshot editor');
+  @override
   final _textFocus = FocusNode(debugLabel: 'Annotation text');
   final _text = TextEditingController();
   late final _renderer = _EditorRenderer(widget.image);
@@ -62,7 +69,6 @@ class _ImageEditorState extends State<ImageEditor> {
   late _Document _saved = _history.first.document;
   late String _name = widget.initialName;
   final _styles = {for (final tool in _Tool.values) tool: _Style.forTool(tool)};
-  final _recent = <Color>[];
   int _revision = 0;
   int _nextCounter = 1;
   int? _selected;
@@ -73,7 +79,9 @@ class _ImageEditorState extends State<ImageEditor> {
   _CropRatio _cropRatio = .free;
   Offset? _textOrigin;
   double? _textWidth;
+  @override
   final _cursor = ValueNotifier<Offset?>(null);
+  @override
   _Drag? _drag;
   _Annotation? _draft;
   DateTime? _lastTextClick;
@@ -82,6 +90,7 @@ class _ImageEditorState extends State<ImageEditor> {
   bool _askingToClose = false;
   double? _zoom;
   _View? _pinchView;
+  @override
   Offset _pan = Offset.zero;
 
   _Document get _document => _history[_revision].document;
@@ -93,10 +102,12 @@ class _ImageEditorState extends State<ImageEditor> {
   }
 
   _Tool get _optionsTool => _selection?.tool ?? _tool;
+  @override
   _Style get _style => _selection?.style ?? _styles[_optionsTool]!;
   bool get _dirty => !identical(_document, _saved);
   bool get _canUndo => _revision > 0;
   bool get _canRedo => _revision < _history.length - 1;
+  @override
   bool get _typing => _textOrigin != null;
 
   @override
@@ -151,6 +162,7 @@ class _ImageEditorState extends State<ImageEditor> {
         _nextCounter = number + (delta > 0 ? 1 : 0);
       }
       _revision = next;
+      _stopPicking();
       _selected = null;
       if (_crop != null) _crop = _document.crop;
     });
@@ -160,6 +172,7 @@ class _ImageEditorState extends State<ImageEditor> {
     if (_typing) _finishText();
     setState(() {
       _tool = tool;
+      _stopPicking();
       _selected = null;
       _draft = null;
       _drag = null;
@@ -169,6 +182,7 @@ class _ImageEditorState extends State<ImageEditor> {
     _focus.requestFocus();
   }
 
+  @override
   void _changeStyle(_Style style) {
     setState(() {
       _styles[_optionsTool] = style;
@@ -198,6 +212,7 @@ class _ImageEditorState extends State<ImageEditor> {
   void _remove() {
     if (_selection == null) return;
     setState(() {
+      _stopPicking();
       final objects = _document.objects.toList()..removeAt(_selected!);
       _commit(_Document(_document.crop, objects));
       _selected = null;
@@ -254,19 +269,6 @@ class _ImageEditorState extends State<ImageEditor> {
     _focus.requestFocus();
   }
 
-  Future<void> _chooseColor() async {
-    final color = await showCaptureColorPicker(
-      context,
-      color: _style.color,
-      recentColors: _recent,
-    );
-    if (!mounted || color == null) return;
-    _recent.remove(color);
-    _recent.insert(0, color);
-    if (_recent.length > 5) _recent.removeLast();
-    _changeStyle(_style.copyWith(color: color));
-  }
-
   Future<void> _export({required bool copy, bool saveAs = false}) async {
     if (_busy) return;
     if (_typing) _finishText();
@@ -277,7 +279,10 @@ class _ImageEditorState extends State<ImageEditor> {
       if (!mounted) return;
       if (copy) {
         await widget.onCopy(png);
-        if (mounted) _notify('Screenshot copied to the clipboard');
+        if (mounted) {
+          _saved = snapshot;
+          _notify('Screenshot copied to the clipboard');
+        }
       } else {
         final savedName = await widget.onSave(png, saveAs: saveAs);
         if (mounted && savedName != null) {
@@ -295,6 +300,7 @@ class _ImageEditorState extends State<ImageEditor> {
     }
   }
 
+  @override
   void _notify(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -410,6 +416,11 @@ class _ImageEditorState extends State<ImageEditor> {
     final keyboard = HardwareKeyboard.instance;
     final ctrl = keyboard.isControlPressed;
     final shift = keyboard.isShiftPressed;
+    // Holding the Esc that left a mode must not close the editor.
+    if (key == LogicalKeyboardKey.escape && event is KeyRepeatEvent) {
+      return .handled;
+    }
+    if (_picking) return _onPickKey(event, view);
     if (_typing) {
       if (key == LogicalKeyboardKey.escape) {
         _finishText(cancel: true);
@@ -485,6 +496,14 @@ class _ImageEditorState extends State<ImageEditor> {
       }
     } else {
       final preset = _optionsTool.palette;
+      if (preset.isNotEmpty &&
+          const SingleActivator(
+            .keyI,
+            includeRepeats: false,
+          ).accepts(event, keyboard)) {
+        _startPicking();
+        return .handled;
+      }
       final number = int.tryParse(key.keyLabel) ?? 0;
       if (number > 0 && number <= preset.length) {
         _changeStyle(
@@ -541,6 +560,11 @@ class _ImageEditorState extends State<ImageEditor> {
       return;
     }
     if (event.buttons != kPrimaryButton) return;
+    if (_picking) {
+      _cursor.value = screen;
+      _applyPick(view);
+      return;
+    }
     if (_typing) _finishText();
     _focus.requestFocus();
     final tolerance = 9 / view.scale;
@@ -710,7 +734,7 @@ class _ImageEditorState extends State<ImageEditor> {
 
   Widget _buildWorkspace(_View view) {
     final colors = Theme.of(context).colorScheme;
-    final previewCursor = _tool.hasPreviewCursor;
+    final previewCursor = _tool.hasPreviewCursor && !_picking;
     final visibleImage = view.visibleImage;
     final overflow = view.overflow;
     return Stack(
@@ -733,8 +757,12 @@ class _ImageEditorState extends State<ImageEditor> {
             top: 16,
             left: 84,
             right: view.size.width >= 950 ? 84 : 12,
-            child: Align(
-              child: TextFieldTapRegion(child: _ToolOptions(editor: this)),
+            child: Column(
+              spacing: 8,
+              children: [
+                TextFieldTapRegion(child: _ToolOptions(editor: this)),
+                if (_picking) const _EyedropperHints(),
+              ],
             ),
           ),
         if (overflow.dx > 0)
@@ -769,6 +797,7 @@ class _ImageEditorState extends State<ImageEditor> {
               }),
             ),
           ),
+        if (_picking) _loupe(view),
       ],
     );
   }
@@ -776,6 +805,7 @@ class _ImageEditorState extends State<ImageEditor> {
   MouseCursor _workspaceCursor(_View view, Offset? position) {
     final drag = _drag;
     if (drag?.pan != null) return SystemMouseCursors.grabbing;
+    if (_picking) return SystemMouseCursors.basic;
     if (_tool == .text) return SystemMouseCursors.text;
     if (_tool.hasPreviewCursor) return SystemMouseCursors.basic;
     if (_tool != .move && _tool != .crop) return SystemMouseCursors.precise;
@@ -840,9 +870,11 @@ class _ImageEditorState extends State<ImageEditor> {
       onPointerUp: _pointerEnd,
       onPointerCancel: (event) => _pointerEnd(event, cancel: true),
       onPointerSignal: (event) {
-        if (event is PointerScrollEvent &&
-            event.scrollDelta.dy != 0 &&
-            (_tool == .move || HardwareKeyboard.instance.isControlPressed)) {
+        if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
+        final ctrl = HardwareKeyboard.instance.isControlPressed;
+        if (_picking && !ctrl) {
+          _zoomLoupe(event.scrollDelta.dy < 0);
+        } else if (_tool == .move || ctrl) {
           GestureBinding.instance.pointerSignalResolver.register(event, (_) {
             _setZoom(
               view,
@@ -882,7 +914,7 @@ class _ImageEditorState extends State<ImageEditor> {
               crop: _crop,
             ),
           ),
-          if (previewCursor && !visibleImage.isEmpty)
+          if ((previewCursor || _picking) && !visibleImage.isEmpty)
             Positioned.fromRect(
               rect: visibleImage,
               child: const MouseRegion(cursor: SystemMouseCursors.none),
@@ -918,47 +950,53 @@ class _ImageEditorState extends State<ImageEditor> {
     const cursorWidth = 2.0;
     return Positioned.fromRect(
       rect: visible,
-      child: ClipRect(
-        child: Stack(
-          children: [
-            Positioned(
-              left: start.dx,
-              top: start.dy,
-              // RenderEditable reserves the cursor width and a one-pixel gap.
-              width: _textWidth! + cursorWidth + 1,
-              child: Transform.scale(
-                alignment: .topLeft,
-                scale: view.scale,
-                child: MediaQuery.withNoTextScaling(
-                  child: Semantics(
-                    label: 'Annotation text',
-                    child: CallbackShortcuts(
-                      bindings: {
-                        const SingleActivator(.enter, control: true):
-                            _finishText,
-                        const SingleActivator(.escape): () =>
-                            _finishText(cancel: true),
-                      },
-                      child: TextField(
-                        focusNode: _textFocus,
-                        autofocus: true,
-                        controller: _text,
-                        style: _style.textStyle,
-                        strutStyle: .disabled,
-                        textDirection: .ltr,
-                        minLines: 1,
-                        maxLines: null,
-                        cursorWidth: cursorWidth,
-                        keyboardType: .multiline,
-                        decoration: null,
-                        onTapOutside: (_) => _finishText(),
+      child: IgnorePointer(
+        ignoring: _picking,
+        child: ClipRect(
+          child: Stack(
+            children: [
+              Positioned(
+                left: start.dx,
+                top: start.dy,
+                // RenderEditable reserves the cursor width and a one-pixel gap.
+                width: _textWidth! + cursorWidth + 1,
+                child: Transform.scale(
+                  alignment: .topLeft,
+                  scale: view.scale,
+                  child: MediaQuery.withNoTextScaling(
+                    child: Semantics(
+                      label: 'Annotation text',
+                      child: CallbackShortcuts(
+                        bindings: {
+                          const SingleActivator(.enter, control: true):
+                              _finishText,
+                          const SingleActivator(
+                            .escape,
+                            includeRepeats: false,
+                          ): () =>
+                              _finishText(cancel: true),
+                        },
+                        child: TextField(
+                          focusNode: _textFocus,
+                          autofocus: true,
+                          controller: _text,
+                          style: _style.textStyle,
+                          strutStyle: .disabled,
+                          textDirection: .ltr,
+                          minLines: 1,
+                          maxLines: null,
+                          cursorWidth: cursorWidth,
+                          keyboardType: .multiline,
+                          decoration: null,
+                          onTapOutside: (_) => _finishText(),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

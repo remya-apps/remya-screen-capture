@@ -14,6 +14,11 @@ enum CaptureSymbol {
   edit(Symbols.edit_rounded),
   qrScanner(Symbols.qr_code_scanner_rounded),
   openInNew(Symbols.open_in_new_rounded),
+  extractText(Symbols.document_scanner_rounded),
+  lines(Symbols.notes_rounded),
+  paragraph(Symbols.wrap_text_rounded),
+  code(Symbols.code_rounded),
+  warning(Symbols.warning_rounded),
   mic(Symbols.mic_rounded),
   micOff(Symbols.mic_off_rounded),
   volumeUp(Symbols.volume_up_rounded),
@@ -78,6 +83,12 @@ class CaptureIcon extends StatelessWidget {
   const CaptureIcon.segmentRegion({super.key}) : _symbol = .region, _size = 18;
 
   const CaptureIcon.segmentWindow({super.key}) : _symbol = .window, _size = 18;
+
+  const CaptureIcon.segmentText({super.key})
+    : _symbol = .extractText,
+      _size = 18;
+
+  const CaptureIcon.segmentQr({super.key}) : _symbol = .qrScanner, _size = 18;
 
   const CaptureIcon.segmentColor({super.key}) : _symbol = .colorize, _size = 18;
 

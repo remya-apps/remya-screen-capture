@@ -1,14 +1,15 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
-import '../screenshot/capture_session.dart';
 import 'color_data.dart';
 
 class ColorLoupe extends StatelessWidget {
   const ColorLoupe({
     super.key,
-    required this.output,
+    required this.bounds,
+    required this.colorAt,
     required this.pointer,
     required this.pixel,
     required this.position,
@@ -18,7 +19,9 @@ class ColorLoupe extends StatelessWidget {
     required this.uppercase,
   });
 
-  final FrozenOutput output;
+  /// The image pixels that the lens may show.
+  final Rect bounds;
+  final Color Function(Offset pixel) colorAt;
   final Offset pointer;
   final Offset pixel;
   final Offset position;
@@ -30,7 +33,7 @@ class ColorLoupe extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final sample = output.colorAt(pixel);
+    final sample = colorAt(pixel);
     final value = format.format(sample, uppercase: uppercase);
     final coordinate = '${position.dx.toInt()}, ${position.dy.toInt()}';
 
@@ -69,7 +72,13 @@ class ColorLoupe extends StatelessWidget {
                           fit: .expand,
                           children: [
                             CustomPaint(
-                              painter: _ColorLens(output, pixel, sample, zoom),
+                              painter: _ColorLens(
+                                bounds,
+                                colorAt,
+                                pixel,
+                                sample,
+                                zoom,
+                              ),
                             ),
                             Positioned(
                               right: 10,
@@ -122,14 +131,8 @@ class ColorLoupe extends StatelessWidget {
                             ),
                             Text(
                               value,
-                              style: const TextStyle(
-                                fontFamily: 'JetBrains Mono',
-                                fontFamilyFallback: [
-                                  'JetBrainsMono Nerd Font Mono',
-                                  'monospace',
-                                ],
-                                fontSize: 13,
-                              ),
+                              style: RemyaFonts.of(context).monospace
+                                  .copyWith(fontSize: 13),
                             ),
                             Text(
                               coordinate,
@@ -224,9 +227,16 @@ class _Reticle extends CustomPainter {
 }
 
 class _ColorLens extends CustomPainter {
-  const _ColorLens(this.output, this.pixel, this.color, this.zoom);
+  const _ColorLens(
+    this.bounds,
+    this.colorAt,
+    this.pixel,
+    this.color,
+    this.zoom,
+  );
 
-  final FrozenOutput output;
+  final Rect bounds;
+  final Color Function(Offset pixel) colorAt;
   final Offset pixel;
   final Color color;
   final int zoom;
@@ -245,11 +255,8 @@ class _ColorLens extends CustomPainter {
           width: cell - 1,
           height: cell - 1,
         );
-        if (source.dx >= 0 &&
-            source.dy >= 0 &&
-            source.dx < output.image.width &&
-            source.dy < output.image.height) {
-          canvas.drawRect(target, paint..color = output.colorAt(source));
+        if (bounds.contains(source)) {
+          canvas.drawRect(target, paint..color = colorAt(source));
         }
       }
     }
@@ -277,7 +284,9 @@ class _ColorLens extends CustomPainter {
 
   @override
   bool shouldRepaint(_ColorLens oldDelegate) =>
-      output != oldDelegate.output ||
+      bounds != oldDelegate.bounds ||
+      colorAt != oldDelegate.colorAt ||
       pixel != oldDelegate.pixel ||
+      color != oldDelegate.color ||
       zoom != oldDelegate.zoom;
 }

@@ -1,16 +1,24 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import 'capture_buttons.dart';
 import 'capture_swatch.dart';
 
+/// [onEyedropper] offers picking from the image: the dialog then closes without
+/// a result and passes on its current color.
 Future<Color?> showCaptureColorPicker(
   BuildContext context, {
   required Color color,
   List<Color> recentColors = const [],
+  ValueChanged<Color>? onEyedropper,
 }) => showDialog<Color>(
   context: context,
-  builder: (_) => _ColorPicker(color: color, recentColors: recentColors),
+  builder: (_) => _ColorPicker(
+    color: color,
+    recentColors: recentColors,
+    onEyedropper: onEyedropper,
+  ),
 );
 
 String _hex(Color color) => (color.toARGB32() & 0xffffff)
@@ -19,10 +27,15 @@ String _hex(Color color) => (color.toARGB32() & 0xffffff)
     .toUpperCase();
 
 class _ColorPicker extends StatefulWidget {
-  const _ColorPicker({required this.color, required this.recentColors});
+  const _ColorPicker({
+    required this.color,
+    required this.recentColors,
+    required this.onEyedropper,
+  });
 
   final Color color;
   final List<Color> recentColors;
+  final ValueChanged<Color>? onEyedropper;
 
   @override
   State<_ColorPicker> createState() => _ColorPickerState();
@@ -59,6 +72,23 @@ class _ColorPickerState extends State<_ColorPicker> {
     });
   }
 
+  void _pickFromImage() {
+    Navigator.pop(context);
+    widget.onEyedropper!(_color.toColor());
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (widget.onEyedropper == null ||
+        !const SingleActivator(
+          .keyI,
+          includeRepeats: false,
+        ).accepts(event, HardwareKeyboard.instance)) {
+      return .ignored;
+    }
+    _pickFromImage();
+    return .handled;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -73,118 +103,127 @@ class _ColorPickerState extends State<_ColorPicker> {
       ),
       child: Semantics(
         label: 'Custom color picker',
-        child: SingleChildScrollView(
-          padding: const .all(17),
-          child: Column(
-            mainAxisSize: .min,
-            spacing: 14,
-            children: [
-              _SaturationValue(color: _color, onChanged: _setColor),
-              _HueSlider(
-                value: _color.hue,
-                onChanged: (value) => _setColor(_color.withHue(value)),
-              ),
-              Row(
-                spacing: 10,
-                children: [
-                  SizedBox.square(
-                    dimension: 36,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: _color.toColor(),
-                        shape: .circle,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Semantics(
-                      label: 'Six-digit hexadecimal color',
-                      child: SizedBox(
-                        height: 36,
-                        child: TextField(
-                          controller: _hexField,
-                          onChanged: _editHex,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp('[0-9a-fA-F]'),
-                            ),
-                            LengthLimitingTextInputFormatter(6),
-                          ],
-                          style: const TextStyle(
-                            fontFamily: 'JetBrains Mono',
-                            fontSize: 13,
-                          ),
-                          decoration: InputDecoration(
-                            prefixText: '#  ',
-                            prefixStyle: TextStyle(
-                              color: colors.onSurfaceVariant,
-                            ),
-                            filled: true,
-                            fillColor: colors.surfaceContainerHighest,
-                            isDense: true,
-                            contentPadding: const .symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            border: OutlineInputBorder(
-                              borderSide: .none,
-                              borderRadius: .circular(12),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderSide: BorderSide(color: colors.primary),
-                              borderRadius: .circular(12),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (widget.recentColors.isNotEmpty)
-                Align(
-                  alignment: .centerLeft,
-                  child: Wrap(
-                    spacing: 6,
-                    crossAxisAlignment: .center,
-                    children: [
-                      Text(
-                        'Recent',
-                        style: TextStyle(
-                          color: colors.onSurfaceVariant,
-                          fontSize: 12,
-                        ),
-                      ),
-                      for (final color in widget.recentColors)
-                        CaptureSwatch(
-                          color: color,
-                          label: '#${_hex(color)}',
-                          selected: false,
-                          onPressed: () => _setColor(
-                            HSVColor.fromColor(color.withAlpha(255)),
-                          ),
-                        ),
-                    ],
-                  ),
+        child: FocusScope(
+          autofocus: true,
+          onKeyEvent: _onKey,
+          child: SingleChildScrollView(
+            padding: const .all(17),
+            child: Column(
+              mainAxisSize: .min,
+              spacing: 14,
+              children: [
+                _SaturationValue(color: _color, onChanged: _setColor),
+                _HueSlider(
+                  value: _color.hue,
+                  onChanged: (value) => _setColor(_color.withHue(value)),
                 ),
-              Row(
-                mainAxisAlignment: .end,
-                spacing: 8,
-                children: [
-                  CaptureButton(
-                    label: 'Cancel',
-                    variant: .text,
-                    onPressed: () => Navigator.pop(context),
+                Row(
+                  spacing: 10,
+                  children: [
+                    SizedBox.square(
+                      dimension: 36,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: _color.toColor(),
+                          shape: .circle,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Semantics(
+                        label: 'Six-digit hexadecimal color',
+                        child: SizedBox(
+                          height: 36,
+                          child: TextField(
+                            controller: _hexField,
+                            onChanged: _editHex,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(
+                                RegExp('[0-9a-fA-F]'),
+                              ),
+                              LengthLimitingTextInputFormatter(6),
+                            ],
+                            style: RemyaFonts.of(context).monospace
+                                .copyWith(fontSize: 13),
+                            decoration: InputDecoration(
+                              prefixText: '#  ',
+                              prefixStyle: TextStyle(
+                                color: colors.onSurfaceVariant,
+                              ),
+                              filled: true,
+                              fillColor: colors.surfaceContainerHighest,
+                              isDense: true,
+                              contentPadding: const .symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderSide: .none,
+                                borderRadius: .circular(12),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderSide: BorderSide(color: colors.primary),
+                                borderRadius: .circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (widget.onEyedropper != null)
+                      CaptureIconButton(
+                        icon: .colorize,
+                        label: 'Eyedropper',
+                        shortcut: 'I',
+                        onPressed: _pickFromImage,
+                      ),
+                  ],
+                ),
+                if (widget.recentColors.isNotEmpty)
+                  Align(
+                    alignment: .centerLeft,
+                    child: Wrap(
+                      spacing: 6,
+                      crossAxisAlignment: .center,
+                      children: [
+                        Text(
+                          'Recent',
+                          style: TextStyle(
+                            color: colors.onSurfaceVariant,
+                            fontSize: 12,
+                          ),
+                        ),
+                        for (final color in widget.recentColors)
+                          CaptureSwatch(
+                            color: color,
+                            label: '#${_hex(color)}',
+                            selected: false,
+                            onPressed: () => _setColor(
+                              HSVColor.fromColor(color.withAlpha(255)),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                  CaptureButton(
-                    label: 'Done',
-                    onPressed: _validHex
-                        ? () => Navigator.pop(context, _color.toColor())
-                        : null,
-                  ),
-                ],
-              ),
-            ],
+                Row(
+                  mainAxisAlignment: .end,
+                  spacing: 8,
+                  children: [
+                    CaptureButton(
+                      label: 'Cancel',
+                      variant: .text,
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    CaptureButton(
+                      label: 'Done',
+                      onPressed: _validHex
+                          ? () => Navigator.pop(context, _color.toColor())
+                          : null,
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

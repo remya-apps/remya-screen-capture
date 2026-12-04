@@ -52,17 +52,7 @@ def install_gui_unit(data, executable):
         subprocess.run([*systemctl, "start", GUI_UNIT], check=True)
 
 
-def require_inter_font():
-    try:
-        result = subprocess.run(['fc-match', '--format=%{family}', 'Inter'], capture_output=True, text=True, check=True)
-    except (OSError, subprocess.CalledProcessError) as error:
-        raise RuntimeError("Install fontconfig and the Inter system font first (Arch: sudo pacman -S inter-font)") from error
-    if 'Inter' not in result.stdout.strip().split(','):
-        raise RuntimeError("Install the Inter system font first (Arch: sudo pacman -S inter-font)")
-
-
 def install(root, environment):
-    require_inter_font()
     data = data_home(environment).resolve()
     roots = [data, *(Path(value) for value in environment.get(
         "XDG_DATA_DIRS", "/usr/local/share:/usr/share"

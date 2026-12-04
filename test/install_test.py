@@ -44,9 +44,7 @@ class InstallTest(unittest.TestCase):
             (bundle / installer.APP_ID).touch()
             (root / "linux").symlink_to(ROOT / "linux", target_is_directory=True)
             (root / "assets").symlink_to(ROOT / "assets", target_is_directory=True)
-            with patch.object(installer, "require_inter_font"), patch.object(
-                installer.shutil, "which", return_value=None
-            ):
+            with patch.object(installer.shutil, "which", return_value=None):
                 with self.assertRaisesRegex(RuntimeError, "Install Remya Core first"):
                     installer.install(root, environment)
                 self.assertFalse(data.exists())
@@ -59,7 +57,7 @@ class InstallTest(unittest.TestCase):
                 ROOT / "linux/packaging/remya-screen-capture.json"
             ).read_bytes())
             entry = (data / f"applications/{installer.PACKAGE}.desktop").read_text()
-            self.assertIn("Actions=PickColor;settings;", entry)
+            self.assertIn("Actions=PickColor;ExtractText;settings;", entry)
             self.assertIn("[Desktop Action settings]", entry)
             self.assertIn(f'Exec=/usr/bin/env "{data}/remya/{installer.APP_ID}/{installer.APP_ID}" --settings', entry)
             self.assertEqual(json.loads(registration.read_text())["config"], "screen-capture")

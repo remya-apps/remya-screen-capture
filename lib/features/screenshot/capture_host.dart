@@ -21,45 +21,69 @@ import '../color_picker/color_data.dart';
 import '../color_picker/color_result_panel.dart';
 import '../image_editor/image_editor.dart';
 import '../settings/open_settings.dart';
+import '../text_recognition/text_layout.dart';
+import '../text_recognition/text_models.dart';
+import '../text_recognition/text_preferences.dart';
+import '../text_recognition/text_result.dart';
+import '../text_recognition/text_review_panel.dart';
 import 'capture_geometry.dart';
 import 'capture_overlay.dart';
 import 'capture_result.dart';
 import 'capture_session.dart';
 import 'qr_result.dart';
 
-class CaptureHost extends StatefulWidget {
-  const CaptureHost({super.key, this.initialMode = .region, this.onFinished});
+part 'capture_host_text.dart';
 
+class CaptureHost extends StatefulWidget {
+  const CaptureHost({
+    super.key,
+    this.initialMode = .region,
+    this.captureCurrentScreen = false,
+    this.onFinished,
+    this.onStartupRetryChanged,
+  });
+
+  final ValueChanged<VoidCallback?>? onStartupRetryChanged;
   final CaptureMode initialMode;
+  final bool captureCurrentScreen;
   final Future<void> Function()? onFinished;
 
   @override
   State<CaptureHost> createState() => _CaptureHostState();
 }
 
-class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
+class _CaptureHostState extends State<CaptureHost>
+    with WidgetsBindingObserver, _TextCapture {
   final _widgets = <int, Widget>{};
   final _overlays = <String, int>{};
   final _closeRequests = ValueNotifier(0);
   final _colors = ColorPickerStore();
-  ColorPickerPreferences _colorPreferences = ColorPickerPreferences();
-  int? _colorView;
+  Future<ColorPickerPreferences?>? _colorPreferences;
+  bool _colorUppercase = true;
+  @override
+  int? _panelView;
   Timer? _colorToastTimer;
   Future<List<Uint8List>>? _freezing;
   static final Future<void> _backend = _initializeBackend();
   RandomAccessFile? _captureLock;
+  @override
   CaptureSession? _session;
   _ScrollRun? _scrollRun;
   int? _editorView;
+  @override
   int? _resultView;
   int? _keyboardView;
   int? _confinedView;
   ui.Image? _resultImage;
   String? _editorPath;
+  @override
   int _revision = 0;
-  bool _initializing = false;
+  Completer<void>? _starting;
+  bool _cancelingForLayout = false;
   bool _errorVisible = false;
+  @override
   bool _closing = false;
+  @override
   bool _resultOpeningEditor = false;
   Future<void> _inputQueue = Future.value();
 
@@ -84,6 +108,7 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
     captureWindows.setMethodCallHandler(null);
     _closeRequests.dispose();
     _colorToastTimer?.cancel();
+    _modelDownload?.cancel().ignore();
     _resultImage?.dispose();
     _disposeSession();
     super.dispose();
@@ -102,17 +127,23 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
       case 'outputsChanged':
         if (_colorToastTimer?.isActive == true) {
           await _quit();
-        } else if (!_errorVisible && (_initializing || _session != null)) {
+        } else if (!_closing &&
+            !_cancelingForLayout &&
+            (_starting != null || _session != null)) {
+          _cancelingForLayout = true;
           _revision++;
-          _errorVisible = true;
-          await _endCapture();
-          await _showError('The display layout changed. Start a new capture.');
+          debugPrint(
+            'Canceling screenshot because the display layout changed.',
+          );
+          // Let startup release any overlay it is still creating before teardown.
+          await _starting?.future;
+          await _quit();
         }
       case 'overlayEscape':
         await _back();
       case 'closeRequested':
         final id = (call.arguments as Map?)?['id'];
-        if (_errorVisible || (_colorView != null && id == _colorView)) {
+        if (_errorVisible || (_panelView != null && id == _panelView)) {
           await _quit();
         } else {
           // Native close and the editor's Close button use the same dirty check.
@@ -120,15 +151,17 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
         }
       case 'closed':
         final id = (call.arguments as Map?)?['id'];
-        if (_colorView != null && id == _colorView) await _quit();
+        if (_panelView != null && id == _panelView) await _quit();
     }
     return null;
   }
 
   Future<void> _start() async {
-    if (_closing || _initializing) return;
+    if (_closing || _cancelingForLayout || _starting != null) return;
+    widget.onStartupRetryChanged?.call(null);
     final revision = ++_revision;
-    _initializing = true;
+    final starting = _starting = Completer<void>();
+    final captureCurrentScreen = widget.captureCurrentScreen;
     final frozen = <FrozenOutput>[];
     var handedOff = false;
     try {
@@ -136,7 +169,14 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
         await _quit();
         return;
       }
-      if (widget.onFinished != null) {
+      if (!_current(revision)) return;
+      if (widget.initialMode == .color) {
+        _colorUppercase = true;
+        _colorPreferences = _readColorPreferences(revision);
+      } else if (!captureCurrentScreen) {
+        _textPreferences = _readTextPreferences();
+      }
+      if (widget.onFinished != null && !captureCurrentScreen) {
         await captureWindows.invokeMethod<void>('prefetch');
       }
       final editor = _editorView;
@@ -144,18 +184,19 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
         _errorVisible = false;
         await changeCaptureWindow('hide', editor);
       }
-      if (widget.initialMode == .color) {
-        unawaited(_readColorPreferences(revision));
-      }
       final (snapshot, connected) = await (
         _backend
-            .then((_) => rust.takeStartupCapture())
+            .then(
+              (_) => captureCurrentScreen ? null : rust.takeStartupCapture(),
+            )
             .timeout(const Duration(seconds: 3), onTimeout: () => null),
         captureWindows.invokeListMethod<String>('outputs'),
       ).wait;
       final (allMonitors, windows, cursor) = await (
         readMonitors(snapshot: snapshot?.monitors),
-        readWindows(snapshot: snapshot?.windows),
+        captureCurrentScreen
+            ? Future.value(const <CaptureWindow>[])
+            : readWindows(snapshot: snapshot?.windows),
         readCursor(snapshot: snapshot?.cursor),
       ).wait;
       final monitors = allMonitors
@@ -165,16 +206,24 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
         throw StateError('No Hyprland output supports the capture overlay.');
       }
       if (!_current(revision)) return;
+      final activeMonitor = monitors.firstWhere(
+        (monitor) => cursor != null && monitor.bounds.contains(cursor),
+        orElse: () => monitors.firstWhere(
+          (monitor) => monitor.focused,
+          orElse: () => monitors.first,
+        ),
+      );
+      final targets = captureCurrentScreen ? [activeMonitor] : monitors;
       final prefetched = {
         for (final frame in snapshot?.frames ?? <rust.StartupFrame>[])
           frame.name: frame.png,
       };
       final freezing = _freezing =
-          monitors.every((monitor) => prefetched.containsKey(monitor.name))
+          targets.every((monitor) => prefetched.containsKey(monitor.name))
           ? Future.value([
-              for (final monitor in monitors) prefetched[monitor.name]!,
+              for (final monitor in targets) prefetched[monitor.name]!,
             ])
-          : _freeze(monitors);
+          : _freeze(targets);
       final List<Uint8List> frames;
       try {
         frames = await freezing;
@@ -182,6 +231,10 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
         _freezing = null;
       }
       if (!_current(revision)) return;
+      if (captureCurrentScreen) {
+        await _deliver(frames.single, activeMonitor, .copy);
+        return;
+      }
       await Future.wait(
         monitors.indexed.map((entry) async {
           final (index, monitor) = entry;
@@ -201,18 +254,14 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
       );
       if (!_current(revision)) return;
       final active = frozen.firstWhere(
-        (output) => cursor != null && output.monitor.bounds.contains(cursor),
-        orElse: () => frozen.firstWhere(
-          (output) => output.monitor.focused,
-          orElse: () => frozen.first,
-        ),
+        (output) => output.monitor == activeMonitor,
       );
       final session = CaptureSession(
         frozen,
         windows,
         active,
         mode: widget.initialMode,
-        uppercaseHex: _colorPreferences.uppercase,
+        uppercaseHex: _colorUppercase,
       );
       if (cursor != null && active.monitor.bounds.contains(cursor)) {
         session.hover(
@@ -247,6 +296,8 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
             onScroll: () => unawaited(_startScrolling()),
             onBack: () => unawaited(_back()),
             onDone: () => unawaited(_finishScrolling()),
+            onDownloadModel: _downloadModel,
+            onTextSettings: () => unawaited(_openTextSettings()),
           ),
         );
       }
@@ -259,26 +310,42 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
       ]);
     } catch (error) {
       if (!_current(revision)) return;
-      await _endCapture();
-      await _showError('Could not start screen capture. ${_message(error)}');
+      final message = 'Could not start screen capture. ${_message(error)}';
+      debugPrint(message);
+      try {
+        await _endCapture();
+      } catch (closeError) {
+        debugPrint('Closing screenshot overlays: ${_message(closeError)}');
+        await _quit();
+        return;
+      }
+      await _releaseCaptureLock();
+      if (!_current(revision)) return;
+      await _showError(message);
+      if (_current(revision)) {
+        widget.onStartupRetryChanged?.call(() => unawaited(_start()));
+      }
     } finally {
       if (!handedOff) {
         for (final output in frozen) {
           output.image.dispose();
         }
       }
-      _initializing = false;
+      _starting = null;
+      starting.complete();
     }
   }
 
-  Future<void> _readColorPreferences(int revision) async {
+  Future<ColorPickerPreferences?> _readColorPreferences(int revision) async {
     try {
       final preferences = await _colors.readPreferences();
-      if (!_current(revision)) return;
-      _colorPreferences = preferences;
+      if (!_current(revision)) return null;
+      _colorUppercase = preferences.uppercase;
       _session?.setUppercaseHex(preferences.uppercase);
+      return preferences;
     } catch (error) {
       debugPrint('Could not read color picker settings. ${_message(error)}');
+      return null;
     }
   }
 
@@ -301,14 +368,20 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
     if (session == null || session.mode != .color || session.busy) return;
     final revision = _revision;
     final output = session.active.monitor;
-    final preferences = _colorPreferences;
     session.setBusy(true);
+    final preferences = await _colorPreferences;
+    if (!_current(revision)) return;
     List<PickedColor> history = [];
-    String? error;
-    try {
-      history = await _colors.add(picked, preferences.historySize);
-    } catch (exception) {
-      error = 'Could not save the color to history. ${_message(exception)}';
+    String? error = preferences == null
+        ? 'Color picker settings are unavailable. '
+              'Automatic copy and history are paused.'
+        : null;
+    if (preferences != null && preferences.historySize > 0) {
+      try {
+        history = await _colors.add(picked, preferences.historySize);
+      } catch (exception) {
+        error = 'Could not save the color to history. ${_message(exception)}';
+      }
     }
     if (!_current(revision)) return;
     if (keepPicking) {
@@ -319,11 +392,11 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
     try {
       await _endCapture();
       if (!_current(revision)) return;
-      if (preferences.action != .openOnly) {
+      if (preferences != null && preferences.action != .openOnly) {
         final format = preferences.defaultFormat;
         try {
-          await _colors.copy(
-            format.format(picked.color, uppercase: preferences.uppercase),
+          await rust.copyText(
+            text: format.format(picked.color, uppercase: preferences.uppercase),
           );
           copied = format;
         } catch (exception) {
@@ -336,9 +409,11 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
         output,
         picked,
         history,
+        preferences ??
+            ColorPickerPreferences(action: .openOnly, historySize: 0),
         copied: copied,
         error: error,
-        toast: preferences.action == .copyOnly && error == null,
+        toast: preferences?.action == .copyOnly && error == null,
       );
     } catch (exception) {
       if (_current(revision)) await _showError(_message(exception));
@@ -352,9 +427,13 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
     final output = session.active.monitor;
     session.setBusy(true);
     try {
-      final history = await _colors.readHistory(
-        limit: _colorPreferences.historySize,
-      );
+      final preferences = await _colorPreferences;
+      if (!_current(revision)) return;
+      if (preferences == null) {
+        session.setBusy(false, error: 'Could not read color picker settings.');
+        return;
+      }
+      final history = await _colors.readHistory(limit: preferences.historySize);
       if (!_current(revision)) return;
       if (history.isEmpty) {
         session.setBusy(false, error: 'No colors in history yet.');
@@ -362,7 +441,7 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
       }
       await _endCapture();
       if (_current(revision)) {
-        await _showColorResult(output, history.first, history);
+        await _showColorResult(output, history.first, history, preferences);
       }
     } catch (error) {
       if (!_current(revision)) return;
@@ -377,13 +456,14 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
   Future<void> _showColorResult(
     CaptureMonitor output,
     PickedColor picked,
-    List<PickedColor> history, {
+    List<PickedColor> history,
+    ColorPickerPreferences preferences, {
     ColorFormat? copied,
     String? error,
     bool toast = false,
   }) async {
     final revision = _revision;
-    final height = ColorResultPanel.preferredHeight(_colorPreferences)
+    final height = ColorResultPanel.preferredHeight(preferences)
         .ceil()
         .clamp(340, math.max(340, output.bounds.height.toInt() - 16))
         .toInt();
@@ -394,7 +474,7 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
       await changeCaptureWindow('close', id);
       return;
     }
-    _colorView = id;
+    _panelView = id;
     try {
       if (toast) {
         final size = output.bounds.size;
@@ -414,7 +494,7 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
                   rect: scaleRect(bounds, size, constraints.biggest),
                   child: ColorCopyToast(
                     picked: picked,
-                    preferences: _colorPreferences,
+                    preferences: preferences,
                     onDetails: () => unawaited(
                       _continueColorResult(
                         id,
@@ -422,6 +502,7 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
                           output,
                           picked,
                           history,
+                          preferences,
                           copied: copied,
                         ),
                       ),
@@ -440,14 +521,14 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
           ColorResultPanel(
             picked: picked,
             history: history,
-            preferences: _colorPreferences,
+            preferences: preferences,
             copied: copied,
             error: error,
-            onCopy: _colors.copy,
-            onRemember: (entry) =>
-                _colors.add(entry, _colorPreferences.historySize),
-            onDelete: (entry) =>
-                _colors.remove(entry, _colorPreferences.historySize),
+            onCopy: (text) => rust.copyText(text: text),
+            onRemember: (entry) => preferences.historySize == 0
+                ? Future.value(<PickedColor>[])
+                : _colors.add(entry, preferences.historySize),
+            onDelete: (entry) => _colors.remove(entry, preferences.historySize),
             onOpenSettings: () => openCaptureSettings(page: 'color-picker'),
             onPickAgain: () => unawaited(_continueColorResult(id, _start)),
             onClose: () => unawaited(_quit()),
@@ -456,37 +537,49 @@ class _CaptureHostState extends State<CaptureHost> with WidgetsBindingObserver {
         );
       }
       await changeCaptureWindow('show', id);
-      if (!_current(revision) || _colorView != id) return;
+      if (!_current(revision) || _panelView != id) return;
       if (toast) {
         _colorToastTimer = Timer(
           const Duration(seconds: 4),
           () => unawaited(_quit()),
         );
       } else {
-        await _releaseCaptureLock();
-        unawaited(_floatColorWindow(id, output.name, height));
+        unawaited(
+          _floatPanel(
+            id,
+            output.name,
+            "Remy'a Color Picker",
+            Size(640, height.toDouble()),
+          ),
+        );
       }
     } catch (_) {
-      if (_colorView == id) {
-        _colorView = null;
+      if (_panelView == id) {
+        _panelView = null;
         await _removeView(id);
       }
       rethrow;
     }
   }
 
-  Future<void> _floatColorWindow(int id, String output, int height) async {
+  @override
+  Future<void> _floatPanel(
+    int id,
+    String output,
+    String title,
+    Size size,
+  ) async {
     // The first rendered frame maps the toplevel after the show request.
     final revision = _revision;
     final script =
         """
 for _, w in ipairs(hl.get_windows()) do
-  if w.pid == $pid and w.initial_title == "Remy'a Color Picker" and w.monitor then
+  if w.pid == $pid and w.initial_title == ${jsonEncode(title)} and w.monitor then
     hl.dispatch(hl.dsp.window.float({ window = w, action = "set" }))
     if w.monitor.name ~= ${jsonEncode(output)} then
       hl.dispatch(hl.dsp.window.move({ window = w, monitor = ${jsonEncode(output)} }))
     end
-    hl.dispatch(hl.dsp.window.resize({ window = w, x = 640, y = $height }))
+    hl.dispatch(hl.dsp.window.resize({ window = w, x = ${size.width.round()}, y = ${size.height.round()} }))
     hl.dispatch(hl.dsp.window.center({ window = w }))
     return "mapped"
   end
@@ -496,7 +589,7 @@ return "pending"
     try {
       for (
         var attempt = 0;
-        _colorView == id && _current(revision) && attempt < 20;
+        _panelView == id && _current(revision) && attempt < 20;
         attempt++
       ) {
         final result = await runCommand('hyprctl', [
@@ -509,13 +602,11 @@ return "pending"
         }
         await Future<void>.delayed(const Duration(milliseconds: 50));
       }
-      if (_colorView == id && _current(revision)) {
-        debugPrint('Could not set the color picker window to float.');
+      if (_panelView == id && _current(revision)) {
+        debugPrint('Could not set the $title window to float.');
       }
     } catch (error) {
-      debugPrint(
-        'Setting the color picker window to float: ${_message(error)}',
-      );
+      debugPrint('Setting the $title window to float: ${_message(error)}');
     }
   }
 
@@ -523,8 +614,8 @@ return "pending"
     int id,
     Future<void> Function() next,
   ) async {
-    if (_colorView != id || _closing) return;
-    _colorView = null;
+    if (_panelView != id || _closing) return;
+    _panelView = null;
     _colorToastTimer?.cancel();
     try {
       await _removeView(id);
@@ -545,12 +636,19 @@ return "pending"
     await lock?.close();
   }
 
+  @override
   bool _current(int revision) => mounted && !_closing && revision == _revision;
 
+  @override
   Future<void> _capture(CaptureRequest request) async {
     final session = _session;
     if (session == null || session.busy || session.scroll != null) return;
     final revision = _revision;
+    // A click reads text or QR codes of the window under it.
+    if (request.action case final action && (.extractText || .scanQr)) {
+      session.selectClicked();
+      request = session.request(action);
+    }
     session.setBusy(true);
     try {
       final rect = request.rect;
@@ -572,8 +670,10 @@ return "pending"
       if (!_current(revision)) return;
       if (request.action == .scanQr) {
         await _scanQr(png, request, session, revision);
+      } else if (request.action == .extractText) {
+        await _extractText(png, session, revision);
       } else {
-        await _deliver(png, request);
+        await _deliver(png, request.output.monitor, request.action);
       }
     } catch (error) {
       if (_current(revision) && _session == session) {
@@ -751,7 +851,9 @@ return "pending"
       // Stop after the scroll step in flight, keeping what it stitched.
       await run.loop;
       final png = await capture.finish();
-      if (_current(revision)) await _deliver(png, session.request(.copy));
+      if (_current(revision)) {
+        await _deliver(png, session.active.monitor, .copy);
+      }
     } catch (error) {
       if (!_current(revision)) return;
       if (_session == session && session.scroll != null) {
@@ -772,6 +874,9 @@ return "pending"
       session.setScroll(null);
       session.setBusy(false);
       await _configureInput(session);
+    } else if (session.extraction != null) {
+      _cancelExtraction();
+      session.setBusy(false);
     } else if (session.busy) {
       return;
     } else if (session.mode == .color) {
@@ -856,6 +961,7 @@ return "pending"
     return update;
   }
 
+  @override
   Future<void> _endCapture() async {
     _setConfinedView(null);
     final ids = _overlays.values.toList();
@@ -873,6 +979,8 @@ return "pending"
     } finally {
       _releaseSession(session);
     }
+    // Clipboard owners and result windows can outlive the selection.
+    if (session != null) await _releaseCaptureLock();
   }
 
   void _disposeSession() {
@@ -892,9 +1000,14 @@ return "pending"
     }
   }
 
-  Future<void> _deliver(Uint8List png, CaptureRequest request) async {
+  Future<void> _deliver(
+    Uint8List png,
+    CaptureMonitor monitor,
+    CaptureAction action,
+  ) async {
     final revision = _revision;
     await _endCapture();
+    await _releaseCaptureLock();
     if (!_current(revision)) return;
     final image = await _decodePng(png);
     if (!_current(revision)) {
@@ -903,13 +1016,20 @@ return "pending"
     }
     _resultImage = image;
     final name = _screenshotName(DateTime.now());
-    if (request.action == .edit) {
+    if (action == .edit) {
       await _showEditor(image, name);
-      await _releaseCaptureLock();
     } else {
-      final receipt = await _copyAndSave(png, name);
+      final result = await CaptureResult.copyScreenshot(
+        image: image,
+        onCopy: () => rust.copyPng(png: png),
+        onSave: () => _saveDefault(png, name),
+        onEdit: () => unawaited(_editResult(image, name)),
+        onClose: () {
+          if (!_resultOpeningEditor) unawaited(_quit());
+        },
+      );
       if (_current(revision)) {
-        await _showResult(png, image, request.output.monitor, name, receipt);
+        await _showResultView(monitor, 66, result);
       }
     }
   }
@@ -947,6 +1067,7 @@ return "pending"
     );
   }
 
+  @override
   Future<void> _openLink(Uri link) async {
     try {
       await Process.start('xdg-open', [link.toString()], mode: .detached);
@@ -957,75 +1078,21 @@ return "pending"
     await _quit();
   }
 
-  Future<CaptureReceipt> _copyAndSave(
-    Uint8List png,
-    String name, [
-    CaptureReceipt? previous,
-  ]) async {
-    var copied = previous?.copied ?? false;
-    var path = previous?.path;
-    String? copyError;
-    String? saveError;
-    await Future.wait([
-      if (!copied)
-        () async {
-          try {
-            await rust.copyPng(png: png);
-            copied = true;
-          } catch (error) {
-            copyError = _message(error);
-          }
-        }(),
-      if (path == null)
-        () async {
-          try {
-            path = await _saveDefault(png, name);
-          } catch (error) {
-            saveError = _message(error);
-          }
-        }(),
-    ]);
-    return (
-      copied: copied,
-      path: path,
-      copyError: copyError,
-      saveError: saveError,
-    );
-  }
-
-  Future<void> _showResult(
-    Uint8List png,
-    ui.Image image,
-    CaptureMonitor output,
-    String name,
-    CaptureReceipt receipt,
-  ) => _showResultView(
-    output,
-    receipt.copied && receipt.path != null ? 66.0 : 118.0,
-    CaptureResult(
-      image: image,
-      receipt: receipt,
-      onRetry: (previous) => _copyAndSave(png, name, previous),
-      onEdit: () => unawaited(_editResult(image, name)),
-      onClose: () {
-        if (!_resultOpeningEditor) unawaited(_quit());
-      },
-    ),
-  );
-
+  @override
   Future<void> _showResultView(
     CaptureMonitor output,
     double height,
-    Widget child,
-  ) async {
+    Widget child, {
+    double width = 590,
+  }) async {
     final id = await openCaptureWindow('result', output: output.name);
     _resultView = id;
     final size = output.bounds.size;
-    final width = math.min(590.0, size.width - 16);
+    final boxWidth = math.min(width, size.width - 16);
     final box = Rect.fromLTWH(
-      (size.width - width) / 2,
+      (size.width - boxWidth) / 2,
       math.max(8.0, size.height - height - 56),
-      width,
+      boxWidth,
       height,
     );
     _setView(
@@ -1057,7 +1124,6 @@ return "pending"
       );
       if (id != null) await _removeView(id);
       _resultView = null;
-      await _releaseCaptureLock();
     } catch (error) {
       if (id != null) await _removeView(id);
       _resultView = null;
@@ -1077,6 +1143,7 @@ return "pending"
         image: image,
         initialName: name,
         onCopy: (png) => rust.copyPng(png: png),
+        onCopyText: (text) => rust.copyText(text: text),
         onSave: (png, {required saveAs}) => _saveEdited(id, png, name, saveAs),
         onClose: () => unawaited(_quit()),
         closeRequests: _closeRequests,
@@ -1172,6 +1239,7 @@ return "pending"
     unique: true,
   );
 
+  @override
   Future<void> _showError(String message) async {
     if (!mounted || _closing) return;
     _errorVisible = true;
@@ -1219,11 +1287,13 @@ return "pending"
     }
   }
 
+  @override
   Future<void> _quit() async {
     if (_closing) return;
     _closing = true;
     _revision++;
     _colorToastTimer?.cancel();
+    _cancelExtraction();
     try {
       await _freezing;
     } catch (error) {
@@ -1243,11 +1313,13 @@ return "pending"
     }
   }
 
+  @override
   Future<void> _removeView(int id) async {
     if (mounted) setState(() => _widgets.remove(id));
     await changeCaptureWindow('close', id);
   }
 
+  @override
   void _setView(int id, Widget child) {
     if (!mounted) return;
     setState(

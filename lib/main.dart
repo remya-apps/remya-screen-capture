@@ -12,29 +12,36 @@ import 'capture_windows.dart';
 import 'features/recording/recording_host.dart';
 import 'features/recording/recording_shortcut.dart';
 import 'features/screenshot/capture_host.dart';
+import 'features/screenshot/capture_session.dart';
 import 'features/settings/preference_controller.dart';
 import 'features/settings/settings_window.dart';
 import 'features/settings/startup_mode.dart';
 
-/// Launch modes supported by the `remya_screen_capture` executable.
-enum CaptureEntrypoint { screenshot, recording, colorPicker, settings }
-
-/// Maps CLI flags to the requested capture mode.
-CaptureEntrypoint parseEntrypoint(List<String> args) {
-  if (args.contains('--settings')) return .settings;
-  final mode = args.indexOf('--mode');
-  if (args.contains('--color-picker') ||
-      (mode >= 0 && mode + 1 < args.length && args[mode + 1] == 'color')) {
-    return .colorPicker;
-  }
-  if (args.contains('--record')) return .recording;
-  return .screenshot;
+/// Subcommands of the `remya_screen_capture` executable.
+///
+/// The names are the CLI words and the resident D-Bus modes. The Linux runner
+/// parses and validates the command line (`linux/runner/capture_command.h`)
+/// and passes Dart `--background`, `COMMAND` or `settings [PAGE]`.
+enum CaptureEntrypoint {
+  region,
+  window,
+  text,
+  qr,
+  screen,
+  color,
+  record,
+  settings,
 }
+
+CaptureEntrypoint parseEntrypoint(List<String> args) =>
+    switch (args.firstOrNull) {
+      null || '--background' => .region,
+      final command => CaptureEntrypoint.values.byName(command),
+    };
 
 /// Core app registration page ID; null opens the first page.
 String? settingsPage(List<String> args) {
-  final index = args.indexOf('--settings');
-  final page = index >= 0 && index + 1 < args.length ? args[index + 1] : '';
+  final page = args.elementAtOrNull(1) ?? '';
   if (page.isNotEmpty &&
       page != remyaMaterialThemePageId &&
       !settingsPages.any((entry) => entry.id == page)) {
@@ -54,13 +61,13 @@ Future<void> main(List<String> args) async {
       exit(64);
     }
   }
-  final recording = entrypoint == .recording;
+  final recording = entrypoint == .record;
   if (recording &&
       Platform.environment['XDG_RUNTIME_DIR']?.startsWith('/') == true) {
     if (await forwardRecordingShortcut(recordingShortcutPath())) exit(0);
   }
   WidgetsFlutterBinding.ensureInitialized();
-  final background = entrypoint != .settings && args.contains('--background');
+  final background = args.firstOrNull == '--background';
   final preferences = background ? AppPreferences(capturePreferencesId) : null;
   if (preferences != null) {
     try {
@@ -106,11 +113,20 @@ Future<void> main(List<String> args) async {
 Widget _captureHost(
   CaptureEntrypoint entrypoint, {
   Future<void> Function()? onFinished,
+  ValueChanged<VoidCallback?>? onStartupRetryChanged,
 }) => switch (entrypoint) {
   .settings => throw StateError('Settings is not a capture session'),
-  .screenshot => CaptureHost(onFinished: onFinished),
-  .recording => RecordingHost(onFinished: onFinished),
-  .colorPicker => CaptureHost(initialMode: .color, onFinished: onFinished),
+  .screen => CaptureHost(
+    captureCurrentScreen: true,
+    onFinished: onFinished,
+    onStartupRetryChanged: onStartupRetryChanged,
+  ),
+  .record => RecordingHost(onFinished: onFinished),
+  .region || .window || .text || .qr || .color => CaptureHost(
+    initialMode: CaptureMode.values.byName(entrypoint.name),
+    onFinished: onFinished,
+    onStartupRetryChanged: onStartupRetryChanged,
+  ),
 };
 
 class _ResidentCapture extends StatefulWidget {
@@ -130,6 +146,7 @@ class _ResidentCaptureState extends State<_ResidentCapture> {
     save: (_) async {},
   );
   CaptureEntrypoint? _entrypoint;
+  VoidCallback? _retryStartup;
   bool _finishing = false;
   bool _quitting = false;
 
@@ -142,8 +159,13 @@ class _ResidentCaptureState extends State<_ResidentCapture> {
       }
       final mode = CaptureEntrypoint.values.byName(call.arguments as String);
       if (_entrypoint != null) {
-        return mode == .recording &&
-            _entrypoint == .recording &&
+        final retry = _retryStartup;
+        if (retry != null && mode == _entrypoint) {
+          retry();
+          return true;
+        }
+        return mode == .record &&
+            _entrypoint == .record &&
             await forwardRecordingShortcut(recordingShortcutPath());
       }
       if (_startup.value == false) {
@@ -182,6 +204,7 @@ class _ResidentCaptureState extends State<_ResidentCapture> {
 
   Future<void> _finish() async {
     _finishing = true;
+    _retryStartup = null;
     await captureWindows.invokeMethod<void>('finishSession');
     if (!mounted) return;
     setState(() => _entrypoint = null);
@@ -204,5 +227,9 @@ class _ResidentCaptureState extends State<_ResidentCapture> {
   @override
   Widget build(BuildContext context) => _entrypoint == null
       ? const ViewCollection(views: [])
-      : _captureHost(_entrypoint!, onFinished: _finish);
+      : _captureHost(
+          _entrypoint!,
+          onFinished: _finish,
+          onStartupRetryChanged: (retry) => _retryStartup = retry,
+        );
 }

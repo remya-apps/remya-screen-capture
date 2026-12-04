@@ -4,9 +4,37 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Color, Offset, Rect, Size;
 
 import '../color_picker/color_data.dart';
+import '../text_recognition/text_models.dart';
 import 'capture_geometry.dart';
 
-enum CaptureMode { region, window, color }
+enum CaptureMode {
+  region,
+  window,
+
+  /// Like [region], but a finished drag extracts its text right away.
+  text,
+
+  /// Like [region], but a finished drag scans it for QR codes right away.
+  qr,
+  color;
+
+  bool get draws => this == region || this == text || this == qr;
+
+  /// What a finished drag or click runs, or null to keep the selection.
+  CaptureAction? get action => switch (this) {
+    text => .extractText,
+    qr => .scanQr,
+    _ => null,
+  };
+}
+
+/// The modes on the top bar, in Tab order.
+const toolbarModes = [
+  CaptureMode.region,
+  CaptureMode.window,
+  CaptureMode.text,
+  CaptureMode.qr,
+];
 
 class FrozenOutput {
   FrozenOutput(this.monitor, this.png, this.image, this.pixels);
@@ -50,7 +78,7 @@ class FrozenOutput {
 }
 
 /// What a confirmed capture does with its pixels.
-enum CaptureAction { copy, edit, scanQr }
+enum CaptureAction { copy, edit, scanQr, extractText }
 
 typedef CaptureRequest = ({
   FrozenOutput output,
@@ -58,6 +86,29 @@ typedef CaptureRequest = ({
   CaptureAction action,
   CaptureWindow? window,
 });
+
+/// Text extraction shown next to the selection.
+sealed class TextExtraction {
+  const TextExtraction();
+}
+
+class RecognizingText extends TextExtraction {
+  const RecognizingText([this.lines = const []]);
+
+  /// Detected lines in pixels of the selection.
+  final List<Rect> lines;
+}
+
+/// No recognition model is installed yet.
+class TextModelNeeded extends TextExtraction {
+  const TextModelNeeded(this.model, {this.progress, this.error});
+
+  final TextModel model;
+
+  /// From 0 to 1 while the model downloads.
+  final double? progress;
+  final String? error;
+}
 
 typedef ScrollPreview = ({
   PanelPlacement panel,
@@ -91,10 +142,10 @@ class CaptureSession extends ChangeNotifier {
   ColorFormat colorFormat = .hex;
   int zoom = 12;
   CaptureWindow? hoveredWindow;
-  bool _tools = false;
   bool busy = false;
   String? message;
   ScrollPreview? scroll;
+  TextExtraction? extraction;
 
   ({FrozenOutput output, Offset start, bool confine})? _drag;
   Rect? draft;
@@ -105,9 +156,6 @@ class CaptureSession extends ChangeNotifier {
 
   Rect? get selection => _selection;
 
-  /// Whether the selection came from a secondary-button drag and offers
-  /// tools instead of copy and edit.
-  bool get toolSelection => _tools && _selection != null;
   bool get dragging => _drag != null || toolbarDragSource != null;
   FrozenOutput? get confinedOutput =>
       _drag?.confine == true ? _drag?.output : null;
@@ -138,7 +186,7 @@ class CaptureSession extends ChangeNotifier {
     pointer = local;
     if (mode == .color) {
       colorPixel = output.pixelAt(local, output.monitor.bounds.size);
-    } else if (mode == .window) {
+    } else if (mode == .window || mode.action != null) {
       hoveredWindow = windowAt(
         output.monitor,
         windows,
@@ -153,8 +201,8 @@ class CaptureSession extends ChangeNotifier {
         dragging ||
         selection != null ||
         mode == value ||
-        mode == .color ||
-        value == .color) {
+        !toolbarModes.contains(mode) ||
+        !toolbarModes.contains(value)) {
       return;
     }
     _mode = value;
@@ -164,7 +212,12 @@ class CaptureSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  void cycleMode() => changeMode(mode == .region ? .window : .region);
+  void cycleMode({bool backward = false}) {
+    final step = backward ? toolbarModes.length - 1 : 1;
+    changeMode(
+      toolbarModes[(toolbarModes.indexOf(mode) + step) % toolbarModes.length],
+    );
+  }
 
   void startToolbarDrag(
     FrozenOutput output,
@@ -243,19 +296,17 @@ class CaptureSession extends ChangeNotifier {
   bool startDrag(
     FrozenOutput output,
     Offset position,
-    Size viewport,
-    bool tools, {
+    Size viewport, {
     bool confinePointer = false,
   }) {
     if (busy || dragging || selection != null || scroll != null) return false;
     final local = _outputPoint(output, position, viewport);
     _hover = (output: output, position: local);
     _updatePointer(output, local);
-    _tools = tools;
     _drag = (
       output: output,
       start: output.monitor.bounds.topLeft + local,
-      confine: mode == .region && confinePointer,
+      confine: mode.draws && confinePointer,
     );
     message = null;
     notifyListeners();
@@ -264,7 +315,7 @@ class CaptureSession extends ChangeNotifier {
 
   void updateDrag(FrozenOutput output, Offset position, Size viewport) {
     final drag = _drag;
-    if (drag == null || mode != .region) return;
+    if (drag == null || !mode.draws) return;
     final global = _desktopPoint(output, position, viewport);
     final bounds = drag.output.monitor.bounds;
     final bounded = Offset(
@@ -283,7 +334,13 @@ class CaptureSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  CaptureRequest? endDrag(FrozenOutput output, Offset position, Size viewport) {
+  /// [adjust] keeps a finished text or QR drag open for changes.
+  CaptureRequest? endDrag(
+    FrozenOutput output,
+    Offset position,
+    Size viewport, {
+    bool adjust = false,
+  }) {
     final drag = _drag;
     if (drag == null) return null;
     final global = _desktopPoint(output, position, viewport);
@@ -294,14 +351,16 @@ class CaptureSession extends ChangeNotifier {
     if (rect != null && !rect.isEmpty) {
       final source = drag.output;
       setSelection(scaleRect(rect, source.monitor.bounds.size, source.size));
-      return null;
+      final action = mode.action;
+      return action == null || adjust ? null : request(action);
     }
-    notifyListeners();
     if (drag.output.monitor.bounds.contains(global) &&
         (global - drag.start).distance < 4 &&
         (mode != .window || hoveredWindow != null)) {
-      return request(_tools ? .scanQr : .copy);
+      notifyListeners();
+      return request(mode.action ?? .copy);
     }
+    notifyListeners();
     return null;
   }
 
@@ -355,9 +414,28 @@ class CaptureSession extends ChangeNotifier {
     window: mode == .window ? hoveredWindow : null,
   );
 
+  /// Turns a click on a window or display into a selection, so text and QR
+  /// codes are read from the frozen picture.
+  void selectClicked() {
+    if (selection != null) return;
+    final bounds = active.monitor.bounds;
+    final rect = hoveredWindow?.bounds.intersect(bounds);
+    setSelection(
+      rect == null || rect.isEmpty
+          ? Offset.zero & active.size
+          : scaleRect(rect.shift(-bounds.topLeft), bounds.size, active.size),
+    );
+  }
+
+  void setExtraction(TextExtraction? value) {
+    extraction = value;
+    notifyListeners();
+  }
+
   void setBusy(bool value, {String? error}) {
     busy = value;
     message = error;
+    if (!value) extraction = null;
     notifyListeners();
   }
 

@@ -67,11 +67,17 @@ python tool/install.py
 -- Снимок экрана
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
+-- Снять весь экран под указателем и показать панель результата
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture screen"))
+
 -- Запись экрана
-hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
 
 -- Пипетка цвета
-hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picker"))
+hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
+
+-- Распознавание текста
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
 ```
 
 ## ✨ Возможности
@@ -92,8 +98,9 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 
 - **Захват любых сценариев**: поддержка снимков окон, произвольных областей и автоматической вертикальной прокрутки (на базе протокола `zwlr_virtual_pointer_v1`).
 - **Точное выделение**: выделение мышью и попиксельная доводка с клавиатуры.
-- **Действия и инструменты для выделенной области**: Выделите область левой кнопкой мыши, затем скопируйте её (Ctrl+C) или откройте в редакторе (Enter). Для вызова инструментов выделите область правой кнопкой мыши. Сканирование QR-кода копирует распознанный текст и предлагает открыть ссылки.
-- **Встроенный редактор**: богатый набор инструментов для рисования и аннотаций.
+- **Режимы захвата**: верхняя панель переключает режимы «Область», «Окно», «Текст» и «QR-код» (Tab и Shift+Tab перебирают их по кругу). В режиме «Область» выделите область и скопируйте её (Ctrl+C) или откройте в редакторе (Enter). В режимах «Текст» и «QR-код» выделение области или щелчок по окну сразу извлекает текст или сканирует QR-коды; результат QR копирует расшифрованный текст и предлагает открыть ссылки. Удерживайте Shift при выделении, чтобы сначала подправить область.
+- **Распознавание текста**: извлекает текст из любой области без подключения к сети, поддерживает около 50 языков и оформляет результат построчно, абзацами или как код с отступами. Модель загружается при первом использовании; управлять моделями можно в окне настроек. Быстрый запуск: `remya_screen_capture text`.
+- **Встроенный редактор**: богатый набор инструментов для рисования и аннотаций, а также пипетка (I) для выбора цвета прямо с изображения.
 
 ### Запись экрана
 
@@ -120,11 +127,12 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 - **Rust**: редакция `2024`, управляется как Cargo workspace с корневым `rust-toolchain.toml`.
 - **FFI**: `flutter_rust_bridge`. В сборку для Linux включена библиотека захвата на Rust.
 - **Запись и видео**: системный GPU Screen Recorder для захвата, libmpv для предпросмотра и FFmpeg для экспорта.
-- Общие темы и настройки записи и выбора цвета используют `remya_client` и `remya_ui` из Remya Core. Чтобы открыть окно настроек, выполните `remya_screen_capture --settings`.
+- Общие темы и настройки записи, выбора цвета и распознавания текста используют `remya_client` и `remya_ui` из Remya Core. Чтобы открыть окно настроек, выполните `remya_screen_capture --settings`.
 - **Структура**:
   - `lib/main.dart` и `lib/app.dart`: запуск приложения и тема оформления.
   - `lib/features/`: интерфейс снимков экрана, редактор изображений и переиспользуемые элементы управления захватом.
   - `lib/src/rust/capture/`: команды захвата Wayland, обработка PNG, декодирование QR-кодов и захват с автопрокруткой (с зависимостями `wayland-client`, `wayland-protocols-wlr` и `rqrr`). Лицензии зависимостей Rust см. в уведомлениях о стороннем ПО.
+  - `lib/src/rust/ocr/`: офлайн-распознавание текста с помощью PP-OCRv6 на базе `rten`. Модели под лицензией Apache-2.0 не входят в сборку и загружаются при первом использовании.
   - `linux/`: Linux GTK-раннер и упаковка для рабочего стола.
   - `assets/icons/`: значок приложения.
   - `tool/install.py`: вспомогательный скрипт установки по стандарту XDG.
@@ -137,7 +145,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 - Установка системных и сборочных зависимостей в Arch Linux:
 
 ```bash
-sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols inter-font fontconfig
+sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols fontconfig
 # Зависимости для записи и редактирования видео
 sudo pacman -S gpu-screen-recorder ffmpeg mpv libepoxy
 ```

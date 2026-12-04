@@ -73,7 +73,7 @@ class ScreenshotRustLib
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1065884736;
+  int get rustContentHash => -1010716825;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -113,6 +113,18 @@ abstract class ScreenshotRustLibApi extends BaseApi {
     required int y,
     required int width,
     required int height,
+  });
+
+  Future<List<TextRegion>> crateApiDetectText({
+    required List<int> png,
+    required String model,
+  });
+
+  Future<List<TextLine>> crateApiRecognizeText({
+    required List<int> png,
+    required List<TextRegion> regions,
+    required String model,
+    required bool tiny,
   });
 
   Future<String> crateApiSavePng({
@@ -439,6 +451,76 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   );
 
   @override
+  Future<List<TextRegion>> crateApiDetectText({
+    required List<int> png,
+    required String model,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(png, serializer);
+          sse_encode_String(model, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_text_region,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDetectTextConstMeta,
+        argValues: [png, model],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDetectTextConstMeta =>
+      const TaskConstMeta(debugName: "detect_text", argNames: ["png", "model"]);
+
+  @override
+  Future<List<TextLine>> crateApiRecognizeText({
+    required List<int> png,
+    required List<TextRegion> regions,
+    required String model,
+    required bool tiny,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(png, serializer);
+          sse_encode_list_text_region(regions, serializer);
+          sse_encode_String(model, serializer);
+          sse_encode_bool(tiny, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_text_line,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiRecognizeTextConstMeta,
+        argValues: [png, regions, model, tiny],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRecognizeTextConstMeta => const TaskConstMeta(
+    debugName: "recognize_text",
+    argNames: ["png", "regions", "model", "tiny"],
+  );
+
+  @override
   Future<String> crateApiSavePng({
     required List<int> png,
     required String path,
@@ -456,7 +538,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 12,
             port: port_,
           );
         },
@@ -486,7 +568,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 13,
             port: port_,
           );
         },
@@ -513,7 +595,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 14,
             port: port_,
           );
         },
@@ -591,6 +673,12 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   }
 
   @protected
+  double dco_decode_f_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -600,6 +688,12 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   List<String> dco_decode_list_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  Float32List dco_decode_list_prim_f_32_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Float32List;
   }
 
   @protected
@@ -618,6 +712,18 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   List<StartupFrame> dco_decode_list_startup_frame(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_startup_frame).toList();
+  }
+
+  @protected
+  List<TextLine> dco_decode_list_text_line(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_text_line).toList();
+  }
+
+  @protected
+  List<TextRegion> dco_decode_list_text_region(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_text_region).toList();
   }
 
   @protected
@@ -670,6 +776,34 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
     return StartupFrame(
       name: dco_decode_String(arr[0]),
       png: dco_decode_list_prim_u_8_strict(arr[1]),
+    );
+  }
+
+  @protected
+  TextLine dco_decode_text_line(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return TextLine(
+      region: dco_decode_text_region(arr[0]),
+      glyphs: dco_decode_list_String(arr[1]),
+      centers: dco_decode_list_prim_f_32_strict(arr[2]),
+      scores: dco_decode_list_prim_f_32_strict(arr[3]),
+    );
+  }
+
+  @protected
+  TextRegion dco_decode_text_region(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return TextRegion(
+      x: dco_decode_u_32(arr[0]),
+      y: dco_decode_u_32(arr[1]),
+      width: dco_decode_u_32(arr[2]),
+      height: dco_decode_u_32(arr[3]),
     );
   }
 
@@ -762,6 +896,12 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   }
 
   @protected
+  double sse_decode_f_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat32();
+  }
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
@@ -777,6 +917,13 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
       ans_.add(sse_decode_String(deserializer));
     }
     return ans_;
+  }
+
+  @protected
+  Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getFloat32List(len_);
   }
 
   @protected
@@ -803,6 +950,30 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
     var ans_ = <StartupFrame>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_startup_frame(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TextLine> sse_decode_list_text_line(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TextLine>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_text_line(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TextRegion> sse_decode_list_text_region(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TextRegion>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_text_region(deserializer));
     }
     return ans_;
   }
@@ -865,6 +1036,31 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
     var var_name = sse_decode_String(deserializer);
     var var_png = sse_decode_list_prim_u_8_strict(deserializer);
     return StartupFrame(name: var_name, png: var_png);
+  }
+
+  @protected
+  TextLine sse_decode_text_line(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_region = sse_decode_text_region(deserializer);
+    var var_glyphs = sse_decode_list_String(deserializer);
+    var var_centers = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_scores = sse_decode_list_prim_f_32_strict(deserializer);
+    return TextLine(
+      region: var_region,
+      glyphs: var_glyphs,
+      centers: var_centers,
+      scores: var_scores,
+    );
+  }
+
+  @protected
+  TextRegion sse_decode_text_region(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_u_32(deserializer);
+    var var_y = sse_decode_u_32(deserializer);
+    var var_width = sse_decode_u_32(deserializer);
+    var var_height = sse_decode_u_32(deserializer);
+    return TextRegion(x: var_x, y: var_y, width: var_width, height: var_height);
   }
 
   @protected
@@ -960,6 +1156,12 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_f_32(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat32(self);
+  }
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
@@ -972,6 +1174,16 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
     for (final item in self) {
       sse_encode_String(item, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_list_prim_f_32_strict(
+    Float32List self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putFloat32List(self);
   }
 
   @protected
@@ -1005,6 +1217,30 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_startup_frame(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_text_line(
+    List<TextLine> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_text_line(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_text_region(
+    List<TextRegion> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_text_region(item, serializer);
     }
   }
 
@@ -1054,6 +1290,24 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.name, serializer);
     sse_encode_list_prim_u_8_strict(self.png, serializer);
+  }
+
+  @protected
+  void sse_encode_text_line(TextLine self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_text_region(self.region, serializer);
+    sse_encode_list_String(self.glyphs, serializer);
+    sse_encode_list_prim_f_32_strict(self.centers, serializer);
+    sse_encode_list_prim_f_32_strict(self.scores, serializer);
+  }
+
+  @protected
+  void sse_encode_text_region(TextRegion self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.x, serializer);
+    sse_encode_u_32(self.y, serializer);
+    sse_encode_u_32(self.width, serializer);
+    sse_encode_u_32(self.height, serializer);
   }
 
   @protected

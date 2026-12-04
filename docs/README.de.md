@@ -67,11 +67,17 @@ Fügen Sie diese Tastenkombinationen Ihrer Hyprland-Konfiguration hinzu (verwend
 -- Bildschirmfoto
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
+-- Den Bildschirm unter dem Mauszeiger aufnehmen und die Ergebnisleiste anzeigen
+hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture screen"))
+
 -- Bildschirmaufnahme
-hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture --record"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
 
 -- Farbwähler
-hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picker"))
+hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
+
+-- Texterkennung
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
 ```
 
 ## ✨ Funktionen
@@ -92,8 +98,9 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 
 - **Aufnahme für jedes Szenario**: Unterstützt Fensteraufnahmen, benutzerdefinierte Bereiche sowie automatische vertikale Scroll-Screenshots (per `zwlr_virtual_pointer_v1`-Protokoll).
 - **Präzise Auswahl**: Bereichsauswahl per Maus und pixelgenaue Feinjustierung per Tastatur.
-- **Auswahlaktionen und Werkzeuge**: Ziehe mit der linken Maustaste einen Bereich auf und kopiere ihn (Strg+C) oder öffne ihn im Editor (Eingabetaste). Ziehe mit der rechten Maustaste, um die Werkzeuge zu nutzen. Der QR-Scan kopiert den dekodierten Text und bietet an, Links zu öffnen.
-- **Integrierter Editor**: Umfangreiche Zeichen- und Anmerkungswerkzeuge.
+- **Aufnahmemodi**: Die obere Leiste wechselt zwischen Bereich, Fenster, Text und QR-Code (Tab und Umschalt+Tab schalten der Reihe nach weiter). Im Bereichsmodus ziehen Sie eine Auswahl auf und kopieren sie (Strg+C) oder öffnen sie im Editor (Enter). In den Modi Text und QR-Code wird beim Aufziehen eines Bereichs oder beim Klick auf ein Fenster sofort der Text extrahiert bzw. nach QR-Codes gesucht; ein QR-Ergebnis kopiert den dekodierten Text und bietet an, Links zu öffnen. Halten Sie beim Ziehen Umschalt gedrückt, um die Auswahl zuerst anzupassen.
+- **Texterkennung**: Extrahiert Text aus beliebigen Bereichen offline in rund 50 Sprachen und gibt ihn zeilenweise, in Absätzen oder als Code mit Einrückungen aus. Das Modell wird bei der ersten Verwendung heruntergeladen; Modelle lassen sich im Einstellungsfenster verwalten. Direktstart mit `remya_screen_capture text`.
+- **Integrierter Editor**: Umfangreiche Zeichen- und Anmerkungswerkzeuge sowie eine Pipette (I), um Farben aus dem Bild zu übernehmen.
 
 ### Bildschirmaufnahme
 
@@ -120,11 +127,12 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 - **Rust**: Edition `2024`, verwaltet als Cargo-Workspace über `rust-toolchain.toml`.
 - **FFI**: `flutter_rust_bridge`. Der Linux-Build bündelt die Rust-Screenshot-Bibliothek.
 - **Aufnahme & Video**: Systemweiter GPU Screen Recorder für die Aufnahme, libmpv für die Vorschau und FFmpeg für den Export.
-- Gemeinsame Designs sowie Einstellungen für Aufnahmen und Farbauswahl verwenden `remya_client` und `remya_ui` aus Remya Core. Öffnen Sie das Einstellungsfenster mit `remya_screen_capture --settings`.
+- Gemeinsame Designs sowie Einstellungen für Aufnahmen, Farbauswahl und Texterkennung verwenden `remya_client` und `remya_ui` aus Remya Core. Öffnen Sie das Einstellungsfenster mit `remya_screen_capture --settings`.
 - **Struktur**:
   - `lib/main.dart` und `lib/app.dart`: Startvorgang und Design.
   - `lib/features/`: Screenshot-Oberfläche, Bildeditor und wiederverwendbare Aufnahmesteuerungen.
   - `lib/src/rust/capture/`: Wayland-Aufnahmebefehle, PNG-Verarbeitung, QR-Code-Dekodierung und Auto-Scroll-Aufnahme (mit `wayland-client`, `wayland-protocols-wlr` und `rqrr`). Lizenzen der Rust-Abhängigkeiten finden sich in den Drittanbieterhinweisen.
+  - `lib/src/rust/ocr/`: Offline-Texterkennung mit PP-OCRv6 auf Basis von `rten`. Die Modelle (Apache-2.0) sind nicht enthalten und werden bei der ersten Verwendung heruntergeladen.
   - `linux/`: Linux-GTK-Runner und Desktop-Paketierung.
   - `assets/icons/`: Anwendungssymbol.
   - `tool/install.py`: XDG-Installationshelfer.
@@ -137,7 +145,7 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture --color-picke
 - Laufzeit- und Build-Abhängigkeiten unter Arch Linux installieren:
 
 ```bash
-sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols inter-font fontconfig
+sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols fontconfig
 # Abhängigkeiten für Aufnahme und Videoschnitt
 sudo pacman -S gpu-screen-recorder ffmpeg mpv libepoxy
 ```

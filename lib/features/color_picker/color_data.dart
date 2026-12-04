@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -281,7 +280,6 @@ class ColorPickerStore {
 
   final File? _history;
   final AppPreferences? preferences;
-  ColorPickerPreferences _current = ColorPickerPreferences();
 
   Future<Map<String, dynamic>> _call(
     Future<Map<String, dynamic>> Function(AppPreferences) operation,
@@ -298,21 +296,33 @@ class ColorPickerStore {
   static Future<void> _pendingHistory = Future.value();
 
   Future<ColorPickerPreferences> readPreferences() async {
-    final reply = await _call((store) => store.get('color-picker'));
-    return _current = ColorPickerPreferences.fromJson(reply['value']);
+    final reply = await _call(
+      (store) => store.get('color-picker').timeout(const Duration(seconds: 3)),
+    );
+    return ColorPickerPreferences.fromJson(reply['value']);
   }
 
   Future<void> writePreferences(ColorPickerPreferences preferences) async {
     final reply = await _call(
       (store) => store.set('color-picker', preferences._toJson()),
     );
-    _current = ColorPickerPreferences.fromJson(reply['value']);
-    if (_history != null && await _history.exists()) {
-      await _updateHistory(preferences.historySize, (entries) => entries);
+    final saved = ColorPickerPreferences.fromJson(reply['value']);
+    final file = _history;
+    // A first pick creates the lock before reading the previous limit.
+    if (file != null &&
+        (await file.exists() || await File('${file.path}.lock').exists())) {
+      try {
+        await _updateHistory(saved.historySize, (entries) => entries);
+      } catch (error) {
+        throw StateError(
+          'Color picker settings saved. Updating history failed. $error',
+        );
+      }
     }
   }
 
   Future<List<PickedColor>> readHistory({int limit = 128}) async {
+    if (limit <= 0) return [];
     final saved = await _readJson(_history);
     if (saved is! List) return [];
     return saved
@@ -328,6 +338,7 @@ class ColorPickerStore {
       pick,
       ...entries.where((entry) => _rgb(entry.color) != _rgb(pick.color)),
     ],
+    skipUnavailable: true,
   );
 
   Future<List<PickedColor>> remove(PickedColor pick, int limit) =>
@@ -338,29 +349,39 @@ class ColorPickerStore {
 
   Future<List<PickedColor>> _updateHistory(
     int limit,
-    Iterable<PickedColor> Function(List<PickedColor>) update,
-  ) {
+    Iterable<PickedColor> Function(List<PickedColor>) update, {
+    bool skipUnavailable = false,
+  }) {
     final pending = _pendingHistory.then((_) async {
       final file = _history;
       if (file == null) {
         if (limit <= 0) return <PickedColor>[];
         throw StateError('Could not locate the color picker state directory.');
       }
-      if (limit <= 0 && !await file.exists()) return <PickedColor>[];
+      final lockFile = File('${file.path}.lock');
+      if (limit <= 0 && !await file.exists() && !await lockFile.exists()) {
+        return <PickedColor>[];
+      }
       await file.parent.create(recursive: true);
-      final lock = await File('${file.path}.lock').open(mode: .append);
+      final lock = await lockFile.open(mode: .append);
       try {
         await lock.lock(.blockingExclusive);
+        final ColorPickerPreferences policy;
         try {
-          await readPreferences();
+          policy = await readPreferences();
         } catch (error) {
+          if (!skipUnavailable) rethrow;
           debugPrint('Could not read color picker settings. $error');
+          return <PickedColor>[];
         }
-        final capacity = math.min(limit, _current.historySize);
+        final capacity = math.min(limit, policy.historySize);
+        if (capacity <= 0 && !await file.exists()) return <PickedColor>[];
         final next = update(await readHistory())
             .take(capacity.clamp(0, 128))
             .toList();
-        await _writeJson(file, [for (final pick in next) pick._toJson()]);
+        if (next.isNotEmpty || await file.exists()) {
+          await _writeJson(file, [for (final pick in next) pick._toJson()]);
+        }
         return next;
       } finally {
         await lock.close();
@@ -368,49 +389,6 @@ class ColorPickerStore {
     });
     _pendingHistory = pending.then<void>((_) {}, onError: (Object _) {});
     return pending;
-  }
-
-  Future<void> copy(String text) async {
-    final Process process;
-    try {
-      process = await Process.start('wl-copy', [
-        '--type',
-        'text/plain;charset=utf-8',
-      ]);
-    } on ProcessException {
-      throw StateError(
-        'Could not start wl-copy. Install wl-clipboard to copy colors.',
-      );
-    }
-    final stdout = process.stdout.listen((_) {});
-    final errors = StringBuffer();
-    final stderr = process.stderr
-        .transform(const Utf8Decoder(allowMalformed: true))
-        .listen(errors.write);
-    var exited = false;
-    final exit = process.exitCode.then((status) {
-      exited = true;
-      return status;
-    });
-    try {
-      final status = await (() async {
-        process.stdin.write(text);
-        await process.stdin.close();
-        return exit;
-      })().timeout(const Duration(seconds: 3));
-      if (status != 0) {
-        throw StateError(
-          'Could not copy the color (wl-copy exited with $status). ${errors.toString().trim()}',
-        );
-      }
-    } on TimeoutException {
-      throw StateError('Timed out copying the color to the Wayland clipboard.');
-    } finally {
-      if (!exited) process.kill(.sigkill);
-      await stdout.cancel();
-      // The background clipboard owner can keep stderr open after its parent exits.
-      await stderr.cancel();
-    }
   }
 }
 

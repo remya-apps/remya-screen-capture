@@ -7,3 +7,4 @@ mod process;
 mod qr;
 mod scroll;
 mod startup;
+mod text;

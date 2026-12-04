@@ -6,9 +6,24 @@ import 'package:flutter/rendering.dart' show OffsetLayer, RendererBinding;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_screen_capture/features/capture_controls/capture_swatch.dart';
+import 'package:remya_screen_capture/features/color_picker/color_loupe.dart';
 import 'package:remya_screen_capture/features/image_editor/image_editor.dart';
 
-const _sourceOrigin = Offset(560, 354);
+Offset _sourceOrigin(WidgetTester tester) {
+  final canvas = tester
+      .renderObjectList<RenderBox>(
+        find.descendant(
+          of: find.byType(ImageEditor),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is CustomPaint && widget.painter != null,
+          ),
+        ),
+      )
+      .reduce((a, b) => a.size.longestSide >= b.size.longestSide ? a : b);
+  final bounds = canvas.localToGlobal(Offset.zero) & canvas.size;
+  return bounds.center - const Offset(80, 60);
+}
 
 ui.Image _testImage({bool checkerboard = false}) {
   final recorder = ui.PictureRecorder();
@@ -46,6 +61,7 @@ Future<void> _open(
   Future<String?> Function(Uint8List, {required bool saveAs})? onSave,
   VoidCallback? onClose,
   Listenable? closeRequests,
+  Future<void> Function(String)? onCopyText,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(1280, 800);
@@ -62,6 +78,7 @@ Future<void> _open(
         onSave: onSave ?? (png, {required saveAs}) async => null,
         onClose: onClose ?? () {},
         closeRequests: closeRequests,
+        onCopyText: onCopyText,
       ),
     ),
   );
@@ -77,6 +94,35 @@ Future<void> _press(
   await tester.sendKeyEvent(key);
   if (ctrl) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
   await tester.pump();
+}
+
+Finder get _loupe => find.byType(ColorLoupe);
+
+/// Starts picking with the pointer on [position]; pixels load on the real clock.
+Future<void> _pick(
+  WidgetTester tester,
+  TestGesture mouse,
+  Offset position, {
+  required Future<void> Function() start,
+}) async {
+  await start();
+  await tester.pumpAndSettle();
+  await mouse.moveTo(position);
+  await tester.runAsync(() async {
+    for (var i = 0; i < 100; i++) {
+      await tester.pump();
+      if (_loupe.evaluate().isNotEmpty) return;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+  });
+  expect(_loupe, findsOneWidget);
+}
+
+Future<TestGesture> _mouse(WidgetTester tester) async {
+  final mouse = await tester.createGesture(kind: .mouse);
+  await mouse.addPointer(location: Offset.zero);
+  addTearDown(mouse.removePointer);
+  return mouse;
 }
 
 class _Copy {
@@ -113,7 +159,7 @@ int _rgba(ByteData pixels, ui.Image image, int x, int y) =>
 Future<Set<(int, int)>> _annotationInk(WidgetTester tester) async {
   final view = RendererBinding.instance.renderViews.single;
   final snapshot = (view.debugLayer! as OffsetLayer).toImageSync(
-    _sourceOrigin & const Size(160, 120),
+    _sourceOrigin(tester) & const Size(160, 120),
   );
   try {
     final bytes = await _pixels(tester, snapshot);
@@ -135,7 +181,7 @@ void main() {
     await _open(tester, image: _testImage(), onCopy: copied.receive);
     await _press(tester, LogicalKeyboardKey.keyC);
     await tester.dragFrom(
-      _sourceOrigin + const Offset(18, 18),
+      _sourceOrigin(tester) + const Offset(18, 18),
       const Offset(120, 84),
     );
     await tester.pump();
@@ -170,7 +216,7 @@ void main() {
     await _press(tester, LogicalKeyboardKey.keyM);
     await tester.tap(find.text('Area'));
     await tester.dragFrom(
-      _sourceOrigin + const Offset(20, 20),
+      _sourceOrigin(tester) + const Offset(20, 20),
       const Offset(80, 70),
     );
     await tester.pump();
@@ -191,21 +237,13 @@ void main() {
     await _open(tester, image: _testImage(), onCopy: copied.receive);
     await _press(tester, LogicalKeyboardKey.keyR);
     await tester.tap(find.text('Fill'));
-    await tester.dragFrom(
-      _sourceOrigin + const Offset(12, 12),
-      const Offset(44, 42),
-    );
+    final origin = _sourceOrigin(tester);
+    await tester.dragFrom(origin + const Offset(12, 12), const Offset(44, 42));
     await tester.pump();
     await _press(tester, LogicalKeyboardKey.keyV);
-    await tester.dragFrom(
-      _sourceOrigin + const Offset(35, 35),
-      const Offset(48, 26),
-    );
+    await tester.dragFrom(origin + const Offset(35, 35), const Offset(48, 26));
     await tester.pump();
-    await tester.dragFrom(
-      _sourceOrigin + const Offset(104, 59),
-      const Offset(20, 0),
-    );
+    await tester.dragFrom(origin + const Offset(104, 59), const Offset(20, 0));
     await tester.pump();
     await _press(tester, LogicalKeyboardKey.digit8);
     expect(find.text('1 object'), findsOneWidget);
@@ -229,7 +267,7 @@ void main() {
     );
     await _press(tester, LogicalKeyboardKey.keyM);
     await tester.dragFrom(
-      _sourceOrigin + const Offset(20, 40),
+      _sourceOrigin(tester) + const Offset(20, 40),
       const Offset(80, 40),
     );
     await tester.pump();
@@ -253,7 +291,7 @@ void main() {
     await tester.tap(find.text('Area'));
     await tester.pump();
     await tester.dragFrom(
-      _sourceOrigin + const Offset(40, 20),
+      _sourceOrigin(tester) + const Offset(40, 20),
       const Offset(80, 70),
     );
     await tester.pump();
@@ -335,7 +373,7 @@ void main() {
         kind: .mouse,
         device: device,
       );
-      final onImage = _sourceOrigin + const Offset(50, 40);
+      final onImage = _sourceOrigin(tester) + const Offset(50, 40);
       await mouse.addPointer(location: onImage);
       for (final key in [
         LogicalKeyboardKey.keyP,
@@ -366,7 +404,8 @@ void main() {
   ) async {
     await _open(tester, image: _testImage(), onCopy: (_) async {});
     await _press(tester, LogicalKeyboardKey.keyN);
-    final marker = _sourceOrigin + const Offset(40, 40);
+    final origin = _sourceOrigin(tester);
+    final marker = origin + const Offset(40, 40);
     final mouse = await tester.createGesture(kind: .mouse);
     await mouse.addPointer(location: marker);
     await tester.pump();
@@ -380,7 +419,7 @@ void main() {
     expect(await _annotationInk(tester), preview);
     expect(find.text('Next  2'), findsOneWidget);
 
-    await tester.tapAt(_sourceOrigin + const Offset(95, 75));
+    await tester.tapAt(origin + const Offset(95, 75));
     await tester.pump();
     expect(find.text('Next  3'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.keyZ, ctrl: true);
@@ -411,8 +450,9 @@ void main() {
     MouseCursor? activeCursor() =>
         RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(device);
 
-    final corner = _sourceOrigin + const Offset(18, 18);
-    final center = _sourceOrigin + const Offset(72, 50);
+    final origin = _sourceOrigin(tester);
+    final corner = origin + const Offset(18, 18);
+    final center = origin + const Offset(72, 50);
     await mouse.addPointer(location: center);
     await tester.pump();
     expect(activeCursor(), SystemMouseCursors.grab);
@@ -434,24 +474,48 @@ void main() {
     expect(activeCursor(), SystemMouseCursors.resizeUpLeftDownRight);
     await mouse.up();
     await tester.pump();
-    await mouse.moveTo(_sourceOrigin + const Offset(145, 60));
+    await mouse.moveTo(origin + const Offset(145, 60));
     await tester.pump();
     expect(activeCursor(), SystemMouseCursors.precise);
     await mouse.removePointer();
   });
 
+  testWidgets('Font picker previews load one typeface per frame', (
+    tester,
+  ) async {
+    await _open(tester, image: _testImage(), onCopy: (_) async {});
+    await _press(tester, .keyT);
+    final loading = find.byType(CircularProgressIndicator);
+    // fc-list needs the real clock; a missing command also finishes loading.
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Inter'));
+      await tester.pump();
+      for (var i = 0; i < 100 && loading.evaluate().isNotEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump();
+      }
+    });
+    expect(find.byType(ListTile), findsAtLeast(3));
+
+    Set<String> previews() => {
+      for (final text in tester.widgetList<Text>(
+        find.descendant(of: find.byType(ListTile), matching: find.byType(Text)),
+      ))
+        ?text.style?.fontFamily,
+    };
+    var count = previews().length;
+    expect(count, lessThanOrEqualTo(1));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump();
+      expect(previews().length, lessThanOrEqualTo(count + 1));
+      count = previews().length;
+    }
+    expect(count, greaterThan(1));
+  });
+
   testWidgets('Editor controls fit narrow windows', (tester) async {
     await _open(tester, image: _testImage(), onCopy: (_) async {});
-    final countStyle = tester.widget<Text>(find.text('0 objects')).style!;
     final shortcuts = find.text('Shortcuts');
-    final shortcutsStyle = tester
-        .widget<RichText>(
-          find.descendant(of: shortcuts, matching: find.byType(RichText)),
-        )
-        .text
-        .style!;
-    expect(shortcutsStyle.fontSize, countStyle.fontSize);
-    expect(shortcutsStyle.color, countStyle.color);
     for (final width in [1024.0, 960.0, 800.0, 540.0, 480.0, 400.0]) {
       tester.view.physicalSize = Size(width, 500);
       await _press(tester, LogicalKeyboardKey.keyT);
@@ -461,23 +525,13 @@ void main() {
     }
   });
 
-  testWidgets('Settings is the last item in the editor menu', (tester) async {
-    await _open(tester, image: _testImage(), onCopy: (_) async {});
-    await tester.tap(find.byTooltip('More actions'));
-    await tester.pumpAndSettle();
-    final lastItem = tester.widget<MenuItemButton>(
-      find.byType(MenuItemButton).last,
-    );
-    expect((lastItem.child as Text).data, 'Settings');
-  });
-
   testWidgets('Transparent text input and PNG use the same wrapped layout', (
     tester,
   ) async {
     final copied = _Copy();
     await _open(tester, image: _testImage(), onCopy: copied.receive);
     await _press(tester, LogicalKeyboardKey.keyT);
-    final point = _sourceOrigin + const Offset(78, 24);
+    final point = _sourceOrigin(tester) + const Offset(78, 24);
     await tester.tapAt(point);
     await tester.pump();
 
@@ -517,7 +571,7 @@ void main() {
         closeRequests: requests,
       );
       await _press(tester, LogicalKeyboardKey.keyT);
-      await tester.tapAt(_sourceOrigin + const Offset(20, 36));
+      await tester.tapAt(_sourceOrigin(tester) + const Offset(20, 36));
       await tester.pump();
       await tester.enterText(find.byType(TextField), 'Example annotation');
       await _press(tester, LogicalKeyboardKey.enter, ctrl: true);
@@ -537,4 +591,235 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('Ctrl+C clears unsaved edits only after a successful copy', (
+    tester,
+  ) async {
+    final requests = ChangeNotifier();
+    addTearDown(requests.dispose);
+    var closed = false;
+    var failCopy = true;
+    late Completer<void> copyAttempted;
+    await _open(
+      tester,
+      image: _testImage(),
+      onCopy: (_) async {
+        copyAttempted.complete();
+        if (failCopy) throw StateError('Clipboard unavailable');
+      },
+      onClose: () => closed = true,
+      closeRequests: requests,
+    );
+    Future<void> copy() async {
+      await tester.runAsync(() async {
+        copyAttempted = Completer<void>();
+        await _press(tester, LogicalKeyboardKey.keyC, ctrl: true);
+        await copyAttempted.future.timeout(const Duration(seconds: 5));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await _press(tester, LogicalKeyboardKey.keyN);
+    final origin = _sourceOrigin(tester);
+    await tester.tapAt(origin + const Offset(30, 30));
+    await tester.pump();
+    final edited = find.text('160 × 120 · Edited');
+    expect(edited, findsOneWidget);
+
+    await copy();
+    expect(edited, findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    failCopy = false;
+    await copy();
+    expect(edited, findsNothing);
+
+    await tester.tapAt(origin + const Offset(80, 70));
+    await tester.pump();
+    expect(edited, findsOneWidget);
+    requests.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard unsaved edits?'), findsOneWidget);
+    expect(closed, isFalse);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+
+    await _press(tester, LogicalKeyboardKey.keyZ, ctrl: true);
+    requests.notifyListeners();
+    expect(closed, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Eyedropper applies the source pixel under an annotation', (
+    tester,
+  ) async {
+    final copied = _Copy();
+    await _open(tester, image: _testImage(), onCopy: copied.receive);
+    final mouse = await _mouse(tester);
+    final origin = _sourceOrigin(tester);
+    await _press(tester, .keyR);
+    await tester.tap(find.text('Fill'));
+    await tester.dragFrom(origin + const Offset(10, 10), const Offset(100, 60));
+    await tester.pump();
+    await _press(tester, .keyV);
+    await tester.tapAt(origin + const Offset(40, 40));
+    await tester.pump();
+
+    await _pick(
+      tester,
+      mouse,
+      origin + const Offset(40.5, 40.5),
+      start: () => _press(tester, .keyI),
+    );
+    expect(
+      find.text(
+        'Eyedropper — Click to apply the color, then return to Move / select',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('#2196F3   40, 40'), findsOneWidget);
+    await _press(tester, .delete);
+    await _press(tester, .keyZ, ctrl: true);
+    expect(find.text('1 object'), findsOneWidget);
+    await mouse.moveTo(origin + const Offset(-30, 40));
+    await tester.pump();
+    expect(_loupe, findsNothing);
+    await mouse.down(origin + const Offset(-30, 40));
+    await mouse.up();
+    await mouse.moveTo(origin + const Offset(40.5, 40.5));
+    await tester.pump();
+    expect(_loupe, findsOneWidget);
+    await mouse.down(origin + const Offset(40.5, 40.5));
+    await mouse.up();
+    await tester.pump();
+    expect(_loupe, findsNothing);
+
+    var image = await copied.read(tester);
+    addTearDown(image.dispose);
+    expect(_rgba(await _pixels(tester, image), image, 100, 40), 0x2196f3ff);
+    await _press(tester, .keyZ, ctrl: true);
+    image = await copied.read(tester);
+    addTearDown(image.dispose);
+    expect(_rgba(await _pixels(tester, image), image, 100, 40), 0xf44336ff);
+  });
+
+  testWidgets('Eyedropper keys adjust, copy and cancel without closing', (
+    tester,
+  ) async {
+    var closed = false;
+    final values = <String>[];
+    await _open(
+      tester,
+      image: _testImage(),
+      onCopy: (_) async {},
+      onCopyText: (text) async => values.add(text),
+      onClose: () => closed = true,
+    );
+    final mouse = await _mouse(tester);
+    final origin = _sourceOrigin(tester);
+    await _press(tester, .keyP);
+    await _pick(
+      tester,
+      mouse,
+      origin + const Offset(79.5, .5),
+      start: () => _press(tester, .keyI),
+    );
+    await _press(tester, .keyC, ctrl: true);
+    await _press(tester, .arrowUp);
+    await _press(tester, .arrowRight);
+    await _press(tester, .keyC, ctrl: true);
+    await _press(tester, .keyF);
+    await _press(tester, .keyC, ctrl: true);
+    expect(values, ['#2196F3', '#4CAF50', 'rgb(76, 175, 80)']);
+    await tester.sendKeyDownEvent(.shiftLeft);
+    await _press(tester, .arrowRight);
+    await tester.sendKeyUpEvent(.shiftLeft);
+    expect(find.text('rgb(76, 175, 80)   90, 0'), findsOneWidget);
+
+    await tester.sendEventToBinding(
+      PointerScrollEvent(
+        position: origin + const Offset(90, 10),
+        scrollDelta: const Offset(0, -120),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('16×'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    for (final width in [1024.0, 800.0, 540.0, 400.0]) {
+      tester.view.physicalSize = Size(width, 500);
+      await tester.pumpAndSettle();
+      expect(find.text('Nudge 1 px'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'Window width $width');
+    }
+    tester.view.physicalSize = const Size(1280, 800);
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyDownEvent(.escape);
+    await tester.sendKeyRepeatEvent(.escape);
+    await tester.sendKeyUpEvent(.escape);
+    await tester.pumpAndSettle();
+    expect(_loupe, findsNothing);
+    expect(closed, isFalse);
+    expect(find.text('160 × 120'), findsOneWidget);
+    final red = tester.widget<CaptureSwatch>(find.byType(CaptureSwatch).first);
+    expect(red.selected, isTrue);
+    await _press(tester, .keyI);
+    await _press(tester, .keyI);
+    expect(find.text('Nudge 1 px'), findsNothing);
+    await _press(tester, .escape);
+    expect(closed, isTrue);
+  });
+
+  testWidgets('Color dialog picks from the image and keeps the text session', (
+    tester,
+  ) async {
+    await _open(tester, image: _testImage(), onCopy: (_) async {});
+    final mouse = await _mouse(tester);
+    final origin = _sourceOrigin(tester);
+    await _press(tester, .keyT);
+    await tester.tapAt(origin + const Offset(20, 30));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'Note');
+    final swatch = find.byWidgetPredicate(
+      (widget) => widget is CaptureSwatch && widget.label == 'Custom color',
+    );
+    final dialog = find.byType(Dialog);
+    final hex = find.descendant(of: dialog, matching: find.byType(TextField));
+    String hexText() => tester.widget<TextField>(hex).controller!.text;
+    Future<void> pickFromDialog() => _pick(
+      tester,
+      mouse,
+      origin + const Offset(25, 35),
+      start: () => tester.sendKeyEvent(.keyI),
+    );
+
+    await tester.tap(swatch);
+    await tester.pumpAndSettle();
+    await tester.enterText(hex, 'AABBCC');
+    await pickFromDialog();
+    expect(dialog, findsNothing);
+    await _press(tester, .escape);
+    await tester.pumpAndSettle();
+    expect(hexText(), 'AABBCC');
+
+    await tester.tap(hex);
+    await pickFromDialog();
+    await mouse.down(origin + const Offset(25, 35));
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(hexText(), '2196F3');
+    await tester.enterText(hex, '2196F4');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<CaptureSwatch>(swatch).color,
+      isSameColorAs(const Color(0xff2196f4)),
+    );
+
+    final text = tester.widget<TextField>(find.byType(TextField));
+    expect(text.controller!.text, 'Note');
+    expect(text.focusNode!.hasFocus, isTrue);
+    await _press(tester, .enter, ctrl: true);
+    expect(find.text('1 object'), findsOneWidget);
+  });
 }

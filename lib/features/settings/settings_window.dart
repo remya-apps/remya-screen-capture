@@ -9,9 +9,12 @@ import 'package:remya_ui/settings_ui.dart';
 import '../../app.dart';
 import '../color_picker/color_data.dart';
 import '../recording/recording_backend.dart';
+import '../text_recognition/text_models.dart';
+import '../text_recognition/text_preferences.dart';
 import 'preference_controller.dart';
 import 'settings_pages.dart';
 import 'startup_mode.dart';
+import 'text_settings_page.dart';
 
 /// App-owned pages from linux/packaging/remya-screen-capture.json.
 const settingsPages = [
@@ -25,6 +28,12 @@ const settingsPages = [
     id: 'color-picker',
     title: 'Color picker',
     icon: Icons.colorize_rounded,
+    category: RemyaSettingsCategory.system,
+  ),
+  (
+    id: 'text-recognition',
+    title: 'Text recognition',
+    icon: Icons.document_scanner_rounded,
     category: RemyaSettingsCategory.system,
   ),
   (
@@ -83,6 +92,7 @@ class SettingsWindow extends StatefulWidget {
     this.initialPage,
     this.preferences,
     this.colorStore,
+    this.textModels,
   });
 
   final String? initialPage;
@@ -90,6 +100,7 @@ class SettingsWindow extends StatefulWidget {
   /// Injected by tests; the window otherwise owns its remyad connection.
   final AppPreferences? preferences;
   final ColorPickerStore? colorStore;
+  final TextModelStore? textModels;
 
   @override
   State<SettingsWindow> createState() => _SettingsWindowState();
@@ -123,6 +134,12 @@ class _SettingsWindowState extends State<SettingsWindow> {
     save: (widget.colorStore ?? ColorPickerStore(preferences: _preferences))
         .writePreferences,
   )..start();
+  late final _text = PreferenceController<TextPreferences>(
+    preferences: _preferences,
+    key: textPreferencesKey,
+    parse: TextPreferences.fromJson,
+    save: (value) => _preferences.set(textPreferencesKey, value.toJson()),
+  )..start();
   final _version = remyaAppVersion();
   StreamSubscription<bool>? _service;
   late String _page = widget.initialPage ?? settingsPages.first.id;
@@ -135,6 +152,7 @@ class _SettingsWindowState extends State<SettingsWindow> {
       if (!available) return;
       _recording.start();
       _colorPicker.start();
+      _text.start();
       _startup.start();
     });
   }
@@ -144,6 +162,7 @@ class _SettingsWindowState extends State<SettingsWindow> {
     _service?.cancel();
     _recording.dispose();
     _colorPicker.dispose();
+    _text.dispose();
     _startup.dispose();
     _client?.close();
     super.dispose();
@@ -152,6 +171,7 @@ class _SettingsWindowState extends State<SettingsWindow> {
   PreferenceController<Object>? get _controller => switch (_page) {
     'recording' => _recording,
     'color-picker' => _colorPicker,
+    'text-recognition' => _text,
     'startup' => _startup,
     _ => null,
   };
@@ -160,7 +180,7 @@ class _SettingsWindowState extends State<SettingsWindow> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_recording, _colorPicker, _startup]),
+    listenable: Listenable.merge([_recording, _colorPicker, _text, _startup]),
     builder: (context, _) {
       final controller = _controller;
       return RemyaSettingsScaffold(
@@ -179,6 +199,10 @@ class _SettingsWindowState extends State<SettingsWindow> {
               category: page.category,
               builder: (_) => switch (page.id) {
                 'recording' => RecordingSettingsPage(_recording),
+                'text-recognition' => TextSettingsPage(
+                  _text,
+                  models: widget.textModels,
+                ),
                 'startup' => StartupSettingsPage(_startup),
                 _ => ColorPickerSettingsPage(_colorPicker),
               },
