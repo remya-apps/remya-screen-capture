@@ -171,6 +171,14 @@ class _ResidentCaptureState extends State<_ResidentCapture> {
       if (_startup.value == false) {
         return false;
       }
+      unawaited(
+        SystemChannels.skia
+            .invokeMethod<void>(
+              'Skia.setResourceCacheMaxBytes',
+              24 * 1024 * 1024,
+            )
+            .catchError((Object _) {}),
+      );
       setState(() => _entrypoint = mode);
       // The hidden bootstrap view cannot drive a normal frame.
       WidgetsBinding.instance.scheduleWarmUpFrame();
@@ -205,13 +213,18 @@ class _ResidentCaptureState extends State<_ResidentCapture> {
   Future<void> _finish() async {
     _finishing = true;
     _retryStartup = null;
-    await captureWindows.invokeMethod<void>('finishSession');
     if (!mounted) return;
     setState(() => _entrypoint = null);
     final binding = WidgetsBinding.instance;
     final closed = binding.endOfFrame;
     binding.scheduleWarmUpFrame();
     await closed;
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
+    await SystemChannels.skia
+        .invokeMethod<void>('Skia.setResourceCacheMaxBytes', 0)
+        .catchError((Object _) {});
+    await captureWindows.invokeMethod<void>('finishSession');
     _finishing = false;
     if (_startup.value == false) await _quit();
   }

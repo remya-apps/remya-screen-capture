@@ -130,6 +130,11 @@ pub fn take_startup_capture() -> Option<StartupCapture> {
     crate::startup::take()
 }
 
+/// Drops any unconsumed startup snapshot if initialization aborted early.
+pub fn clear_startup_capture() {
+    crate::startup::clear();
+}
+
 pub struct StartupCapture {
     pub monitors: String,
     pub windows: String,
@@ -140,4 +145,90 @@ pub struct StartupCapture {
 pub struct StartupFrame {
     pub name: String,
     pub png: Vec<u8>,
+}
+
+/// RGBA8 pixel buffer decoded in Rust for instant color picking and deterministic release.
+#[frb(opaque)]
+pub struct PixelBuffer {
+    width: u32,
+    height: u32,
+    rgba: Mutex<Vec<u8>>,
+}
+
+pub fn decode_rgba(png: Vec<u8>) -> Result<PixelBuffer> {
+    let image = image::load_from_memory_with_format(&png, image::ImageFormat::Png)?.to_rgba8();
+    let (width, height) = image.dimensions();
+    Ok(PixelBuffer {
+        width,
+        height,
+        rgba: Mutex::new(image.into_raw()),
+    })
+}
+
+impl PixelBuffer {
+    #[frb(sync)]
+    pub fn width(&self) -> u32 {
+        self.width
+    }
+
+    #[frb(sync)]
+    pub fn height(&self) -> u32 {
+        self.height
+    }
+
+    #[frb(sync)]
+    pub fn color_at(&self, x: u32, y: u32) -> u32 {
+        if self.width == 0 || self.height == 0 {
+            return 0;
+        }
+        let Ok(rgba) = self.rgba.lock() else {
+            return 0;
+        };
+        if rgba.is_empty() {
+            return 0;
+        }
+        let cx = x.min(self.width - 1);
+        let cy = y.min(self.height - 1);
+        let i = ((cy as usize) * (self.width as usize) + (cx as usize)) * 4;
+        if i + 3 >= rgba.len() {
+            return 0;
+        }
+        u32::from_be_bytes([rgba[i + 3], rgba[i], rgba[i + 1], rgba[i + 2]])
+    }
+
+    #[frb(sync)]
+    pub fn clear(&self) {
+        if let Ok(mut rgba) = self.rgba.lock() {
+            *rgba = Vec::new();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use image::{ImageEncoder, codecs::png::PngEncoder};
+
+    #[test]
+    fn pixel_buffer_decodes_clamps_and_clears() {
+        let mut encoded = Vec::new();
+        let encoder = PngEncoder::new(&mut encoded);
+        let raw = [
+            10, 20, 30, 255, // (0, 0)
+            40, 50, 60, 128, // (1, 0)
+            70, 80, 90, 255, // (0, 1)
+            100, 110, 120, 200, // (1, 1)
+        ];
+        encoder
+            .write_image(&raw, 2, 2, image::ExtendedColorType::Rgba8)
+            .expect("encode png");
+        let buffer = decode_rgba(encoded).expect("decode png");
+        assert_eq!(buffer.width(), 2);
+        assert_eq!(buffer.height(), 2);
+        assert_eq!(buffer.color_at(0, 0), 0xFF0A141E);
+        assert_eq!(buffer.color_at(1, 0), 0x8028323C);
+        assert_eq!(buffer.color_at(99, 99), 0xC8646E78);
+        buffer.clear();
+        assert_eq!(buffer.color_at(0, 0), 0);
+    }
 }

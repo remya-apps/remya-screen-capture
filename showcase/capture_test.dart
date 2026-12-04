@@ -23,7 +23,7 @@ void main() {
     }
     addTearDown(() {
       for (final output in outputs.values) {
-        output.image.dispose();
+        output.dispose();
       }
     });
 

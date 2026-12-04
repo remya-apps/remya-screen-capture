@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Color, Offset, Rect, Size;
 
+import '../../src/rust_bridge/api.dart' as rust;
 import '../color_picker/color_data.dart';
 import '../text_recognition/text_models.dart';
 import 'capture_geometry.dart';
@@ -37,19 +38,49 @@ const toolbarModes = [
 ];
 
 class FrozenOutput {
-  FrozenOutput(this.monitor, this.png, this.image, this.pixels);
+  FrozenOutput(
+    this.monitor,
+    this.png,
+    this.image,
+    this.pixels, {
+    this.pixelBuffer,
+    Size? size,
+  }) : size =
+           size ??
+           (image != null
+               ? Size(image.width.toDouble(), image.height.toDouble())
+               : pixelBuffer != null
+               ? Size(
+                   pixelBuffer.width().toDouble(),
+                   pixelBuffer.height().toDouble(),
+                 )
+               : monitor.bounds.size);
 
   final CaptureMonitor monitor;
   final Uint8List png;
-  final ui.Image image;
-  final ByteData pixels;
+  ui.Image? image;
+  ByteData? pixels;
+  rust.PixelBuffer? pixelBuffer;
+  final Size size;
 
-  Size get size => Size(image.width.toDouble(), image.height.toDouble());
   String get name => monitor.name;
 
+  void releaseImage() {
+    image?.dispose();
+    image = null;
+  }
+
+  void dispose() {
+    releaseImage();
+    pixels = null;
+    pixelBuffer?.clear();
+    pixelBuffer?.dispose();
+    pixelBuffer = null;
+  }
+
   Offset clampPixel(Offset position) => Offset(
-    position.dx.floor().clamp(0, image.width - 1).toDouble(),
-    position.dy.floor().clamp(0, image.height - 1).toDouble(),
+    position.dx.floor().clamp(0, size.width.toInt() - 1).toDouble(),
+    position.dy.floor().clamp(0, size.height.toInt() - 1).toDouble(),
   );
 
   Offset pixelAt(Offset position, Size viewport) => clampPixel(
@@ -65,15 +96,26 @@ class FrozenOutput {
   );
 
   Color colorAt(Offset position) {
-    final x = position.dx.floor().clamp(0, image.width - 1);
-    final y = position.dy.floor().clamp(0, image.height - 1);
-    final i = (y * image.width + x) * 4;
-    return .fromARGB(
-      pixels.getUint8(i + 3),
-      pixels.getUint8(i),
-      pixels.getUint8(i + 1),
-      pixels.getUint8(i + 2),
-    );
+    final width = size.width.toInt();
+    final height = size.height.toInt();
+    if (width <= 0 || height <= 0) return const Color(0x00000000);
+    final x = position.dx.floor().clamp(0, width - 1);
+    final y = position.dy.floor().clamp(0, height - 1);
+    final buffer = pixels;
+    if (buffer != null) {
+      final i = (y * width + x) * 4;
+      return .fromARGB(
+        buffer.getUint8(i + 3),
+        buffer.getUint8(i),
+        buffer.getUint8(i + 1),
+        buffer.getUint8(i + 2),
+      );
+    }
+    final rustBuffer = pixelBuffer;
+    if (rustBuffer != null && !rustBuffer.isDisposed) {
+      return Color(rustBuffer.colorAt(x: x, y: y));
+    }
+    return const Color(0x00000000);
   }
 }
 

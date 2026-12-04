@@ -594,7 +594,7 @@ void main() {
         expect(session.mode, CaptureMode.color);
         await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
         expect(historyOpens, 1);
-        right.pixels
+        right.pixels!
           ..setUint32((800 * 1200 + 201) * 4, 0x123456ff)
           ..setUint32((800 * 1200 + 204) * 4, 0x4f378bff);
         await tester.sendEventToBinding(

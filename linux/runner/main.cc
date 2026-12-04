@@ -3,6 +3,9 @@
 #include <cstdio>
 #include <fcntl.h>
 #include <gmodule.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #include <unistd.h>
 
 #include "capture_command.h"
@@ -49,6 +52,11 @@ void prefetch_capture_snapshot() {
 }
 
 int main(int argc, char** argv) {
+#ifdef __GLIBC__
+  mallopt(M_ARENA_MAX, 4);
+  mallopt(M_MMAP_THRESHOLD, 128 * 1024);
+  mallopt(M_TRIM_THRESHOLD, 128 * 1024);
+#endif
   gboolean background = FALSE;
   gboolean settings = FALSE;
   g_auto(GStrv) rest = nullptr;

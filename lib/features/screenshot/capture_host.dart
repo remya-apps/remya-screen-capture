@@ -235,23 +235,19 @@ class _CaptureHostState extends State<CaptureHost>
         await _deliver(frames.single, activeMonitor, .copy);
         return;
       }
-      await Future.wait(
-        monitors.indexed.map((entry) async {
-          final (index, monitor) = entry;
-          final png = frames[index];
+      final needsPixels = widget.initialMode == .color;
+      for (final (index, monitor) in monitors.indexed) {
+        final png = frames[index];
+        if (needsPixels) {
+          final pixelBuffer = await rust.decodeRgba(png: png);
+          frozen.add(
+            FrozenOutput(monitor, png, null, null, pixelBuffer: pixelBuffer),
+          );
+        } else {
           final image = await _decodePng(png);
-          try {
-            final pixels = await image.toByteData();
-            if (pixels == null) {
-              throw StateError('Could not read pixels from ${monitor.name}.');
-            }
-            frozen.add(FrozenOutput(monitor, png, image, pixels));
-          } catch (_) {
-            image.dispose();
-            rethrow;
-          }
-        }),
-      );
+          frozen.add(FrozenOutput(monitor, png, image, null));
+        }
+      }
       if (!_current(revision)) return;
       final active = frozen.firstWhere(
         (output) => output.monitor == activeMonitor,
@@ -282,6 +278,14 @@ class _CaptureHostState extends State<CaptureHost>
         }
         _overlays[output.name] = id;
         final native = await setFrozenBackground(id, output.png);
+        if (!native && output.image == null) {
+          output.image = await _decodePng(output.png);
+        }
+        if (native &&
+            (widget.initialMode == .color || widget.initialMode == .window)) {
+          // Color picker samples PixelBuffer pixels; window mode only highlights rects.
+          output.releaseImage();
+        }
         if (!_current(revision)) return;
         _setView(
           id,
@@ -328,7 +332,7 @@ class _CaptureHostState extends State<CaptureHost>
     } finally {
       if (!handedOff) {
         for (final output in frozen) {
-          output.image.dispose();
+          output.dispose();
         }
       }
       _starting = null;
@@ -970,6 +974,11 @@ return "pending"
     final session = _session;
     _session = null;
     _stopScroll();
+    unawaited(
+      _backend
+          .then((_) => rust.clearStartupCapture())
+          .catchError((Object _) {}),
+    );
     session?.removeListener(_syncOverlayInput);
     if (mounted && ids.isNotEmpty) setState(() => ids.forEach(_widgets.remove));
     try {
@@ -996,7 +1005,7 @@ return "pending"
     if (session == null) return;
     session.dispose();
     for (final output in session.outputs) {
-      output.image.dispose();
+      output.dispose();
     }
   }
 

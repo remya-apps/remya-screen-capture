@@ -25,6 +25,10 @@ pub(crate) fn take() -> Option<StartupCapture> {
     }
 }
 
+pub(crate) fn clear() {
+    drop(PREFETCH.lock().ok().and_then(|mut guard| guard.take()));
+}
+
 fn hyprctl(arguments: &[&str]) -> Result<String> {
     let mut command = Command::new("hyprctl");
     command.args(arguments);

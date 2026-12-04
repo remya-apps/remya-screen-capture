@@ -90,6 +90,24 @@ Future<ScrollCapture> beginScroll({
 Future<StartupCapture?> takeStartupCapture() =>
     ScreenshotRustLib.instance.api.crateApiTakeStartupCapture();
 
+/// Drops any unconsumed startup snapshot if initialization aborted early.
+Future<void> clearStartupCapture() =>
+    ScreenshotRustLib.instance.api.crateApiClearStartupCapture();
+
+Future<PixelBuffer> decodeRgba({required List<int> png}) =>
+    ScreenshotRustLib.instance.api.crateApiDecodeRgba(png: png);
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PixelBuffer>>
+abstract class PixelBuffer implements RustOpaqueInterface {
+  void clear();
+
+  int colorAt({required int x, required int y});
+
+  int height();
+
+  int width();
+}
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ScrollCapture>>
 abstract class ScrollCapture implements RustOpaqueInterface {
   Future<Uint8List> finish();

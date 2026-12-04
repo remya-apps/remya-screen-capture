@@ -6,6 +6,9 @@
 #include <wayland-client.h>
 
 #include <cstdlib>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #include <map>
 #include <memory>
 #include <string>
@@ -242,6 +245,7 @@ class CaptureWindows {
   }
 
   ~CaptureWindows() {
+    cancel_trim_timer();
     if (resident_object_ != 0) {
       g_dbus_connection_unregister_object(bus_, resident_object_);
     }
@@ -433,7 +437,11 @@ class CaptureWindows {
       for (auto& entry : windows_) {
         if (entry.second->active) entry.second->deactivate();
       }
+      while (!windows_.empty()) {
+        gtk_widget_destroy(windows_.begin()->second->window);
+      }
       gdk_display_sync(display_);
+      schedule_memory_trim();
       success(call);
       return;
     }
@@ -540,6 +548,7 @@ class CaptureWindows {
   }
 
   void open(FlMethodCall* call, FlValue* args) {
+    cancel_trim_timer();
     const char* role_name = string_at(args, "role");
     const bool editor = g_str_equal(role_name, "editor");
     const bool overlay = g_str_equal(role_name, "overlay");
@@ -833,9 +842,33 @@ class CaptureWindows {
                                     nullptr);
   }
 
+  void cancel_trim_timer() {
+    if (trim_timer_ != 0) {
+      g_source_remove(trim_timer_);
+      trim_timer_ = 0;
+    }
+  }
+
+  void schedule_memory_trim() {
+#ifdef __GLIBC__
+    malloc_trim(0);
+    cancel_trim_timer();
+    trim_timer_ = g_timeout_add(
+        350,
+        +[](gpointer data) -> gboolean {
+          auto* self = static_cast<CaptureWindows*>(data);
+          self->trim_timer_ = 0;
+          malloc_trim(0);
+          return G_SOURCE_REMOVE;
+        },
+        this);
+#endif
+  }
+
   GtkApplication* application_;
   GdkDisplay* display_;
   const bool resident_;
+  guint trim_timer_ = 0;
   GDBusConnection* bus_ = nullptr;
   guint resident_object_ = 0;
   GtkWidget* bootstrap_ = nullptr;

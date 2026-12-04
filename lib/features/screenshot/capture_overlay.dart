@@ -189,7 +189,7 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: session,
-    child: widget.nativeBackground
+    child: widget.nativeBackground || output.image == null
         ? null
         : RawImage(image: output.image, fit: .fill, filterQuality: .none),
     builder: (context, background) => LayoutBuilder(
@@ -1024,7 +1024,32 @@ class _LoupePaint extends CustomPainter {
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.scale(8);
-    canvas.drawImage(output.image, -focus, Paint()..filterQuality = .none);
+    if (output.image case final image?) {
+      canvas.drawImage(image, -focus, Paint()..filterQuality = .none);
+    } else if (output.pixels != null || output.pixelBuffer != null) {
+      final radiusX = (center.dx / 8).ceil() + 1;
+      final radiusY = (center.dy / 8).ceil() + 1;
+      final minX = math.max(0, pixel.dx.toInt() - radiusX);
+      final maxX = math.min(
+        output.size.width.toInt() - 1,
+        pixel.dx.toInt() + radiusX,
+      );
+      final minY = math.max(0, pixel.dy.toInt() - radiusY);
+      final maxY = math.min(
+        output.size.height.toInt() - 1,
+        pixel.dy.toInt() + radiusY,
+      );
+      final fill = Paint();
+      for (var y = minY; y <= maxY; y++) {
+        for (var x = minX; x <= maxX; x++) {
+          fill.color = output.colorAt(Offset(x.toDouble(), y.toDouble()));
+          canvas.drawRect(
+            Rect.fromLTWH(x - focus.dx, y - focus.dy, 1, 1),
+            fill,
+          );
+        }
+      }
+    }
     canvas.restore();
     final outline = Paint()
       ..color = color
