@@ -4,10 +4,10 @@
 
 <h1 align="center">Remy'a Screen Capture</h1>
 
-<h3 align="center">Screenshot, screen recording, and color picker tool for Arch Linux Hyprland</h3>
+<h3 align="center">Screenshot, text recognition, screen recording, and color picker tool for Hyprland</h3>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Arch%20Linux%20%7C%20Hyprland-1793D1?logo=archlinux" alt="Platform">
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
   <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
@@ -23,48 +23,55 @@
   <a href="docs/README.ja.md">日本語</a>
 </p>
 
-A modern, refined interface built with **Material Design 3 Expressive**, combining **keyboard-centric** efficiency with **rich built-in editing**—from capture to post-processing in one seamless flow.
-
-- **Keyboard-centric experience**: Comprehensive keyboard shortcuts for a fast, streamlined workflow.
-- **Refined MD3E design**: Follows Material Design 3 Expressive guidelines with smooth animations and clean visual hierarchy, fitting naturally into the Hyprland desktop aesthetic.
-- **Rich built-in editing**: Full-featured screenshot annotation, video trimming, and color picker panels.
+A keyboard-centric screen capture suite for Hyprland on Linux, combining region, window, scrolling, and direct-screen screenshots with offline text recognition, QR decoding, screen recording, and color picking. Built with **Flutter**, **Material Design 3 Expressive**, and **Rust** for a fast, cohesive capture-to-edit workflow.
 
 > [!WARNING]
-> This software is currently in **Beta** and may contain bugs or instability. Features and behavior are still being refined.
+> This software is currently in **Beta** and may contain bugs or instability. Features, behavior, CLI options, and configuration interfaces are still being refined and are subject to change.
 
 ## 🚀 Installation
 
-### Arch Linux (AUR)
+### 1a. Arch Linux via AUR
+
+Install `remya-screen-capture` using your preferred AUR helper:
 
 ```bash
-paru -S remya-screen-capture || yay -S remya-screen-capture
+# paru
+paru -S remya-screen-capture
+
+# or yay
+yay -S remya-screen-capture
 ```
 
-### NixOS (x86_64)
+### 1b. NixOS x86_64 via flake
 
-Add this input to your NixOS flake and import `inputs.remya-screen-capture.nixosModules.default` in the host’s module list. Then rebuild your system. The module includes Remya Core `0.3.0`.
+Add the release flake to your NixOS flake inputs. The module includes Remya Core `0.3.0`.
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.4.0/remya-screen-capture-0.4.0-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.4.2/remya-screen-capture-0.4.2-nix-x86_64.tar.gz";
 ```
 
-### Arch Linux (manual archive)
+Add `inputs.remya-screen-capture.nixosModules.default` to your system’s `modules` list and rebuild.
 
-For a manual install, install Remya Core `0.3.0` first. Download the x86_64 archive and `SHA256SUMS` from [GitHub Releases](https://github.com/remyhuang03/remya-screen-capture/releases).
+### 1c. Manual Arch Linux installation from the release archive (x86_64)
+
+Install Remya Core `0.3.0` first. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remyhuang03/remya-screen-capture/releases), verify the checksum, and run `tool/install.py`.
 
 ```bash
-sha256sum -c SHA256SUMS
-tar --zstd -xf remya_screen_capture-0.4.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.4.0-linux-x86_64
+# Verify file checksum
+sha256sum -c SHA256SUMS --ignore-missing
+
+# Extract and install
+tar --zstd -xf remya_screen_capture-0.4.2-linux-x86_64.tar.zst
+cd remya_screen_capture-0.4.2-linux-x86_64
 python tool/install.py
 ```
 
-### Hyprland Keybindings
+### 2. Hyprland Configuration
 
-Add these keybindings to your Hyprland configuration (use the executable's absolute path if `~/.local/bin` is outside your session's `PATH`):
+Add keybindings to your Hyprland configuration (use the executable's absolute path if `~/.local/bin` is outside your session's `PATH`):
 
 ```lua
--- Screenshot
+-- Screenshot (region overlay)
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
 -- Capture the screen under the pointer and show the result bar
@@ -78,91 +85,169 @@ hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
 
 -- Text recognition
 hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
+
+-- Scan QR code
+hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ```
 
 ## ✨ Features
 
-### Screenshots
-
-| Copy or edit | Scan QR |
-| :---: | :---: |
-| ![Copy or edit](showcase/region-copy-edit.png) | ![Scan QR](showcase/region-scan-qr.png) |
-
 <p align="center">
-  <img src="showcase/demo-screenshot-editor.png" alt="Screenshot and annotation editor" width="100%">
+  <img src="showcase/images/image-editor.svg" alt="Remy'a Screen Capture annotation editor" width="100%">
 </p>
 
+- **Full-scenario capture**: Region selection, window capture, direct current-screen screenshots, and automatic vertical scrolling capture powered by `zwlr_virtual_pointer_v1` stitching.
+- **Built-in annotation editor**: Pen, highlighter, mosaic blur, shapes, arrows, step counters, text with live font preview, aspect-ratio crop, undo/redo, and an in-editor eyedropper.
+- **Offline text recognition and QR decoding**: Local PP-OCRv6 text extraction in up to 50 languages and instant QR code decoding with link actions.
+- **Screen recording and video editor**: GPU-accelerated recording with live on-screen annotations, frame-accurate trimming, and multi-format export.
+- **Color picker and analysis**: Pixel magnifier loupe, multiple color formats, WCAG contrast checks, lightness shades, HSL adjustments, and persistent sampling history.
+- **Shared Remya design**: Material Design 3 Expressive UI synced with Remya Core's theme, fonts, and preferences.
+
+### Capture Modes
+
+<table>
+  <tr>
+    <td width="45%" align="center"><img src="showcase/images/capture-modes.svg" alt="Capture overlay mode bar" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>Region</strong>: Freehand or ratio-locked area selection with pixel-level keyboard nudging, clipboard copy, annotation editor, and automatic scrolling capture</li>
+        <li><strong>Window</strong>: Instant Hyprland window detection and one-step capture across monitors</li>
+        <li><strong>Text</strong>: Direct region or window selection for offline OCR extraction</li>
+        <li><strong>QR code</strong>: Direct region or window QR scanning with automatic clipboard copy and web link detection</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="showcase/images/capture-region.svg" alt="Region selection overlay" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="showcase/images/capture-qr.svg" alt="QR code capture mode" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Region selection</b>: Copy, annotate, or start vertical scrolling capture with keyboard hints</sub></td>
+    <td align="center"><sub><b>QR code mode</b>: Decode QR codes directly from any region or window</sub></td>
+  </tr>
+</table>
+
+### Text Recognition
+
 <p align="center">
-  <img src="showcase/demo-screenshot-tools.png" alt="Annotation editor toolbar" width="100%">
+  <img src="showcase/images/text-review.svg" alt="Extracted text review panel" width="100%">
 </p>
 
-- **Full-scenario capture**: Supports window capture, custom region selection, and automatic vertical scrolling capture (powered by `zwlr_virtual_pointer_v1` auto-scrolling and stitching).
-- **Precision selection**: Mouse drag and keyboard pixel-level adjustments.
-- **Capture modes**: The top bar switches between Region, Window, Text, and QR code (Tab and Shift+Tab cycle through them). In Region, drag a selection, then copy it (Ctrl+C) or open it in the editor (Enter). In Text and QR code, dragging a region or clicking a window extracts its text or scans its QR codes right away; a QR result copies the decoded text and offers to open links. Hold Shift while dragging to adjust the selection first.
-- **Text recognition**: Extracts text from any region offline in about 50 languages and lays it out as lines, paragraphs, or code with indentation. The model is downloaded on first use; manage models in the settings window. Start it directly with `remya_screen_capture text`.
-- **Built-in editor**: Rich drawing and annotation tools, with an eyedropper (I) to pick colors from the image.
+- **Offline PP-OCRv6 engine**: Runs locally on `rten` with selectable Fast, Balanced, and Accurate Apache-2.0 models downloaded on demand.
+- **Structured layouts**: Switches between **Lines**, **Paragraph**, and **Code** layouts, preserving indentation and restoring code symbols and ASCII punctuation.
+- **Side-by-side review**: Displays detected line boxes alongside editable text, with quick jumps to low-confidence characters and one-step model switching.
 
-### Screen Recording
+### Screen Recording & Video Editor
+
+<table>
+  <tr>
+    <td width="45%" align="center"><img src="showcase/images/recording-hud.svg" alt="Live recording HUD toolbar" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>Session controls</strong>: Live elapsed timer, pause/resume, and stop</li>
+        <li><strong>Live annotations</strong>: Fading laser pointer and freehand marker strokes with color and width controls during recording</li>
+        <li><strong>Audio and cursor</strong>: Independent system audio, microphone, and cursor visibility indicators</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
 <p align="center">
-  <img src="showcase/demo-video-editor.png" alt="Screen recording and video editor" width="100%">
+  <img src="showcase/images/video-editor.svg" alt="Built-in video editor" width="100%">
 </p>
 
-- **Live annotations while recording**: Supports marker and laser pointer tools during recording.
-- **Built-in video trimming and multi-format export**: Frame-by-frame preview and exact trim range selection; export to MP4, WebM, GIF, or MKV. MP4, WebM, and MKV can mix system audio and microphone tracks.
+- **Frame-accurate trimming**: Filmstrip timeline preview, frame-by-frame stepping, and adjustable playback and export speed.
+- **Multi-format export**: Exports to **MP4** (H.264 / AAC), **WebM** (VP9 / Opus), **GIF**, or **MKV** with resolution and frame-rate scaling.
+- **Dual-track audio**: Independently toggles and mixes recorded system audio and microphone tracks on MP4, WebM, and MKV exports.
 
 ### Color Picker
 
 <p align="center">
-  <img src="showcase/demo-color-picker.png" alt="Color picker and result panel" width="540">
+  <img src="showcase/images/color-picker.svg" alt="Color picker result panel" width="540">
 </p>
 
-- **Professional color analysis and editing**: Displays multiple color formats, contrast, and shades in real time, with HSL adjustments and sampling history.
+- **Multi-format output**: Real-time conversion across HEX, RGB, HSL, OKLCH, and other configured formats with configurable casing.
+- **Contrast and shades**: Live WCAG contrast ratios against light and dark surfaces, lightness shade strips, inline HSL adjustment, and persistent color history.
+
+### Settings
+
+<p align="center">
+  <img src="showcase/images/settings.svg" alt="Remy'a Screen Capture settings window" width="100%">
+</p>
+
+Covers recording defaults, color picker formats and history, offline text recognition models and layout preferences, background prewarm startup, and the shared Remya Material theme. All preferences are stored by Remya Core and apply immediately.
 
 ## ⌨️ Development
 
 ### Tech Stack & Architecture
 
-- **Flutter**: pinned via FVM, with Material Design 3 Expressive (`material_ui`).
-- **Rust**: `2024` edition, managed as a Cargo workspace with the root `rust-toolchain.toml`.
-- **FFI**: `flutter_rust_bridge`. The Linux build bundles the Rust screenshot library.
-- **Recording and video**: System GPU Screen Recorder for capture, libmpv for preview, and FFmpeg for export.
-- Shared themes and recording, color picker, and text recognition preferences use `remya_client` and `remya_ui` from Remya Core. Open the settings window with `remya_screen_capture --settings`.
-- **Structure**:
-  - `lib/main.dart` and `lib/app.dart`: Startup and theme.
-  - `lib/features/`: Screenshot UI, image editor, and reusable capture controls.
-  - `lib/src/rust/capture/`: Wayland capture commands, PNG processing, QR code decoding, and auto-scroll capture (using `wayland-client`, `wayland-protocols-wlr`, and `rqrr`). See its third-party notices for Rust dependency licenses.
-  - `lib/src/rust/ocr/`: Offline text recognition with PP-OCRv6 on `rten`. The Apache-2.0 models are not bundled; they are downloaded on first use.
-  - `linux/`: Linux GTK runner and desktop packaging.
-  - `assets/icons/`: Application icon.
-  - `tool/install.py`: XDG installation helper.
+- **Flutter**: Pinned to `3.47.9` via FVM, paired with Material Design 3 Expressive (`material_ui`).
+- **Rust**: `2024` edition, managed as a Cargo workspace using the root `rust-toolchain.toml`.
+- **FFI**: `capture` and `ocr` crates bridged via `flutter_rust_bridge` 2.13.0.
+- **Wayland**: Native GTK / `gtk-layer-shell` multi-window runner for per-monitor overlays, floating HUDs, and undecorated editor and settings windows.
+- **Recording & Video**: System GPU Screen Recorder for capture, `libmpv` (`media_kit`) for preview, and FFmpeg for thumbnailing and export.
+- **Core Integration**: Connects to `remya-core` over session D-Bus (`top.remya.Core1`) via the `remya_client` and `remya_ui` packages for shared theme tokens, fonts, and app preferences.
+
+```
+┌────────────────────────────────────────────────────────┐
+│                   Flutter UI Layer                     │
+│  - Capture overlays, editors, OCR review, color & HUD  │
+└───────────────────────────▲────────────────────────────┘
+                            │ flutter_rust_bridge
+┌───────────────────────────▼────────────────────────────┐
+│                    Rust Workspace                      │
+│  - capture: Wayland capture, PNG, QR, scroll stitching │
+│  - ocr: Offline PP-OCRv6 text detection & recognition  │
+└───────────────────────────▲────────────────────────────┘
+                            │ D-Bus (top.remya.Core1)
+┌───────────────────────────▼────────────────────────────┐
+│                   Remya Core (remyad)                  │
+│  - Shared theme tokens, fonts & app preferences        │
+└────────────────────────────────────────────────────────┘
+```
+
+- **Directory Structure**:
+  - `lib/main.dart` and `lib/app.dart`: Subcommand dispatch, resident startup, and root theme composition.
+  - `lib/features/`: Feature-based Flutter UI, state, and controllers (`screenshot`, `image_editor`, `text_recognition`, `recording`, `video_editor`, `color_picker`, `settings`, `capture_controls`).
+  - `lib/src/rust/`: Rust crates (`capture`, `ocr`, `core`).
+  - `linux/`: Native GTK / Wayland runner and desktop packaging (`remya-screen-capture.json`, `.desktop`).
+  - `showcase/`: README image generator; see [showcase/README.md](showcase/README.md).
+  - `tool/install.py`: XDG installation helper script.
 
 ### Prerequisites & Setup
 
-- FVM with Flutter SDK `3.47.9`
-- Rust toolchain managed by `rustup`
-- Flutter Linux build dependencies
-- Install runtime and native build dependencies on Arch Linux:
+- FVM with the Flutter SDK pinned in [`.fvmrc`](.fvmrc)
+- Rust toolchain (`2024` edition) managed via `rustup`
+- A sibling `../remya-core` checkout at `v0.3.0` during development to provide `packages/remya_client` and `packages/remya_ui` (compiled release bundles do not require a sibling source checkout)
+- **Remya Core** installed and enabled at runtime
+- Arch Linux runtime and native build dependencies:
 
-```bash
-sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols fontconfig
-# Recording and video editing dependencies
-sudo pacman -S gpu-screen-recorder ffmpeg mpv libepoxy
-```
-
-- A sibling `../remya-core` checkout at `v0.3.0` for this release, providing `packages/remya_client` and `packages/remya_ui`.
+| Dependency | Purpose |
+|:---------- |:------- |
+| `grim`, `wl-clipboard` | Wayland screen capture fallback and clipboard integration |
+| `gtk-layer-shell`, `wayland`, `wayland-protocols` | Layer-shell overlays and Wayland native runner |
+| `fontconfig` | System font discovery for editor font picker |
+| `gpu-screen-recorder` | Hardware-accelerated screen recording |
+| `ffmpeg`, `mpv`, `libepoxy` | Video preview, timeline thumbnails, and multi-format export |
 
 ```bash
 fvm install
 fvm flutter pub get
 ```
 
-After changing the Rust bridge API, regenerate it with `flutter_rust_bridge_codegen` 2.13.0 and run `fvm dart format lib/src/rust_bridge`.
+After changing the Rust bridge API, regenerate bindings with `flutter_rust_bridge_codegen` 2.13.0 using `flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml`, then run `cargo fmt --all` and `fvm dart format lib/src/rust_bridge`.
 
 ### Validation & Local Installation
 
 ```bash
-# Dart formatting, analysis, and tests
+# Dart formatting, static analysis, and tests
 fvm dart format --output=none --set-exit-if-changed lib test
 fvm flutter analyze
 fvm flutter test
@@ -177,9 +262,9 @@ fvm flutter build linux --debug
 
 # Release build and install to local XDG directories
 fvm flutter build linux --release
-python3 tool/install.py
+python tool/install.py
 ```
 
 ## 📜 License
 
-This project is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+This project is released under the [PolyForm Noncommercial License 1.0.0](LICENSE). Third-party notices are included in `assets/licenses/`.

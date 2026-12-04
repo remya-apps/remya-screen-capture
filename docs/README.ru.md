@@ -4,13 +4,13 @@
 
 <h1 align="center">Remy'a Screen Capture</h1>
 
-<h3 align="center">Инструмент для снимков экрана, записи видео и подбора цвета в Arch Linux Hyprland</h3>
+<h3 align="center">Инструмент снимков экрана, распознавания текста, записи экрана и пипетки для Hyprland</h3>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Arch%20Linux%20%7C%20Hyprland-1793D1?logo=archlinux" alt="Platform">
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Платформа: Linux | Hyprland">
   <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
-  <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
+  <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="Лицензия">
 </p>
 
 <p align="center">
@@ -23,163 +23,248 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
-Современный и элегантный интерфейс на базе **Material Design 3 Expressive**, сочетающий **ориентацию на клавиатуру** и **богатые встроенные инструменты редактирования** — от захвата до постобработки в одном потоке.
-
-- **Ориентация на клавиатуру**: продуманная система горячих клавиш для быстрого рабочего процесса.
-- **Эстетика MD3E**: интерфейс соответствует Material Design 3 Expressive, отличается плавной анимацией, чёткой визуальной иерархией и органично вписывается в окружение Hyprland.
-- **Богатое встроенное редактирование**: полноценные редакторы аннотаций и видео, а также функциональная панель пипетки.
+Клавиатурный набор захвата экрана для Hyprland в Linux. Он сочетает снимки области, окна, прокрутки и текущего экрана с офлайн-распознаванием текста, декодированием QR, записью экрана и выбором цвета. Собран на **Flutter**, **Material Design 3 Expressive** и **Rust**, чтобы путь от захвата до правки был быстрым и цельным.
 
 > [!WARNING]
-> Программа находится на стадии **Beta** и может содержать ошибки или работать нестабильно. Функциональность продолжает дорабатываться.
+> Это программа на стадии **Beta**: в ней могут быть ошибки и нестабильность. Возможности, поведение, параметры CLI и интерфейсы конфигурации ещё дорабатываются и могут измениться.
 
 ## 🚀 Установка
 
-### Arch Linux (AUR)
+### 1a. Arch Linux через AUR
+
+Установите `remya-screen-capture` любым помощником AUR:
 
 ```bash
-paru -S remya-screen-capture || yay -S remya-screen-capture
+# paru
+paru -S remya-screen-capture
+
+# или yay
+yay -S remya-screen-capture
 ```
 
-### NixOS (x86_64)
+### 1b. NixOS x86_64 через flake
 
-Добавьте этот вход в flake NixOS, включите `inputs.remya-screen-capture.nixosModules.default` в список модулей хоста и пересоберите систему. Модуль включает Remya Core `0.3.0`.
+Добавьте flake выпуска во входы flake NixOS. Модуль включает Remya Core `0.3.0`.
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.4.0/remya-screen-capture-0.4.0-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.4.2/remya-screen-capture-0.4.2-nix-x86_64.tar.gz";
 ```
 
-### Arch Linux (установка из архива вручную)
+Добавьте `inputs.remya-screen-capture.nixosModules.default` в список `modules` системы и пересоберите её.
 
-Для ручной установки сначала установите Remya Core `0.3.0`, затем загрузите архив x86_64 и `SHA256SUMS` со страницы [GitHub Releases](https://github.com/remyhuang03/remya-screen-capture/releases).
+### 1c. Ручная установка Arch Linux из архива выпуска (x86_64)
+
+Сначала установите Remya Core `0.3.0`. Скачайте архив выпуска Linux x86_64 и `SHA256SUMS` со страницы [Releases](https://github.com/remyhuang03/remya-screen-capture/releases), проверьте контрольную сумму и запустите `tool/install.py`.
 
 ```bash
-sha256sum -c SHA256SUMS
-tar --zstd -xf remya_screen_capture-0.4.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.4.0-linux-x86_64
+# Проверить контрольную сумму файла
+sha256sum -c SHA256SUMS --ignore-missing
+
+# Распаковать и установить
+tar --zstd -xf remya_screen_capture-0.4.2-linux-x86_64.tar.zst
+cd remya_screen_capture-0.4.2-linux-x86_64
 python tool/install.py
 ```
 
-### Горячие клавиши Hyprland
+### 2. Настройка Hyprland
 
-Добавьте привязки клавиш в конфигурацию Hyprland (укажите абсолютный путь к исполняемому файлу, если `~/.local/bin` отсутствует в `PATH` сессии):
+Добавьте сочетания клавиш в конфигурацию Hyprland (если `~/.local/bin` нет в `PATH` сеанса, укажите абсолютный путь к исполняемому файлу):
 
 ```lua
--- Снимок экрана
+-- Снимок экрана (оверлей области)
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
 
--- Снять весь экран под указателем и показать панель результата
+-- Снять экран под указателем и показать панель результата
 hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture screen"))
 
 -- Запись экрана
 hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
 
--- Пипетка цвета
+-- Пипетка
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
 
 -- Распознавание текста
 hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
+
+-- Сканировать QR-код
+hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ```
 
 ## ✨ Возможности
 
-### Снимки экрана
-
-| Копирование или редактирование | Сканирование QR-кода |
-| :---: | :---: |
-| ![Копирование или редактирование](../showcase/region-copy-edit.png) | ![Сканирование QR-кода](../showcase/region-scan-qr.png) |
-
 <p align="center">
-  <img src="../showcase/demo-screenshot-editor.png" alt="Снимок экрана и редактор аннотаций" width="100%">
+  <img src="../showcase/images/image-editor.svg" alt="Редактор аннотаций Remy'a Screen Capture" width="100%">
 </p>
 
+- **Захват для разных сценариев**: выбор области, захват окна, прямой снимок текущего экрана и автоматический вертикальный захват с прокруткой и склейкой через `zwlr_virtual_pointer_v1`.
+- **Встроенный редактор аннотаций**: перо, маркер, мозаичное размытие, фигуры, стрелки, счётчики шагов, текст с живым предпросмотром шрифта, кадрирование с сохранением пропорций, отмена и повтор, а также пипетка в редакторе.
+- **Офлайн-распознавание текста и декодирование QR**: локальное извлечение текста PP-OCRv6 максимум для 50 языков и мгновенное декодирование QR с действиями для ссылок.
+- **Запись экрана и видеоредактор**: запись с ускорением на GPU, аннотации на экране во время записи, покадровая обрезка и экспорт в несколько форматов.
+- **Пипетка и анализ**: лупа пикселей, несколько цветовых форматов, проверка контраста WCAG, оттенки светлоты, правки HSL и сохраняемая история образцов.
+- **Общий дизайн Remya**: интерфейс Material Design 3 Expressive, синхронизированный с темой, шрифтами и настройками Remya Core.
+
+### Режимы захвата
+
+<table>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/capture-modes.svg" alt="Панель режимов оверлея захвата" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>Область</strong>: свободный выбор или выбор с фиксированным соотношением сторон, попиксельный сдвиг с клавиатуры, копирование в буфер обмена, редактор аннотаций и автоматический захват с прокруткой</li>
+        <li><strong>Окно</strong>: мгновенное определение окон Hyprland и захват в один шаг на нескольких мониторах</li>
+        <li><strong>Текст</strong>: прямой выбор области или окна для офлайн-извлечения OCR</li>
+        <li><strong>QR-код</strong>: прямое сканирование области или окна с автоматическим копированием в буфер обмена и определением веб-ссылок</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/capture-region.svg" alt="Оверлей выбора области" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/capture-qr.svg" alt="Режим захвата QR-кода" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Выбор области</b>: копирование, аннотация или запуск вертикального захвата с прокруткой по подсказкам клавиатуры</sub></td>
+    <td align="center"><sub><b>Режим QR-кода</b>: декодирование QR-кодов прямо из любой области или окна</sub></td>
+  </tr>
+</table>
+
+### Распознавание текста
+
 <p align="center">
-  <img src="../showcase/demo-screenshot-tools.png" alt="Панель инструментов редактора" width="100%">
+  <img src="../showcase/images/text-review.svg" alt="Панель проверки извлечённого текста" width="100%">
 </p>
 
-- **Захват любых сценариев**: поддержка снимков окон, произвольных областей и автоматической вертикальной прокрутки (на базе протокола `zwlr_virtual_pointer_v1`).
-- **Точное выделение**: выделение мышью и попиксельная доводка с клавиатуры.
-- **Режимы захвата**: верхняя панель переключает режимы «Область», «Окно», «Текст» и «QR-код» (Tab и Shift+Tab перебирают их по кругу). В режиме «Область» выделите область и скопируйте её (Ctrl+C) или откройте в редакторе (Enter). В режимах «Текст» и «QR-код» выделение области или щелчок по окну сразу извлекает текст или сканирует QR-коды; результат QR копирует расшифрованный текст и предлагает открыть ссылки. Удерживайте Shift при выделении, чтобы сначала подправить область.
-- **Распознавание текста**: извлекает текст из любой области без подключения к сети, поддерживает около 50 языков и оформляет результат построчно, абзацами или как код с отступами. Модель загружается при первом использовании; управлять моделями можно в окне настроек. Быстрый запуск: `remya_screen_capture text`.
-- **Встроенный редактор**: богатый набор инструментов для рисования и аннотаций, а также пипетка (I) для выбора цвета прямо с изображения.
+- **Офлайн-движок PP-OCRv6**: работает локально на `rten`. Модели Apache-2.0 Fast, Balanced и Accurate выбираются и скачиваются по необходимости.
+- **Структурированная вёрстка**: переключение между режимами **Строки**, **Абзац** и **Код**, с сохранением отступов и восстановлением символов кода и пунктуации ASCII.
+- **Проверка рядом**: рамки найденных строк рядом с редактируемым текстом, быстрый переход к символам с низкой уверенностью и смена модели в один шаг.
 
-### Запись экрана
+### Запись экрана и видеоредактор
+
+<table>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/recording-hud.svg" alt="Панель HUD во время записи" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>Управление сеансом</strong>: живой таймер, пауза и продолжение, остановка</li>
+        <li><strong>Аннотации в реальном времени</strong>: затухающая лазерная указка и свободные штрихи маркера с выбором цвета и толщины во время записи</li>
+        <li><strong>Звук и курсор</strong>: отдельные индикаторы системного звука, микрофона и видимости курсора</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
 <p align="center">
-  <img src="../showcase/demo-video-editor.png" alt="Запись экрана и видеоредактор" width="100%">
+  <img src="../showcase/images/video-editor.svg" alt="Встроенный видеоредактор" width="100%">
 </p>
 
-- **Аннотации в реальном времени**: инструменты маркера и лазерной указки прямо во время записи.
-- **Встроенный видеоредактор и экспорт**: покадровый предпросмотр и точная обрезка; экспорт в MP4, WebM, GIF или MKV. MP4, WebM и MKV поддерживают сведение дорожек системного звука и микрофона.
+- **Покадровая обрезка**: предпросмотр шкалы времени в виде ленты кадров, шаг по кадрам и настраиваемая скорость воспроизведения и экспорта.
+- **Экспорт в несколько форматов**: **MP4** (H.264 / AAC), **WebM** (VP9 / Opus), **GIF** или **MKV**, с масштабированием разрешения и частоты кадров.
+- **Две звуковые дорожки**: независимое включение и сведение записанных дорожек системного звука и микрофона в экспорте MP4, WebM и MKV.
 
-### Пипетка цвета
+### Пипетка
 
 <p align="center">
-  <img src="../showcase/demo-color-picker.png" alt="Пипетка цвета и панель результатов" width="540">
+  <img src="../showcase/images/color-picker.svg" alt="Панель результата пипетки" width="540">
 </p>
 
-- **Профессиональный анализ и правка цвета**: отображение множества цветовых форматов, контрастности и оттенков в реальном времени, настройка HSL и история выборок.
+- **Вывод в нескольких форматах**: преобразование в реальном времени между HEX, RGB, HSL, OKLCH и другими настроенными форматами, с выбором регистра.
+- **Контраст и оттенки**: живые коэффициенты контраста WCAG на светлом и тёмном фоне, полосы светлоты, правка HSL на месте и сохраняемая история цветов.
+
+### Настройки
+
+<p align="center">
+  <img src="../showcase/images/settings.svg" alt="Окно настроек Remy'a Screen Capture" width="100%">
+</p>
+
+Здесь задаются параметры записи по умолчанию, форматы и история пипетки, модели и вёрстка офлайн-распознавания текста, фоновый прогрев при запуске и общая тема Material Remya. Все настройки хранит Remya Core, и они применяются сразу.
 
 ## ⌨️ Разработка
 
-### Стек технологий и архитектура
+### Стек и архитектура
 
-- **Flutter**: версия зафиксирована через FVM, используется Material Design 3 Expressive (`material_ui`).
-- **Rust**: редакция `2024`, управляется как Cargo workspace с корневым `rust-toolchain.toml`.
-- **FFI**: `flutter_rust_bridge`. В сборку для Linux включена библиотека захвата на Rust.
-- **Запись и видео**: системный GPU Screen Recorder для захвата, libmpv для предпросмотра и FFmpeg для экспорта.
-- Общие темы и настройки записи, выбора цвета и распознавания текста используют `remya_client` и `remya_ui` из Remya Core. Чтобы открыть окно настроек, выполните `remya_screen_capture --settings`.
-- **Структура**:
-  - `lib/main.dart` и `lib/app.dart`: запуск приложения и тема оформления.
-  - `lib/features/`: интерфейс снимков экрана, редактор изображений и переиспользуемые элементы управления захватом.
-  - `lib/src/rust/capture/`: команды захвата Wayland, обработка PNG, декодирование QR-кодов и захват с автопрокруткой (с зависимостями `wayland-client`, `wayland-protocols-wlr` и `rqrr`). Лицензии зависимостей Rust см. в уведомлениях о стороннем ПО.
-  - `lib/src/rust/ocr/`: офлайн-распознавание текста с помощью PP-OCRv6 на базе `rten`. Модели под лицензией Apache-2.0 не входят в сборку и загружаются при первом использовании.
-  - `linux/`: Linux GTK-раннер и упаковка для рабочего стола.
-  - `assets/icons/`: значок приложения.
-  - `tool/install.py`: вспомогательный скрипт установки по стандарту XDG.
+- **Flutter**: зафиксирован на `3.47.9` через FVM, вместе с Material Design 3 Expressive (`material_ui`).
+- **Rust**: редакция `2024`, Cargo workspace с корневым `rust-toolchain.toml`.
+- **FFI**: крейты `capture` и `ocr` связаны через `flutter_rust_bridge` 2.13.0.
+- **Wayland**: нативный многооконный раннер GTK / `gtk-layer-shell` для оверлеев на каждом мониторе, плавающих HUD и окон редактора и настроек без оформления.
+- **Запись и видео**: системный GPU Screen Recorder для захвата, `libmpv` (`media_kit`) для предпросмотра и FFmpeg для миниатюр и экспорта.
+- **Интеграция с Core**: подключение к `remya-core` по сеансному D-Bus (`top.remya.Core1`) через пакеты `remya_client` и `remya_ui` для общих токенов темы, шрифтов и настроек приложения.
 
-### Подготовка среды сборки
-
-- FVM с Flutter SDK `3.47.9`
-- Инструментарий Rust под управлением `rustup`
-- Зависимости сборки Flutter для Linux
-- Установка системных и сборочных зависимостей в Arch Linux:
-
-```bash
-sudo pacman -S grim wl-clipboard gtk-layer-shell wayland wayland-protocols fontconfig
-# Зависимости для записи и редактирования видео
-sudo pacman -S gpu-screen-recorder ffmpeg mpv libepoxy
+```
+┌────────────────────────────────────────────────────────┐
+│                   Flutter UI Layer                     │
+│  - Capture overlays, editors, OCR review, color & HUD  │
+└───────────────────────────▲────────────────────────────┘
+                            │ flutter_rust_bridge
+┌───────────────────────────▼────────────────────────────┐
+│                    Rust Workspace                      │
+│  - capture: Wayland capture, PNG, QR, scroll stitching │
+│  - ocr: Offline PP-OCRv6 text detection & recognition  │
+└───────────────────────────▲────────────────────────────┘
+                            │ D-Bus (top.remya.Core1)
+┌───────────────────────────▼────────────────────────────┐
+│                   Remya Core (remyad)                  │
+│  - Shared theme tokens, fonts & app preferences        │
+└────────────────────────────────────────────────────────┘
 ```
 
-- Соседняя копия `../remya-core` на теге `v0.3.0` с пакетами `packages/remya_client` и `packages/remya_ui`.
+- **Структура каталогов**:
+  - `lib/main.dart` и `lib/app.dart`: разбор подкоманд, резидентный запуск и сборка корневой темы.
+  - `lib/features/`: интерфейс Flutter, состояние и контроллеры по функциям (`screenshot`, `image_editor`, `text_recognition`, `recording`, `video_editor`, `color_picker`, `settings`, `capture_controls`).
+  - `lib/src/rust/`: крейты Rust (`capture`, `ocr`, `core`).
+  - `linux/`: нативный раннер GTK / Wayland и упаковка для рабочего стола (`remya-screen-capture.json`, `.desktop`).
+  - `showcase/`: генератор изображений README; см. [showcase/README.md](../showcase/README.md).
+  - `tool/install.py`: вспомогательный скрипт установки XDG.
+
+### Требования и подготовка
+
+- FVM с SDK Flutter, зафиксированным в [`.fvmrc`](../.fvmrc)
+- Инструменты Rust (редакция `2024`) под управлением `rustup`
+- При разработке соседний checkout `../remya-core` на `v0.3.0`, откуда берутся `packages/remya_client` и `packages/remya_ui` (собранным выпускам соседний исходный checkout не нужен)
+- Установленный и включённый **Remya Core** во время работы
+- Зависимости выполнения и нативной сборки в Arch Linux:
+
+| Зависимость | Назначение |
+|:---------- |:------- |
+| `grim`, `wl-clipboard` | Запасной захват экрана Wayland и работа с буфером обмена |
+| `gtk-layer-shell`, `wayland`, `wayland-protocols` | Оверлеи layer-shell и нативный раннер Wayland |
+| `fontconfig` | Поиск системных шрифтов для выбора шрифта в редакторе |
+| `gpu-screen-recorder` | Аппаратно ускоренная запись экрана |
+| `ffmpeg`, `mpv`, `libepoxy` | Предпросмотр видео, миниатюры шкалы времени и экспорт в несколько форматов |
 
 ```bash
 fvm install
 fvm flutter pub get
 ```
 
-После изменения API Rust-моста перегенерируйте привязки с помощью `flutter_rust_bridge_codegen` 2.13.0 и выполните `fvm dart format lib/src/rust_bridge`.
+После изменения API моста Rust заново создайте привязки `flutter_rust_bridge_codegen` 2.13.0 командой `flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml`, затем выполните `cargo fmt --all` и `fvm dart format lib/src/rust_bridge`.
 
 ### Проверка и локальная установка
 
 ```bash
-# Форматирование, статический анализ и тесты Dart
+# Форматирование Dart, статический анализ и тесты
 fvm dart format --output=none --set-exit-if-changed lib test
 fvm flutter analyze
 fvm flutter test
 
-# Форматирование, линтер и тесты Rust
+# Форматирование Rust, линты и тесты
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# Отладочная сборка для Linux
+# Отладочная сборка Linux
 fvm flutter build linux --debug
 
-# Релизная сборка и установка в локальные каталоги XDG
+# Выпускная сборка и установка в локальные каталоги XDG
 fvm flutter build linux --release
-python3 tool/install.py
+python tool/install.py
 ```
 
 ## 📜 Лицензия
 
-Проект распространяется под лицензией [PolyForm Noncommercial License 1.0.0](../LICENSE).
+Проект публикуется по лицензии [PolyForm Noncommercial License 1.0.0](../LICENSE). Уведомления о сторонних компонентах лежат в `assets/licenses/`.
