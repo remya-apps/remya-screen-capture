@@ -57,7 +57,15 @@ class InstallTest(unittest.TestCase):
                 ROOT / "linux/packaging/remya-screen-capture.json"
             ).read_bytes())
             entry = (data / f"applications/{installer.PACKAGE}.desktop").read_text()
-            self.assertIn("Actions=PickColor;ExtractText;settings;", entry)
-            self.assertIn("[Desktop Action settings]", entry)
-            self.assertIn(f'Exec=/usr/bin/env "{data}/remya/{installer.APP_ID}/{installer.APP_ID}" --settings', entry)
+            self.assertIn("Actions=CaptureScreen;PickColor;ExtractText;ScanQr;settings;", entry)
+            executable = data / "remya" / installer.APP_ID / installer.APP_ID
+            for action, command in (
+                ("CaptureScreen", "screen"),
+                ("PickColor", "color"),
+                ("ExtractText", "text"),
+                ("ScanQr", "qr"),
+                ("settings", "--settings"),
+            ):
+                section = entry.split(f"[Desktop Action {action}]\n", 1)[1].split("\n[", 1)[0]
+                self.assertIn(f'Exec=/usr/bin/env "{executable}" {command}\n', section)
             self.assertEqual(json.loads(registration.read_text())["config"], "screen-capture")
