@@ -97,7 +97,6 @@ void main() {
       action: .openOnly,
       layout: .code,
       restoreSymbols: false,
-      defaultTool: .scanQr,
       model: .medium,
       source: .modelScope,
     );

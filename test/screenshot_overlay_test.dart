@@ -250,7 +250,9 @@ void main() {
       expect(session.mode, CaptureMode.window);
       await tester.pump();
       expect(find.text('Full screen'), findsNothing);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       expect(session.mode, CaptureMode.region);
       await tester.pump();
 
@@ -275,7 +277,6 @@ void main() {
       final mouse = await tester.startGesture(
         const Offset(240, 200),
         kind: PointerDeviceKind.mouse,
-        buttons: kSecondaryMouseButton,
       );
       expect(session.confinedOutput, output);
       await tester.pump();
@@ -290,56 +291,105 @@ void main() {
     },
   );
 
-  for (final mode in [CaptureMode.region, CaptureMode.window]) {
-    testWidgets(
-      '${mode.name} right-click pins the target until Scan QR is confirmed',
-      (tester) async {
-        final requests = <CaptureRequest>[];
-        final (:session, :output) = await _pumpSingleOverlay(
-          tester,
-          onCapture: requests.add,
-        );
-        session.changeMode(mode);
-        await tester.pump();
-        final mouse = await tester.startGesture(
-          const Offset(260, 220),
-          kind: PointerDeviceKind.mouse,
-          buttons: kSecondaryMouseButton,
-        );
-        await mouse.up();
-        await tester.pump();
-        expect(requests, isEmpty);
-        expect(session.toolSelection, isTrue);
-
-        session.hover(
-          output,
-          const Offset(900, 600),
-          output.monitor.bounds.size,
-        );
-        final scan = find.widgetWithText(CaptureButton, 'Scan QR');
-        expect(scan, findsOneWidget);
-        await tester.tap(scan);
-        expect(requests.single.action, CaptureAction.scanQr);
-        if (mode == .window) {
-          expect(requests.single.window?.id, 'a');
-          expect(session.request(.extractText).window, isNull);
-          expect(session.request(.extractText).rect, session.selection);
-          expect(find.text('Nudge'), findsNothing);
-        } else {
-          expect(requests.single.window, isNull);
-          expect(requests.single.rect, Offset.zero & output.size);
-        }
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.pump();
-        expect(scan, findsNothing);
-        expect(requests, hasLength(1));
-      },
-    );
-  }
-
-  testWidgets('primary drag offers copy/edit and secondary drag offers tools', (
+  testWidgets('the top bar and Tab switch between the four capture modes', (
     tester,
   ) async {
+    final (:session, output: _) = await _pumpSingleOverlay(tester);
+    for (final mode in [
+      CaptureMode.window,
+      CaptureMode.text,
+      CaptureMode.qr,
+      CaptureMode.region,
+    ]) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      expect(session.mode, mode);
+    }
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect(session.mode, CaptureMode.qr);
+    await tester.pump();
+    for (final (label, mode) in [
+      ('Text', CaptureMode.text),
+      ('Window', CaptureMode.window),
+      ('Region', CaptureMode.region),
+      ('QR code', CaptureMode.qr),
+    ]) {
+      await tester.tap(find.text(label).first);
+      await tester.pump();
+      expect(session.mode, mode);
+    }
+    expect(find.text('Scan'), findsOneWidget);
+    expect(find.text('Tools'), findsNothing);
+  });
+
+  testWidgets('QR mode scans a drag, a clicked window, or an adjusted region', (
+    tester,
+  ) async {
+    final requests = <CaptureRequest>[];
+    final (:session, :output) = await _pumpSingleOverlay(
+      tester,
+      mode: .qr,
+      onCapture: requests.add,
+    );
+    final drag = await tester.startGesture(
+      const Offset(240, 200),
+      kind: PointerDeviceKind.mouse,
+    );
+    await drag.moveTo(const Offset(440, 360));
+    await drag.up();
+    await tester.pump();
+    expect(requests.single.action, CaptureAction.scanQr);
+    expect(requests.single.rect, const Rect.fromLTRB(360, 300, 660, 540));
+    expect(requests.single.window, isNull);
+    session.clearSelection();
+    await tester.pump();
+
+    await tester.tapAt(const Offset(300, 300), kind: PointerDeviceKind.mouse);
+    expect(requests, hasLength(2));
+    expect(requests.last.action, CaptureAction.scanQr);
+    session.selectClicked();
+    expect(
+      session.request(.scanQr).rect,
+      const Rect.fromLTRB(15, 45, 765, 645),
+    );
+    session.clearSelection();
+    await tester.pump();
+
+    // A right drag does nothing; the tools are on the top bar.
+    final right = await tester.startGesture(
+      const Offset(240, 200),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await right.moveTo(const Offset(440, 360));
+    await right.up();
+    await tester.pump();
+    expect(session.selection, isNull);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    final adjust = await tester.startGesture(
+      const Offset(240, 200),
+      kind: PointerDeviceKind.mouse,
+    );
+    await adjust.moveTo(const Offset(440, 360));
+    await adjust.up();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(requests, hasLength(2));
+    final scan = find.widgetWithText(CaptureButton, 'Scan QR');
+    expect(scan, findsOneWidget);
+    expect(find.widgetWithText(CaptureButton, 'Extract text'), findsNothing);
+    expect(find.text('Copy'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(requests.last.action, CaptureAction.scanQr);
+    await tester.tap(scan);
+    expect(requests.last.action, CaptureAction.scanQr);
+    expect(requests.last.rect, session.selection);
+    expect(output, session.active);
+  });
+
+  testWidgets('a region drag offers copy and edit', (tester) async {
     final requests = <CaptureRequest>[];
     final (:session, :output) = await _pumpSingleOverlay(
       tester,
@@ -352,7 +402,6 @@ void main() {
     await primary.moveTo(const Offset(440, 360));
     await primary.up();
     await tester.pump();
-    expect(session.toolSelection, isFalse);
     expect(find.text('Copy'), findsNWidgets(2));
     expect(find.text('Edit'), findsNWidgets(2));
     expect(find.text('Scan QR'), findsNothing);
@@ -363,38 +412,10 @@ void main() {
     expect(requests.last.rect, const Rect.fromLTRB(360, 300, 660, 540));
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(requests.last.action, CaptureAction.edit);
-    session.clearSelection();
-    await tester.pump();
-
-    final selection = await tester.startGesture(
-      const Offset(240, 200),
-      kind: PointerDeviceKind.mouse,
-      buttons: kSecondaryMouseButton,
-    );
-    await selection.moveTo(const Offset(440, 360));
-    await selection.up();
-    await tester.pump();
-    expect(session.confinedOutput, isNull);
-    expect(session.toolSelection, isTrue);
-    expect(find.text('Scan QR'), findsNWidgets(2));
-    expect(find.text('Copy'), findsNothing);
-    expect(session.selection, const Rect.fromLTRB(360, 300, 660, 540));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    final count = requests.length;
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    expect(requests, hasLength(count));
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(requests.last.rect, const Rect.fromLTRB(361, 300, 661, 540));
-    expect(requests.last.action, CaptureAction.extractText);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
-    expect(requests.last.action, CaptureAction.scanQr);
-    session.setDefaultTool(.scanQr);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    expect(requests.last.action, CaptureAction.scanQr);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyT);
-    expect(requests.last.action, CaptureAction.extractText);
+    expect(find.text('Scan QR'), findsNothing);
 
     final hintSurface = find.ancestor(
       of: find.text('Keep ratio'),
@@ -437,9 +458,7 @@ void main() {
       mode: .text,
       onCapture: requests.add,
     );
-    expect(find.text('Extract text'), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    expect(session.mode, CaptureMode.text);
+    expect(find.text('Copy text'), findsOneWidget);
 
     Future<void> drag() async {
       final gesture = await tester.startGesture(
@@ -459,14 +478,17 @@ void main() {
     await drag();
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     expect(requests, hasLength(1));
-    expect(session.toolSelection, isTrue);
+    expect(find.widgetWithText(CaptureButton, 'Extract text'), findsOneWidget);
+    expect(find.widgetWithText(CaptureButton, 'Scan QR'), findsNothing);
     final selection = session.selection!;
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     expect(session.selection, selection.shift(const Offset(1, 0)));
     session.clearSelection();
+    await tester.pump();
 
     // A click reads the window under the pointer from the frozen picture.
-    await tester.tapAt(const Offset(100, 100), kind: PointerDeviceKind.mouse);
+    await tester.tapAt(const Offset(300, 300), kind: PointerDeviceKind.mouse);
+    expect(requests, hasLength(2));
     expect(requests.last.action, CaptureAction.extractText);
     session.selectClicked();
     final request = session.request(.extractText);
@@ -632,7 +654,6 @@ void main() {
       left,
       const Offset(900, 100),
       viewport,
-      true,
       confinePointer: true,
     );
     expect(session.confinedOutput, left);
@@ -650,10 +671,9 @@ void main() {
     expect(session.confinedOutput, isNull);
     expect(session.request(CaptureAction.copy).output, left);
     expect(session.selection, const Rect.fromLTRB(1350, 150, 1440, 347));
-    expect(session.toolSelection, isTrue);
     session.clearSelection();
 
-    session.startDrag(left, const Offset(950, 140), viewport, false);
+    session.startDrag(left, const Offset(950, 140), viewport);
     expect(session.endDrag(left, const Offset(985, 140), viewport), isNull);
     expect(session.active, left);
     expect(session.selection, isNull);
@@ -661,7 +681,6 @@ void main() {
       left,
       const Offset(950, 140),
       viewport,
-      false,
       confinePointer: true,
     );
     session.updateDrag(left, const Offset(970, 200), viewport);

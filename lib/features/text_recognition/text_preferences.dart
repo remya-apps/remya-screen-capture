@@ -5,9 +5,6 @@ import 'text_models.dart';
 
 enum TextAction { copyAndShow, copyOnly, openOnly }
 
-/// The tool that Enter and a right click without dragging run.
-enum SelectionTool { extractText, scanQr }
-
 const textPreferencesKey = 'text-recognition';
 
 class TextPreferences {
@@ -15,7 +12,6 @@ class TextPreferences {
     this.action = .copyAndShow,
     this.layout,
     this.restoreSymbols = true,
-    this.defaultTool = .extractText,
     this.model = .small,
     this.source = .huggingFace,
   });
@@ -25,7 +21,6 @@ class TextPreferences {
   /// Null picks the layout from the recognized text.
   final TextLayout? layout;
   final bool restoreSymbols;
-  final SelectionTool defaultTool;
   final TextModel model;
   final ModelSource source;
 
@@ -34,7 +29,6 @@ class TextPreferences {
       'action': final String action,
       'layout': final String layout,
       'restoreSymbols': final bool restoreSymbols,
-      'defaultTool': final String defaultTool,
       'model': final String model,
       'source': final String source,
     }) {
@@ -43,7 +37,6 @@ class TextPreferences {
           action: TextAction.values.byName(action),
           layout: layout == 'auto' ? null : TextLayout.values.byName(layout),
           restoreSymbols: restoreSymbols,
-          defaultTool: SelectionTool.values.byName(defaultTool),
           model: TextModel.values.byName(model),
           source: ModelSource.values.byName(source),
         );
@@ -60,7 +53,6 @@ class TextPreferences {
     'action': action.name,
     'layout': layout?.name ?? 'auto',
     'restoreSymbols': restoreSymbols,
-    'defaultTool': defaultTool.name,
     'model': model.name,
     'source': source.name,
   };

@@ -211,27 +211,6 @@ class _TextSettingsPageState extends State<TextSettingsPage> {
           ],
         ),
         SettingsGroup(
-          title: 'Right-click tools',
-          children: [
-            SettingRow(
-              id: 'text-default-tool',
-              label: const SettingLabel(
-                'Default tool',
-                description:
-                    'Runs on Enter and on right-click without dragging',
-              ),
-              control: SettingsSegmentedButton<SelectionTool>.choices(
-                choices: const {
-                  .extractText: 'Extract text',
-                  .scanQr: 'Scan QR',
-                },
-                selected: preferences.defaultTool,
-                onSelected: choose('defaultTool'),
-              ),
-            ),
-          ],
-        ),
-        SettingsGroup(
           title: 'Models',
           trailing: TextButton(
             onPressed: () => unawaited(_openFolder()),

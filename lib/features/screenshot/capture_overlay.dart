@@ -10,7 +10,6 @@ import '../capture_controls/capture_labels.dart';
 import '../capture_controls/capture_selection.dart';
 import '../color_picker/color_data.dart';
 import '../color_picker/color_loupe.dart';
-import '../text_recognition/text_preferences.dart';
 import 'capture_geometry.dart';
 import 'capture_session.dart';
 import 'text_extraction.dart';
@@ -100,16 +99,12 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
     }
     if (session.busy || session.dragging) return .ignored;
     final keyboard = HardwareKeyboard.instance;
-    if (const SingleActivator(
-          .tab,
-          includeRepeats: false,
-        ).accepts(event, keyboard) &&
+    if (key == LogicalKeyboardKey.tab &&
+        event is KeyDownEvent &&
         _focus.hasPrimaryFocus &&
         session.scroll == null &&
-        session.selection == null &&
-        session.mode != .color &&
-        session.mode != .text) {
-      session.cycleMode();
+        session.selection == null) {
+      session.cycleMode(backward: keyboard.isShiftPressed);
       return .handled;
     }
     final move = switch (key) {
@@ -147,28 +142,12 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
         (_focus.hasPrimaryFocus || session.scroll != null)) {
       if (session.scroll != null) {
         widget.onDone();
-      } else if (session.mode == .text && session.selection == null) {
+      } else if (session.mode.action != null && session.selection == null) {
         return .ignored;
       } else if (session.mode != .window || session.hoveredWindow != null) {
-        widget.onCapture(
-          session.request(session.toolSelection ? session.toolAction : .edit),
-        );
+        widget.onCapture(session.request(session.mode.action ?? .edit));
       }
       return .handled;
-    }
-    if (session.toolSelection && _focus.hasPrimaryFocus) {
-      for (final (shortcut, action) in const [
-        (LogicalKeyboardKey.keyT, CaptureAction.extractText),
-        (LogicalKeyboardKey.keyQ, CaptureAction.scanQr),
-      ]) {
-        if (SingleActivator(
-          shortcut,
-          includeRepeats: false,
-        ).accepts(event, keyboard)) {
-          widget.onCapture(session.request(action));
-          return .handled;
-        }
-      }
     }
     if (const SingleActivator(
           .keyC,
@@ -177,7 +156,6 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
         ).accepts(event, keyboard) &&
         _focus.hasPrimaryFocus &&
         session.scroll == null &&
-        !session.toolSelection &&
         (session.mode == .region ||
             session.mode == .window && session.hoveredWindow != null)) {
       widget.onCapture(session.request(.copy));
@@ -345,8 +323,7 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                         }
                         if (_pointerId != null ||
                             selection != null ||
-                            (event.buttons != kPrimaryMouseButton &&
-                                event.buttons != kSecondaryMouseButton)) {
+                            event.buttons != kPrimaryMouseButton) {
                           return;
                         }
                         _focus.requestFocus();
@@ -354,7 +331,6 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                           output,
                           event.localPosition,
                           size,
-                          event.buttons == kSecondaryMouseButton,
                           confinePointer: event.kind == .mouse,
                         );
                         if (accepted) _pointerId = event.pointer;
@@ -485,7 +461,7 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                   selection: selection,
                   badge: windowBadge ?? CaptureSizeBadge(pixelSelection!.size),
                   resizable: session.mode.draws,
-                  tools: session.toolSelection ? session.defaultTool : null,
+                  action: session.mode.action,
                   extraction: extraction,
                   busy: session.busy,
                   onCancel: widget.onBack,
@@ -584,7 +560,7 @@ class _ModeToolbar extends StatelessWidget {
       onPanEnd: (_) => onDragEnd(),
       onPanCancel: onDragEnd,
       child: CaptureSurface(
-        padding: mode == .color || mode == .text
+        padding: mode == .color
             ? const .symmetric(horizontal: 18, vertical: 9)
             : const .all(9),
         child: Wrap(
@@ -604,16 +580,6 @@ class _ModeToolbar extends StatelessWidget {
               const CaptureHint('Shift+LMB', 'Pick & keep'),
               const CaptureHint('Scroll', 'Zoom'),
               const CaptureHint('F', 'Format'),
-            ] else if (mode == .text) ...[
-              const CaptureIcon(.extractText),
-              Text(
-                'Extract text',
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-              const CaptureDivider(),
-              const CaptureHint('Drag', 'Select and copy'),
-              const CaptureHint('Click', 'Window under pointer'),
-              const CaptureHint('Shift', 'Adjust before copying'),
             ] else ...[
               CaptureSegmentedControl(
                 segments: const [
@@ -627,16 +593,38 @@ class _ModeToolbar extends StatelessWidget {
                     'Window',
                     icon: CaptureIcon.segmentWindow(),
                   ),
+                  CaptureSegment(
+                    CaptureMode.text,
+                    'Text',
+                    icon: CaptureIcon.segmentText(),
+                  ),
+                  CaptureSegment(
+                    CaptureMode.qr,
+                    'QR code',
+                    icon: CaptureIcon.segmentQr(),
+                  ),
                 ],
                 value: mode,
                 onChanged: onChanged,
               ),
               const CaptureDivider(),
-              if (mode == .window) ...const [
-                CaptureHint('Click', 'Copy'),
-                CaptureHint('Enter', 'Edit'),
-              ],
-              CaptureHint(mode == .region ? 'RMB' : 'Right click', 'Tools'),
+              ...switch (mode) {
+                .window => const [
+                  CaptureHint('Click', 'Copy'),
+                  CaptureHint('Enter', 'Edit'),
+                ],
+                .text => const [
+                  CaptureHint('Drag', 'Copy text'),
+                  CaptureHint('Click', 'Window'),
+                  CaptureHint('Shift', 'Adjust first'),
+                ],
+                .qr => const [
+                  CaptureHint('Drag', 'Scan'),
+                  CaptureHint('Click', 'Window'),
+                  CaptureHint('Shift', 'Adjust first'),
+                ],
+                _ => const <Widget>[],
+              },
               const CaptureHint('Tab', 'Switch'),
             ],
             const CaptureHint('Esc', 'Cancel'),
@@ -704,7 +692,7 @@ class _SelectionTools extends StatelessWidget {
     required this.selection,
     required this.badge,
     required this.resizable,
-    required this.tools,
+    required this.action,
     required this.extraction,
     required this.busy,
     required this.onCancel,
@@ -718,8 +706,8 @@ class _SelectionTools extends StatelessWidget {
   final Widget badge;
   final bool resizable;
 
-  /// The default tool of a tool selection.
-  final SelectionTool? tools;
+  /// The text or QR action of the selection, or null for copy and edit.
+  final CaptureAction? action;
   final TextExtraction? extraction;
   final bool busy;
   final VoidCallback onCancel;
@@ -728,27 +716,10 @@ class _SelectionTools extends StatelessWidget {
   final VoidCallback onDownloadModel;
   final VoidCallback onTextSettings;
 
-  Widget _toolButton(SelectionTool tool) => CaptureButton(
-    label: switch (tool) {
-      .extractText => 'Extract text',
-      .scanQr => 'Scan QR',
-    },
-    icon: CaptureIcon(switch (tool) {
-      .extractText => .extractText,
-      .scanQr => .qrScanner,
-    }),
-    variant: tool == tools ? .filled : .tonal,
-    onPressed: busy
-        ? null
-        : () => onCapture(switch (tool) {
-            .extractText => .extractText,
-            .scanQr => .scanQr,
-          }),
-  );
-
   @override
   Widget build(BuildContext context) {
-    final extractFirst = tools == .extractText;
+    final action = this.action;
+    final actionLabel = action == .scanQr ? 'Scan QR' : 'Extract text';
     return CustomMultiChildLayout(
       delegate: _SelectionToolsLayout(selection),
       children: [
@@ -777,7 +748,7 @@ class _SelectionTools extends StatelessWidget {
                     crossAxisAlignment: .center,
                     spacing: 4,
                     runSpacing: 4,
-                    children: tools != null
+                    children: action != null
                         ? [
                             CaptureButton(
                               label: 'Cancel',
@@ -785,8 +756,13 @@ class _SelectionTools extends StatelessWidget {
                               icon: const CaptureIcon(.close),
                               onPressed: busy ? null : onCancel,
                             ),
-                            _toolButton(extractFirst ? .scanQr : .extractText),
-                            _toolButton(extractFirst ? .extractText : .scanQr),
+                            CaptureButton(
+                              label: actionLabel,
+                              icon: CaptureIcon(
+                                action == .scanQr ? .qrScanner : .extractText,
+                              ),
+                              onPressed: busy ? null : () => onCapture(action),
+                            ),
                           ]
                         : [
                             CaptureToggleChip(
@@ -832,16 +808,9 @@ class _SelectionTools extends StatelessWidget {
                         const CaptureHint('Esc', 'Back to selection'),
                       ],
                       null => [
-                        if (tools != null) ...[
-                          CaptureHint(
-                            extractFirst ? 'Enter / T' : 'T',
-                            'Extract text',
-                          ),
-                          CaptureHint(
-                            extractFirst ? 'Q' : 'Enter / Q',
-                            'Scan QR',
-                          ),
-                        ] else ...const [
+                        if (action != null)
+                          CaptureHint('Enter', actionLabel)
+                        else ...const [
                           CaptureHint('Ctrl+C', 'Copy'),
                           CaptureHint('Enter', 'Edit'),
                         ],

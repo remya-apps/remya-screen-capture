@@ -215,13 +215,11 @@ void main() {
     await tapShown(tester, find.text('Auto'));
     await tapShown(tester, find.text('Paragraph').last);
     await tapShown(tester, switchOf('text-restore-symbols'));
-    await tapShown(tester, find.text('Scan QR'));
     await tapShown(tester, find.text('ModelScope'));
     expect(text(), {
       'action': 'openOnly',
       'layout': 'paragraph',
       'restoreSymbols': false,
-      'defaultTool': 'scanQr',
       'model': 'small',
       'source': 'modelScope',
     });

@@ -84,6 +84,12 @@ class CaptureIcon extends StatelessWidget {
 
   const CaptureIcon.segmentWindow({super.key}) : _symbol = .window, _size = 18;
 
+  const CaptureIcon.segmentText({super.key})
+    : _symbol = .extractText,
+      _size = 18;
+
+  const CaptureIcon.segmentQr({super.key}) : _symbol = .qrScanner, _size = 18;
+
   const CaptureIcon.segmentColor({super.key}) : _symbol = .colorize, _size = 18;
 
   const CaptureIcon.swatchAdd({super.key}) : _symbol = .add, _size = 16;

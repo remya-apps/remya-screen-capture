@@ -274,13 +274,6 @@ class _CaptureHostState extends State<CaptureHost>
       }
       _session = session;
       handedOff = true;
-      unawaited(
-        _textPreferences.then((preferences) {
-          if (_session == session) {
-            session.setDefaultTool(preferences.defaultTool);
-          }
-        }),
-      );
       for (final output in frozen) {
         final id = await openCaptureWindow('overlay', output: output.name);
         if (!_current(revision)) {
@@ -651,9 +644,10 @@ return "pending"
     final session = _session;
     if (session == null || session.busy || session.scroll != null) return;
     final revision = _revision;
-    if (request.action == .extractText) {
+    // A click reads text or QR codes of the window under it.
+    if (request.action case final action && (.extractText || .scanQr)) {
       session.selectClicked();
-      request = session.request(.extractText);
+      request = session.request(action);
     }
     session.setBusy(true);
     try {

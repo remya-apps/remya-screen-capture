@@ -326,7 +326,6 @@
         "action": "copyAndShow",
         "layout": "auto",
         "restoreSymbols": true,
-        "defaultTool": "extractText",
         "model": "small",
         "source": "huggingFace"
       },
@@ -352,12 +351,6 @@
           "restoreSymbols": {
             "type": "boolean"
           },
-          "defaultTool": {
-            "enum": [
-              "extractText",
-              "scanQr"
-            ]
-          },
           "model": {
             "enum": [
               "tiny",
@@ -376,7 +369,6 @@
           "action",
           "layout",
           "restoreSymbols",
-          "defaultTool",
           "model",
           "source"
         ],
