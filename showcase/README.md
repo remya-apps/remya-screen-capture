@@ -1,18 +1,31 @@
-# Screen Capture showcase
+# README Showcase
 
-Run from the repository root with the FVM toolchain, the sibling Core checkout,
-the Inter system font, and Xvfb installed.
+Every image in the README's Features section is rendered from this app's real widgets with sample data. When the UI changes, regenerate them instead of editing images by hand.
+
+## Regenerate
+
+Requirements: the pinned FVM toolchain and the Inter system font (`fc-match Inter`). No accounts, running services, or desktop session are needed.
 
 ```bash
-fvm flutter pub get
-fvm flutter build linux --debug --target showcase/render.dart
-dbus-run-session -- xvfb-run -a env -u WAYLAND_DISPLAY GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 \
-  build/linux/x64/debug/bundle/remya_screen_capture --settings
+fvm flutter test showcase
 ```
 
-The Linux Flutter renderer uses the real region overlay and its selection model
-to export `region-copy-edit.png` and `region-scan-qr.png`. The trail card and
-its `https://example.com` QR code are sample content.
+Render one group with a single `*_test.dart` file. These tests live outside `test/`, so the normal suite and CI never run them.
 
-The other PNGs are existing documentation artwork for the annotation editor,
-video editor, and color picker.
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `support.dart` | Fonts, theme, capture, and the light/dark SVG writer |
+| `samples.dart` | Sample data and fake backends shared by all scenes |
+| `*_test.dart` | One file per image group |
+| `images/` | Committed output, one `<name>.svg` per image |
+| `out/` | Ignored scratch output (generated artwork, drafts) |
+
+Each image is one SVG holding a light and a dark PNG at 2x, switched with `prefers-color-scheme`, so GitHub shows the reader's theme. Its `width` and `height` are logical pixels.
+
+## Review before committing
+
+- Open the changed SVGs in a browser in both light and dark mode.
+- Look for clipped content, placeholder text (`—`, `N/A`, `Unavailable`), missing icons, and square boxes from unloaded fonts.
+- Check that the README references only files that exist in `images/`, and every image is used.

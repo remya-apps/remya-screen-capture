@@ -259,4 +259,46 @@ void main() {
     expect(rect, small.shift(const Offset(20, 20)));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Capture buttons inherit the theme font family', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(
+          textTheme: const TextTheme(
+            labelLarge: TextStyle(
+              fontFamily: 'Inter',
+              fontFamilyFallback: ['Noto Sans CJK SC'],
+            ),
+          ),
+        ),
+        home: Scaffold(
+          body: Row(
+            children: [
+              CaptureButton(label: 'Copy', onPressed: () {}),
+              CaptureSegmentedControl<String>(
+                segments: const [
+                  CaptureSegment('a', 'Region'),
+                  CaptureSegment('b', 'Window'),
+                ],
+                value: 'a',
+                onChanged: (_) {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    for (final label in ['Copy', 'Region']) {
+      final button = tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text(label),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      final style = button.style?.textStyle?.resolve({});
+      expect(style?.fontFamily, 'Inter');
+      expect(style?.fontFamilyFallback, ['Noto Sans CJK SC']);
+    }
+  });
 }

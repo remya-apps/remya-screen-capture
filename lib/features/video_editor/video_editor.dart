@@ -18,6 +18,23 @@ import 'video_media.dart';
 part 'video_editor_timeline.dart';
 part 'video_export_panel.dart';
 
+/// Sample media and preview content injected by tests or the README showcase.
+class VideoEditorPreview {
+  const VideoEditorPreview({
+    required this.media,
+    required this.frames,
+    required this.frame,
+    this.trim,
+    this.position = Duration.zero,
+  });
+
+  final VideoMedia media;
+  final List<Uint8List?> frames;
+  final Widget frame;
+  final VideoRange? trim;
+  final Duration position;
+}
+
 class VideoEditor extends StatefulWidget {
   const VideoEditor({
     super.key,
@@ -26,6 +43,7 @@ class VideoEditor extends StatefulWidget {
     required this.microphone,
     this.microphoneAudioSlot,
     this.warning,
+    this.preview,
     required this.onClose,
     required this.closeRequests,
     required this.onMoveWindow,
@@ -36,6 +54,7 @@ class VideoEditor extends StatefulWidget {
   final bool microphone;
   final int? microphoneAudioSlot;
   final String? warning;
+  final VideoEditorPreview? preview;
   final VoidCallback onClose;
   final Listenable closeRequests;
   final VoidCallback onMoveWindow;
@@ -94,7 +113,24 @@ class _VideoEditorState extends State<VideoEditor> {
   void initState() {
     super.initState();
     widget.closeRequests.addListener(_requestClose);
-    unawaited(_load());
+    if (widget.preview case final preview?) {
+      final media = preview.media;
+      _media = media;
+      final trim = VideoTrim(media.duration, media.frameDuration);
+      if (preview.trim case final range?) {
+        trim.range = range;
+      }
+      _trim = trim;
+      for (var i = 0; i < _frames.length && i < preview.frames.length; i++) {
+        _frames[i] = preview.frames[i];
+      }
+      _position.value = preview.position;
+      _systemAudio = _systemTrack != null;
+      _microphone = _microphoneTrack != null;
+      _ready = true;
+    } else {
+      unawaited(_load());
+    }
   }
 
   Future<void> _load() async {
@@ -752,7 +788,9 @@ class _VideoEditorState extends State<VideoEditor> {
                     child: Stack(
                       fit: .expand,
                       children: [
-                        if (video != null && error == null)
+                        if (widget.preview case final preview?)
+                          preview.frame
+                        else if (video != null && error == null)
                           Video(
                             controller: video,
                             controls: NoVideoControls,

@@ -21,7 +21,8 @@ class CaptureIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final active = selected == true;
     return CaptureTooltip(
       label: label,
@@ -30,7 +31,7 @@ class CaptureIconButton extends StatelessWidget {
         isSelected: selected,
         onPressed: onPressed,
         style: _style(
-          colors,
+          theme,
           background: active ? colors.primary : Colors.transparent,
           foreground: active ? colors.onPrimary : colors.onSurfaceVariant,
           height: 40,
@@ -62,7 +63,8 @@ class CaptureButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final (background, foreground) = switch (variant) {
       .filled => (colors.primary, colors.onPrimary),
       .tonal => (colors.secondaryContainer, colors.onSecondaryContainer),
@@ -72,7 +74,7 @@ class CaptureButton extends StatelessWidget {
     return FilledButton(
       onPressed: onPressed,
       style: _style(
-        colors,
+        theme,
         background: background,
         foreground: foreground,
         height: 40,
@@ -100,13 +102,14 @@ class CaptureToggleChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Semantics(
       toggled: selected,
       child: FilledButton(
         onPressed: onChanged == null ? null : () => onChanged!(!selected),
         style: _style(
-          colors,
+          theme,
           background: selected
               ? colors.primary
               : colors.surfaceContainerHighest,
@@ -184,14 +187,15 @@ class _SegmentButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Semantics(
       selected: selected,
       inMutuallyExclusiveGroup: true,
       child: FilledButton(
         onPressed: onPressed,
         style: _style(
-          colors,
+          theme,
           background: selected
               ? colors.primary
               : colors.surfaceContainerHighest,
@@ -242,7 +246,8 @@ class _CaptureDropdownState<T extends Object>
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final options = widget.options;
     return MenuAnchor(
       childFocusNode: _focus,
@@ -264,7 +269,7 @@ class _CaptureDropdownState<T extends Object>
               : () =>
                     controller.isOpen ? controller.close() : controller.open(),
           style: _style(
-            colors,
+            theme,
             background: colors.surfaceContainerHighest,
             foreground: colors.onSurface,
             height: 36,
@@ -354,7 +359,7 @@ class _ButtonLabel extends StatelessWidget {
 }
 
 ButtonStyle _style(
-  ColorScheme colors, {
+  ThemeData theme, {
   required Color background,
   required Color foreground,
   required double height,
@@ -362,49 +367,59 @@ ButtonStyle _style(
   required BorderRadiusGeometry radius,
   BorderRadiusGeometry? pressedRadius,
   double fontSize = 14,
-}) => ButtonStyle(
-  backgroundColor: .resolveWith(
-    (states) => states.contains(WidgetState.disabled)
-        ? (background == Colors.transparent
-              ? Colors.transparent
-              : colors.onSurface.withValues(alpha: .12))
-        : background,
-  ),
-  foregroundColor: .resolveWith(
-    (states) => states.contains(WidgetState.disabled)
-        ? colors.onSurface.withValues(alpha: .38)
-        : foreground,
-  ),
-  overlayColor: .resolveWith((states) {
-    if (states.contains(WidgetState.pressed) ||
-        states.contains(WidgetState.focused)) {
-      return foreground.withValues(alpha: .12);
-    }
-    return states.contains(WidgetState.hovered)
-        ? foreground.withValues(alpha: .08)
-        : null;
-  }),
-  side: .resolveWith(
-    (states) => states.contains(WidgetState.focused)
-        ? BorderSide(color: foreground)
-        : null,
-  ),
-  shape: .resolveWith(
-    (states) => RoundedRectangleBorder(
-      borderRadius: states.contains(WidgetState.pressed)
-          ? pressedRadius ?? radius
-          : radius,
+}) {
+  final colors = theme.colorScheme;
+  final font = theme.textTheme.labelLarge;
+  return ButtonStyle(
+    backgroundColor: .resolveWith(
+      (states) => states.contains(WidgetState.disabled)
+          ? (background == Colors.transparent
+                ? Colors.transparent
+                : colors.onSurface.withValues(alpha: .12))
+          : background,
     ),
-  ),
-  padding: .all(padding),
-  minimumSize: .all(Size(0, height)),
-  tapTargetSize: .shrinkWrap,
-  visualDensity: .standard,
-  splashFactory: NoSplash.splashFactory,
-  textStyle: .all(
-    TextStyle(fontSize: fontSize, fontWeight: .w500, letterSpacing: 0),
-  ),
-);
+    foregroundColor: .resolveWith(
+      (states) => states.contains(WidgetState.disabled)
+          ? colors.onSurface.withValues(alpha: .38)
+          : foreground,
+    ),
+    overlayColor: .resolveWith((states) {
+      if (states.contains(WidgetState.pressed) ||
+          states.contains(WidgetState.focused)) {
+        return foreground.withValues(alpha: .12);
+      }
+      return states.contains(WidgetState.hovered)
+          ? foreground.withValues(alpha: .08)
+          : null;
+    }),
+    side: .resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          ? BorderSide(color: foreground)
+          : null,
+    ),
+    shape: .resolveWith(
+      (states) => RoundedRectangleBorder(
+        borderRadius: states.contains(WidgetState.pressed)
+            ? pressedRadius ?? radius
+            : radius,
+      ),
+    ),
+    padding: .all(padding),
+    minimumSize: .all(Size(0, height)),
+    tapTargetSize: .shrinkWrap,
+    visualDensity: .standard,
+    splashFactory: NoSplash.splashFactory,
+    textStyle: .all(
+      TextStyle(
+        fontFamily: font?.fontFamily,
+        fontFamilyFallback: font?.fontFamilyFallback,
+        fontSize: fontSize,
+        fontWeight: .w500,
+        letterSpacing: 0,
+      ),
+    ),
+  );
+}
 
 class CaptureSurface extends StatelessWidget {
   const CaptureSurface({
