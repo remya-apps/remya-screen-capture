@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="プラットフォーム: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Flutter-3.50.2-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="ライセンス">
 </p>
@@ -188,7 +188,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ### 技術スタックとアーキテクチャ
 
-- **Flutter**: FVM で `3.47.9` に固定し、Material Design 3 Expressive（`material_ui`）と組み合わせます。
+- **Flutter**: FVM で `3.50.2` に固定し、Material Design 3 Expressive（`material_ui`）と組み合わせます。
 - **Rust**: `2024` edition。ルートの `rust-toolchain.toml` で管理する Cargo workspace です。
 - **FFI**: `capture` と `ocr` の crate を `flutter_rust_bridge` 2.13.0 で橋渡しします。
 - **Wayland**: モニタごとのオーバーレイ、フローティング HUD、装飾のないエディタと設定ウィンドウのための、GTK / `gtk-layer-shell` によるネイティブなマルチウィンドウランナー。

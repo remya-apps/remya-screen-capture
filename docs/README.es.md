@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Plataforma: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Flutter-3.50.2-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="Licencia">
 </p>
@@ -188,7 +188,7 @@ Cubre los valores predeterminados de grabación, los formatos y el historial del
 
 ### Pila tecnológica y arquitectura
 
-- **Flutter**: fijado en `3.47.9` mediante FVM, junto con Material Design 3 Expressive (`material_ui`).
+- **Flutter**: fijado en `3.50.2` mediante FVM, junto con Material Design 3 Expressive (`material_ui`).
 - **Rust**: edición `2024`, gestionada como un workspace de Cargo con el `rust-toolchain.toml` de la raíz.
 - **FFI**: los crates `capture` y `ocr` se conectan mediante `flutter_rust_bridge` 2.13.0.
 - **Wayland**: ejecutor nativo de varias ventanas con GTK / `gtk-layer-shell` para superposiciones por monitor, HUD flotantes y ventanas de editor y ajustes sin decoración.

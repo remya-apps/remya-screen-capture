@@ -1,7 +1,7 @@
 Rust backend third-party notices
 
 Locked Linux dependencies
-Cargo.lock SHA-256: a84e11c9d00da58574fc9c9eea7dc5285985a8782f58fa4dd55b02faefda4692
+Cargo.lock SHA-256: 8b63469fb023d41e92cf2d1acc19ca56fc4121b0f4ab9cf66f6ff8ddfa5d5881
 
 ========================================================================
 addr2line 0.27.1
@@ -691,7 +691,7 @@ LICENSE
    limitations under the License.
 
 ========================================================================
-anyhow 1.0.104
+anyhow 1.0.105
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
@@ -1352,7 +1352,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 
 ========================================================================
-byteorder 1.5.0
+byteorder 1.5.1
 License: Unlicense OR MIT
 
 COPYING
@@ -1388,10 +1388,10 @@ byteorder-lite 0.1.0
 License: Unlicense OR MIT
 
 LICENSE-MIT
-See byteorder 1.5.0, LICENSE-MIT.
+See byteorder 1.5.1, LICENSE-MIT.
 
 ========================================================================
-cc 1.11.3
+cc 1.13.0
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
@@ -1411,7 +1411,7 @@ LICENSE-MIT
 See backtrace 0.3.77, LICENSE-MIT.
 
 ========================================================================
-crc32fast 1.5.5
+crc32fast 1.5.6
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
@@ -2389,7 +2389,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ========================================================================
-find-msvc-tools 0.1.15
+find-msvc-tools 0.1.17
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
@@ -3397,7 +3397,7 @@ hex 0.4.3
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
-See crc32fast 1.5.5, LICENSE-APACHE.
+See crc32fast 1.5.6, LICENSE-APACHE.
 
 LICENSE-MIT
 Copyright (c) 2013-2014 The Rust Project Developers.
@@ -3446,7 +3446,7 @@ libc 0.2.191
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
-See anyhow 1.0.104, LICENSE-APACHE.
+See anyhow 1.0.105, LICENSE-APACHE.
 
 LICENSE-MIT
 Copyright (c) The Rust Project Developers
@@ -3804,10 +3804,10 @@ memchr 2.8.3
 License: Unlicense OR MIT
 
 COPYING
-See byteorder 1.5.0, COPYING.
+See byteorder 1.5.1, COPYING.
 
 LICENSE-MIT
-See byteorder 1.5.0, LICENSE-MIT.
+See byteorder 1.5.1, LICENSE-MIT.
 
 ========================================================================
 miniz_oxide 0.8.9
@@ -4219,7 +4219,7 @@ LICENSE-MIT
 See adler2 2.0.1, LICENSE-MIT.
 
 ========================================================================
-pin-project-lite 0.2.18
+pin-project-lite 0.2.19
 License: Apache-2.0 OR MIT
 
 LICENSE-APACHE
@@ -4510,7 +4510,7 @@ proc-macro2 1.0.107
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
-See anyhow 1.0.104, LICENSE-APACHE.
+See anyhow 1.0.105, LICENSE-APACHE.
 
 LICENSE-MIT
 See adler2 2.0.1, LICENSE-MIT.
@@ -4559,7 +4559,7 @@ quote 1.0.47
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
-See anyhow 1.0.104, LICENSE-APACHE.
+See anyhow 1.0.105, LICENSE-APACHE.
 
 LICENSE-MIT
 See adler2 2.0.1, LICENSE-MIT.
@@ -4974,7 +4974,7 @@ LICENSE-MIT
 See backtrace 0.3.77, LICENSE-MIT.
 
 ========================================================================
-rustc-hash 2.1.3
+rustc-hash 2.1.4
 License: Apache-2.0 OR MIT
 
 LICENSE-MIT
@@ -5385,7 +5385,7 @@ syn 2.0.119
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
-See anyhow 1.0.104, LICENSE-APACHE.
+See anyhow 1.0.105, LICENSE-APACHE.
 
 LICENSE-MIT
 See adler2 2.0.1, LICENSE-MIT.
@@ -5395,7 +5395,7 @@ syn 3.0.10
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
-See anyhow 1.0.104, LICENSE-APACHE.
+See anyhow 1.0.105, LICENSE-APACHE.
 
 LICENSE-MIT
 See adler2 2.0.1, LICENSE-MIT.
@@ -5738,7 +5738,7 @@ unicode-ident 1.0.27
 License: (MIT OR Apache-2.0) AND Unicode-3.0
 
 LICENSE-APACHE
-See anyhow 1.0.104, LICENSE-APACHE.
+See anyhow 1.0.105, LICENSE-APACHE.
 
 LICENSE-MIT
 See adler2 2.0.1, LICENSE-MIT.
@@ -5963,7 +5963,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ========================================================================
-zlib-rs 0.6.8
+zlib-rs 0.6.9
 License: Zlib
 
 LICENSE

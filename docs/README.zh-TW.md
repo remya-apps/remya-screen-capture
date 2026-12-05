@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="平台：Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Flutter-3.50.2-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="授權">
 </p>
@@ -188,7 +188,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ### 技術堆疊與架構
 
-- **Flutter**：透過 FVM 固定為 `3.47.9`，搭配 Material Design 3 Expressive（`material_ui`）。
+- **Flutter**：透過 FVM 固定為 `3.50.2`，搭配 Material Design 3 Expressive（`material_ui`）。
 - **Rust**：`2024` edition，由根目錄 `rust-toolchain.toml` 管理的 Cargo workspace。
 - **FFI**：`capture` 與 `ocr` crate 透過 `flutter_rust_bridge` 2.13.0 橋接。
 - **Wayland**：原生 GTK / `gtk-layer-shell` 多視窗執行器，用於每部顯示器浮層、浮動 HUD，以及無裝飾的編輯器和設定視窗。
