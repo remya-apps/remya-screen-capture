@@ -3,7 +3,7 @@ _upstream_ver=@UPSTREAM_VER@
 pkgver=@PKGVER@
 pkgrel=1
 arch=('x86_64')
-url="https://github.com/remyhuang03/remya-screen-capture"
+url="https://github.com/remya-apps/remya-screen-capture"
 license=('LicenseRef-PolyForm-Noncommercial-1.0.0')
 depends=('remya-core>=@CORE_PKGVER@' 'gtk3' 'gtk-layer-shell' 'wayland' 'hyprland' 'grim>=1.5'
          'wl-clipboard' 'fontconfig' 'gpu-screen-recorder'
