@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/settings_contract.dart';
 import 'package:remya_screen_capture/features/text_recognition/text_layout.dart';
+import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_screen_capture/features/text_recognition/text_models.dart';
 import 'package:remya_screen_capture/features/text_recognition/text_result.dart';
@@ -153,6 +154,97 @@ void main() {
     expect(copied.last, 'better');
     expect(closed, 1);
     await tester.pump(const Duration(seconds: 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('code review colors tokens and keeps uncertain marks', (
+    tester,
+  ) async {
+    _size(tester, TextReviewPanel.size);
+    final requests = <String>[];
+    const plain = (
+      foreground: null,
+      role: null,
+      bold: false,
+      italic: false,
+      underline: false,
+    );
+    final controller = RemyaCodeHighlightController(
+      highlight: (request) async {
+        requests.add(request.text);
+        final lines = request.text.split('\n');
+        return CodeHighlight(
+          language: 'Rust',
+          confidence: .9,
+          styles: const [
+            plain,
+            (
+              foreground: 0xffff0000,
+              role: null,
+              bold: false,
+              italic: false,
+              underline: false,
+            ),
+          ],
+          lines: [
+            for (final line in lines)
+              line.startsWith('if ')
+                  ? [('if', 1), (line.substring(2), 0)]
+                  : line.contains('return')
+                  ? [(line, 1)]
+                  : [(line, 0)],
+          ],
+        );
+      },
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RemyaCodeHighlighter(
+          controller: controller,
+          child: TextReviewPanel(
+            png: _pixel,
+            imageSize: const Size(300, 100),
+            lines: _lines,
+            layout: .code,
+            restoreSymbols: true,
+            model: .small,
+            models: const [TextModel.small],
+            onRecognize: (model) async => _lines,
+            onCopy: (text) async {},
+            onOpenSettings: () async {},
+            onClose: () {},
+            onMoveWindow: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField));
+    final span = field.controller!.buildTextSpan(
+      context: tester.element(find.byType(TextField)),
+      withComposing: false,
+    );
+    final pieces = <String, TextStyle?>{};
+    span.visitChildren((child) {
+      if (child is TextSpan && child.text != null) {
+        pieces[child.text!] = child.style;
+      }
+      return true;
+    });
+    expect(pieces['if']!.color, const Color(0xffff0000));
+    // The uncertain "0" keeps the code color and gains the underline.
+    expect(pieces['0']!.color, const Color(0xffff0000));
+    expect(pieces['0']!.decoration, TextDecoration.underline);
+    expect(find.text('Rust'), findsOneWidget);
+
+    // Edits are highlighted again once typing settles.
+    tester.testTextInput.enterText('if ready {\n    return Ok;\n}');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(requests, hasLength(1));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(requests.last, 'if ready {\n    return Ok;\n}');
     expect(tester.takeException(), isNull);
   });
 

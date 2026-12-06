@@ -1,8 +1,15 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_client/settings_contract.dart';
+import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+final _core = SettingsClient();
+
 /// Shared Remya theme from Core; it keeps the last valid theme on errors.
-final themeController = SettingsThemeController.service();
+final themeController = SettingsThemeController.service(client: _core);
+
+/// Colors recognized code with the shared code theme.
+final codeHighlighter = RemyaCodeHighlightController.service(_core);
 RemyaTheme? _themeSource;
 final _themes = <Brightness, ThemeData>{};
 
@@ -30,6 +37,8 @@ class RemyaScreenCaptureApp extends StatelessWidget {
       theme: remyaCaptureTheme(.light),
       darkTheme: remyaCaptureTheme(.dark),
       themeMode: themeController.theme.mode,
+      builder: (context, child) =>
+          RemyaCodeHighlighter(controller: codeHighlighter, child: child!),
       home: home,
     ),
   );

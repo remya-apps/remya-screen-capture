@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_client/settings_contract.dart';
+import 'package:remya_ui/preview_ui.dart';
 
 import '../../src/rust_bridge/api.dart' show TextLine;
 import '../capture_controls/capture_buttons.dart';
@@ -66,8 +68,38 @@ class _TextReviewPanelState extends State<TextReviewPanel> {
   bool _copied = false;
   Timer? _feedback;
 
+  /// The editor text last sent for highlighting, after edits settle.
+  late String _settled = _text.text;
+  Timer? _settle;
+
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(_onEdit);
+  }
+
+  void _onEdit() {
+    if (_text.text == _settled) return;
+    _settle?.cancel();
+    _settle = Timer(const Duration(milliseconds: 150), () {
+      if (mounted) setState(() => _settled = _text.text);
+    });
+  }
+
+  /// Highlights only the code layout, where the detector has real code.
+  CodeHighlight? _highlight() {
+    if (_layout != .code) return null;
+    return RemyaCodeHighlighter.maybeOf(context)?.lookup((
+      text: _settled,
+      path: null,
+      language: null,
+      dark: Theme.of(context).brightness == .dark,
+    ));
+  }
+
   @override
   void dispose() {
+    _settle?.cancel();
     _feedback?.cancel();
     _focus.dispose();
     _text.dispose();
@@ -329,36 +361,47 @@ class _TextReviewPanelState extends State<TextReviewPanel> {
     );
   }
 
-  Widget _editor(ColorScheme colors) => TextField(
-    controller: _text,
-    focusNode: _focus,
-    autofocus: true,
-    readOnly: _busy,
-    expands: true,
-    maxLines: null,
-    textAlignVertical: .top,
-    style: recognizedTextStyle(
-      context,
-      _layout,
-      (Theme.of(context).textTheme.bodyMedium ?? const TextStyle()).copyWith(
-        fontSize: 13,
-        height: 1.6,
+  Widget _editor(ColorScheme colors) {
+    final highlight = _text.highlight = switch (_highlight()) {
+      final result? => (text: _settled, result: result),
+      null => null,
+    };
+    final theme = highlight?.result.theme;
+    return TextField(
+      controller: _text,
+      focusNode: _focus,
+      autofocus: true,
+      readOnly: _busy,
+      expands: true,
+      maxLines: null,
+      textAlignVertical: .top,
+      style: recognizedTextStyle(
+        context,
+        _layout,
+        (Theme.of(context).textTheme.bodyMedium ?? const TextStyle()).copyWith(
+          fontSize: 13,
+          height: 1.6,
+          color: theme == null ? null : Color(theme.foreground),
+        ),
       ),
-    ),
-    decoration: InputDecoration(
-      filled: true,
-      fillColor: colors.surfaceContainerLowest,
-      contentPadding: const .all(16),
-      border: OutlineInputBorder(
-        borderSide: .none,
-        borderRadius: .circular(20),
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: theme == null
+            ? colors.surfaceContainerLowest
+            : Color(theme.background),
+        counterText: highlight?.result.language,
+        contentPadding: const .all(16),
+        border: OutlineInputBorder(
+          borderSide: .none,
+          borderRadius: .circular(20),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: colors.primary),
+          borderRadius: .circular(20),
+        ),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: colors.primary),
-        borderRadius: .circular(20),
-      ),
-    ),
-  );
+    );
+  }
 
   Widget _actions(ColorScheme colors) => Row(
     spacing: 8,
@@ -419,6 +462,10 @@ class _ReviewController extends TextEditingController {
 
   late ArrangedText _arranged;
 
+  /// Core's highlight of [text] when it was taken; ignored once edits move
+  /// past it.
+  ({String text, CodeHighlight result})? highlight;
+
   void show(ArrangedText arranged) {
     _arranged = arranged;
     value = TextEditingValue(
@@ -463,7 +510,9 @@ class _ReviewController extends TextEditingController {
     required bool withComposing,
   }) {
     final marks = uncertain;
-    if (marks.isEmpty || value.isComposingRangeValid && withComposing) {
+    final styles = _codeStyles(Theme.of(context).colorScheme);
+    if ((marks.isEmpty && styles == null) ||
+        value.isComposingRangeValid && withComposing) {
       return super.buildTextSpan(
         context: context,
         style: style,
@@ -471,25 +520,64 @@ class _ReviewController extends TextEditingController {
       );
     }
     final color = Theme.of(context).colorScheme.tertiary;
+    // Uncertain characters keep the code color and add the underline.
     final marked = TextStyle(
-      color: color,
+      color: styles == null ? color : null,
       decoration: .underline,
       decorationColor: color,
     );
+    final cuts = {
+      0,
+      text.length,
+      for (final mark in marks) ...[mark.start, mark.end],
+      ...?styles?.map((piece) => piece.start),
+    }.toList()..sort();
+    final children = <TextSpan>[];
+    var piece = 0;
+    for (final (i, start) in cuts.indexed.take(cuts.length - 1)) {
+      final end = cuts[i + 1];
+      if (start == end) continue;
+      while (styles != null &&
+          piece + 1 < styles.length &&
+          styles[piece + 1].start <= start) {
+        piece++;
+      }
+      final inMark = marks.any((m) => m.start <= start && end <= m.end);
+      final code = styles?[piece].style;
+      children.add(
+        TextSpan(
+          text: text.substring(start, end),
+          style: inMark ? (code ?? const TextStyle()).merge(marked) : code,
+        ),
+      );
+    }
+    return TextSpan(style: style, children: children);
+  }
+
+  /// Start offsets and styles of the highlight, when it still matches [text].
+  List<({int start, TextStyle style})>? _codeStyles(ColorScheme colors) {
+    final highlight = this.highlight;
+    if (highlight == null ||
+        highlight.text != text ||
+        highlight.result.language == null) {
+      return null;
+    }
+    final result = highlight.result;
+    final pieces = <({int start, TextStyle style})>[];
     var at = 0;
-    return TextSpan(
-      style: style,
-      children: [
-        for (final mark in marks) ...[
-          TextSpan(text: text.substring(at, mark.start)),
-          TextSpan(
-            text: text.substring(mark.start, at = mark.end),
-            style: marked,
-          ),
-        ],
-        TextSpan(text: text.substring(at)),
-      ],
-    );
+    for (final (index, line) in result.lines.indexed) {
+      if (index > 0) at++; // the newline
+      for (final (piece, style) in line) {
+        pieces.add((
+          start: at,
+          style: remyaCodeTextStyle(result.styles[style], colors),
+        ));
+        at += piece.length;
+      }
+    }
+    // Core splits lines like the editor; anything else is a stale reply.
+    if (at != text.length && at + 1 != text.length) return null;
+    return pieces.isEmpty ? null : pieces;
   }
 }
 
