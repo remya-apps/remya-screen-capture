@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../../src/rust_bridge/api.dart' show TextLine;
 import '../capture_controls/capture_buttons.dart';
@@ -204,7 +205,11 @@ class _TextResultState extends State<TextResult> {
                             _text.trimLeft().split('\n').first,
                             maxLines: 1,
                             overflow: .ellipsis,
-                            style: theme.textTheme.bodySmall,
+                            style: recognizedTextStyle(
+                              context,
+                              _layout,
+                              theme.textTheme.bodySmall ?? const TextStyle(),
+                            ),
                           ),
                         ],
                       ),
@@ -269,5 +274,25 @@ class _Hints extends StatelessWidget {
         const CaptureHint('Esc', 'Dismiss'),
       ],
     ),
+  );
+}
+
+/// Prose uses the shared display fonts. Code uses the shared monospace fonts,
+/// with those display fonts behind them so missing glyphs still match.
+TextStyle recognizedTextStyle(
+  BuildContext context,
+  TextLayout layout,
+  TextStyle metrics,
+) {
+  final fonts = RemyaFonts.of(context);
+  final family = layout == TextLayout.code
+      ? fonts.monospace
+      : TextStyle(
+          fontFamily: fonts.display.first,
+          fontFamilyFallback: fonts.display.sublist(1),
+        );
+  return metrics.copyWith(
+    fontFamily: family.fontFamily,
+    fontFamilyFallback: family.fontFamilyFallback,
   );
 }

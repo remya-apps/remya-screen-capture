@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_client/settings_contract.dart';
 import 'package:remya_screen_capture/features/text_recognition/text_layout.dart';
+import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_screen_capture/features/text_recognition/text_models.dart';
 import 'package:remya_screen_capture/features/text_recognition/text_result.dart';
 import 'package:remya_screen_capture/features/text_recognition/text_review_panel.dart';
@@ -151,6 +153,84 @@ void main() {
     expect(copied.last, 'better');
     expect(closed, 1);
     await tester.pump(const Duration(seconds: 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('recognized text follows the shared display and mono fonts', (
+    tester,
+  ) async {
+    _size(tester, TextReviewPanel.size);
+    final fonts = RemyaFonts(
+      const TypographyConfig(
+        display: ['Source Sans'],
+        monospace: ['Custom Mono'],
+      ),
+    );
+    final theme = ThemeData(
+      fontFamily: fonts.display.first,
+      fontFamilyFallback: fonts.display.sublist(1),
+      extensions: [fonts],
+    );
+
+    Future<void> pump(TextLayout layout) => tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: TextReviewPanel(
+          png: _pixel,
+          imageSize: const Size(300, 100),
+          lines: _lines,
+          layout: layout,
+          restoreSymbols: true,
+          model: .small,
+          models: const [TextModel.small],
+          onRecognize: (_) async => _lines,
+          onCopy: (_) async {},
+          onOpenSettings: () async {},
+          onClose: () {},
+          onMoveWindow: () {},
+        ),
+      ),
+    );
+
+    await pump(.lines);
+    await tester.pump();
+    var style = tester.widget<TextField>(find.byType(TextField)).style!;
+    expect(style.fontFamily, 'Source Sans');
+    expect(style.fontFamilyFallback, contains('sans-serif'));
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    style = tester.widget<TextField>(find.byType(TextField)).style!;
+    expect(style.fontFamily, 'Custom Mono');
+
+    await tester.pumpWidget(const SizedBox());
+    await pump(.code);
+    await tester.pump();
+    style = tester.widget<TextField>(find.byType(TextField)).style!;
+    expect(style.fontFamily, 'Custom Mono');
+    expect(style.fontFamilyFallback, contains('Source Sans'));
+    expect(style.fontSize, 13);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: TextResult(
+          lines: _lines,
+          layout: .code,
+          restoreSymbols: true,
+          copyError: null,
+          onCopy: (_) async {},
+          onEdit: (_) {},
+          onOpen: (_) {},
+          onClose: () {},
+        ),
+      ),
+    );
+    await tester.pump();
+    final preview = tester.widget<Text>(find.text('if ready {'));
+    expect(preview.style?.fontFamily, 'Custom Mono');
     expect(tester.takeException(), isNull);
   });
 }

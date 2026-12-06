@@ -337,11 +337,13 @@ class _TextReviewPanelState extends State<TextReviewPanel> {
     expands: true,
     maxLines: null,
     textAlignVertical: .top,
-    style: const TextStyle(
-      fontFamily: 'JetBrains Mono',
-      fontFamilyFallback: ['JetBrainsMono Nerd Font Mono', 'monospace'],
-      fontSize: 13,
-      height: 1.6,
+    style: recognizedTextStyle(
+      context,
+      _layout,
+      (Theme.of(context).textTheme.bodyMedium ?? const TextStyle()).copyWith(
+        fontSize: 13,
+        height: 1.6,
+      ),
     ),
     decoration: InputDecoration(
       filled: true,
