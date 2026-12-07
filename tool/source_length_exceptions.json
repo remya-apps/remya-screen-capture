@@ -3,17 +3,13 @@
     "reason": "The panel and its private controls present a single picked color and its history, sharing the same focus, selection and color-format state.",
     "sha256": "2f873740712c4bc8fa534ac4d5002049c84bd307d0bab22d64bc66ce4dc7a2e9"
   },
-  "lib/features/image_editor/editor_document.dart": {
-    "reason": "This editor part defines and paints the same private annotation, crop and transform model for preview and export.",
-    "sha256": "0245817fb4533eced30be857518c2a1b64c191589b37d48273a9a86b4e590979"
-  },
   "lib/features/image_editor/image_editor.dart": {
     "reason": "The editor state coordinates document history, export, shortcuts, and pointer gestures across the editor parts.",
-    "sha256": "d215fc1e7cd102bfd769e0311fb8ab776d2e27bc5ab6d1a32aa3eb798e782ca5"
+    "sha256": "394a77fa02db1ff4b144be65d8e79a2d51f439f5f924cce3188ceac26473eea9"
   },
   "lib/features/screenshot/capture_host.dart": {
     "reason": "The screenshot host owns the capture session and native window lifecycles. Direct and interactive screenshots share startup, result delivery, error recovery, and cleanup.",
-    "sha256": "003eb9113f6709f83815749de64cdbb8c7f7562d366db1b7d1549055471f601b"
+    "sha256": "63656a4fd8ee7619a6704dbfa9a7d84e13791512cc9be577158615d7ffc2bb4a"
   },
   "lib/features/screenshot/capture_overlay.dart": {
     "reason": "The overlay and its private widgets share one layout and pointer coordinate system for drawing and editing the screenshot selection.",
@@ -33,6 +29,6 @@
   },
   "test/image_editor_test.dart": {
     "reason": "Editor interaction tests share one image fixture and gesture helpers.",
-    "sha256": "83de5a0f371f33a2b026fa58b78f5f593687ad0799742d57bb31b8481fc471f0"
+    "sha256": "cc4f50e0039d9c9977f40f5777df232b5f0b1911659eacffd3fde7f710394cdc"
   }
 }

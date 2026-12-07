@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -12,7 +11,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../capture_windows.dart';
 import '../../hyprland_capture_rendering.dart';
-import '../../process_command.dart';
 import '../../src/rust_bridge/api.dart' as rust;
 import '../../src/rust_bridge/frb_generated.dart';
 import '../capture_controls/capture_buttons.dart';
@@ -30,6 +28,7 @@ import 'capture_geometry.dart';
 import 'capture_overlay.dart';
 import 'capture_result.dart';
 import 'capture_session.dart';
+import 'float_window_rule.dart';
 import 'qr_result.dart';
 import 'screenshot_name.dart';
 
@@ -548,21 +547,20 @@ class _CaptureHostState extends State<CaptureHost>
           ),
         );
       }
+      if (!toast) {
+        await registerFloatRule(
+          title: "Remy'a Color Picker",
+          width: '640',
+          height: '$height',
+          output: output.name,
+        );
+      }
       await changeCaptureWindow('show', id);
       if (!_current(revision) || _panelView != id) return;
       if (toast) {
         _colorToastTimer = Timer(
           const Duration(seconds: 4),
           () => unawaited(_quit()),
-        );
-      } else {
-        unawaited(
-          _floatPanel(
-            id,
-            output.name,
-            "Remy'a Color Picker",
-            Size(640, height.toDouble()),
-          ),
         );
       }
     } catch (_) {
@@ -571,54 +569,6 @@ class _CaptureHostState extends State<CaptureHost>
         await _removeView(id);
       }
       rethrow;
-    }
-  }
-
-  @override
-  Future<void> _floatPanel(
-    int id,
-    String output,
-    String title,
-    Size size,
-  ) async {
-    // The first rendered frame maps the toplevel after the show request.
-    final revision = _revision;
-    final script =
-        """
-for _, w in ipairs(hl.get_windows()) do
-  if w.pid == $pid and w.initial_title == ${jsonEncode(title)} and w.monitor then
-    hl.dispatch(hl.dsp.window.float({ window = w, action = "set" }))
-    if w.monitor.name ~= ${jsonEncode(output)} then
-      hl.dispatch(hl.dsp.window.move({ window = w, monitor = ${jsonEncode(output)} }))
-    end
-    hl.dispatch(hl.dsp.window.resize({ window = w, x = ${size.width.round()}, y = ${size.height.round()} }))
-    hl.dispatch(hl.dsp.window.center({ window = w }))
-    return "mapped"
-  end
-end
-return "pending"
-""";
-    try {
-      for (
-        var attempt = 0;
-        _panelView == id && _current(revision) && attempt < 20;
-        attempt++
-      ) {
-        final result = await runCommand('hyprctl', [
-          'repl',
-          script,
-        ], timeout: const Duration(milliseconds: 500));
-        if (result.exitCode == 0 &&
-            result.stdout.toString().trim() == 'mapped') {
-          return;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      }
-      if (_panelView == id && _current(revision)) {
-        debugPrint('Could not set the $title window to float.');
-      }
-    } catch (error) {
-      debugPrint('Setting the $title window to float: ${_message(error)}');
     }
   }
 
@@ -1174,6 +1124,12 @@ return "pending"
         closeRequests: _closeRequests,
         onMoveWindow: () => unawaited(changeCaptureWindow('beginMove', id)),
       ),
+    );
+    // Fits the screenshot at 100% plus the editor's bars and margins.
+    await registerFloatRule(
+      title: "Remy'a Screen Capture",
+      width: 'math.max(960, ${image.width} / scale + 156)',
+      height: 'math.max(640, ${image.height} / scale + 244)',
     );
     await changeCaptureWindow('show', id);
   }

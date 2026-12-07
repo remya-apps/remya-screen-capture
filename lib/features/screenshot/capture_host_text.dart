@@ -7,7 +7,6 @@ mixin _TextCapture on State<CaptureHost> {
   bool get _closing;
   int? get _resultView;
   set _resultView(int? id);
-  int? get _panelView;
   set _panelView(int? id);
   bool get _resultOpeningEditor;
   set _resultOpeningEditor(bool opening);
@@ -25,7 +24,6 @@ mixin _TextCapture on State<CaptureHost> {
   });
   void _setView(int id, Widget child);
   Future<void> _removeView(int id);
-  Future<void> _floatPanel(int id, String output, String title, Size size);
 
   late final _models = TextModelStore();
   Future<TextPreferences> _textPreferences = Future.value(
@@ -288,20 +286,17 @@ mixin _TextCapture on State<CaptureHost> {
           onMoveWindow: () => unawaited(changeCaptureWindow('beginMove', id)),
         ),
       );
+      await registerFloatRule(
+        title: "Remy'a Extracted Text",
+        width: '${TextReviewPanel.size.width}',
+        height: '${TextReviewPanel.size.height}',
+        output: output.name,
+      );
       await changeCaptureWindow('show', id);
     } catch (_) {
       _panelView = null;
       await _removeView(id);
       rethrow;
     }
-    if (!_current(revision) || _panelView != id) return;
-    unawaited(
-      _floatPanel(
-        id,
-        output.name,
-        "Remy'a Extracted Text",
-        TextReviewPanel.size,
-      ),
-    );
   }
 }
