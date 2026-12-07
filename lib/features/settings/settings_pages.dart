@@ -14,9 +14,9 @@ class StartupSettingsPage extends StatelessWidget {
   Widget build(BuildContext context) => PreferencePage(
     controller: controller,
     builder: (resident, write) => [
-      SettingsGroup(
-        title: 'Startup',
-        children: [
+      SettingsSurface(
+        padding: .zero,
+        child: settingsRows([
           SettingRow(
             id: 'resident-startup',
             label: const SettingLabel(
@@ -30,7 +30,7 @@ class StartupSettingsPage extends StatelessWidget {
               onSelected: write,
             ),
           ),
-        ],
+        ]),
       ),
     ],
   );
@@ -45,9 +45,9 @@ class RecordingSettingsPage extends StatelessWidget {
   Widget build(BuildContext context) => PreferencePage(
     controller: controller,
     builder: (options, write) => [
-      SettingsGroup(
-        title: 'Recording',
-        children: [
+      SettingsSurface(
+        padding: .zero,
+        child: settingsRows([
           _Switch(
             title: 'System audio',
             subtitle: 'Record the default output device',
@@ -72,7 +72,7 @@ class RecordingSettingsPage extends StatelessWidget {
                 ? null
                 : (value) => write(options.copyWith(cursor: value)),
           ),
-        ],
+        ]),
       ),
     ],
   );
@@ -207,6 +207,7 @@ class PreferencePage<T> extends StatelessWidget {
       final error = controller.error;
       return Column(
         crossAxisAlignment: .stretch,
+        spacing: 12,
         children: [
           if (error != null)
             SettingsErrorCard(

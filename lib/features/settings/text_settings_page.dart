@@ -210,84 +210,89 @@ class _TextSettingsPageState extends State<TextSettingsPage> {
             ),
           ],
         ),
-        SettingsGroup(
+        SettingsSection(
           title: 'Models',
           trailing: TextButton(
             onPressed: () => unawaited(_openFolder()),
             child: const Text('Open folder'),
           ),
           children: [
-            SettingRow(
-              id: 'text-model',
-              label: const SettingLabel(
-                'Model',
-                description: 'Used for every recognition',
-              ),
-              control: SettingsChoice<TextModel>(
-                label: 'Model',
-                choices: {
-                  for (final model in TextModel.values)
-                    if (model == preferences.model || installed.contains(model))
-                      model: model.label,
-                },
-                selected: preferences.model,
-                onSelected: choose('model'),
-              ),
-            ),
-            for (final model in TextModel.values)
-              SettingRow(
-                id: 'text-model-${model.name}',
-                label: SettingLabel(
-                  '${model.label} (${model.product})',
-                  description:
-                      '${model.size} (${model.languages})'
-                      '${installed.contains(model) ? ' (Installed)' : ''}',
+            if (_error case final error?)
+              SettingsErrorCard(message: error, actionLabel: null),
+            SettingsSurface(
+              padding: .zero,
+              child: settingsRows([
+                SettingRow(
+                  id: 'text-model',
+                  label: const SettingLabel(
+                    'Model',
+                    description: 'Used for every recognition',
+                  ),
+                  control: SettingsChoice<TextModel>(
+                    label: 'Model',
+                    choices: {
+                      for (final model in TextModel.values)
+                        if (model == preferences.model ||
+                            installed.contains(model))
+                          model: model.label,
+                    },
+                    selected: preferences.model,
+                    onSelected: choose('model'),
+                  ),
                 ),
-                control: model == _downloading
-                    ? _DownloadProgress(
-                        model: model,
-                        progress: _progress,
-                        onCancel: _canceling ? null : _cancelDownload,
-                      )
-                    : installed.contains(model)
-                    ? SettingsButton(
-                        label: 'Remove',
-                        onPressed: write == null || _removing
-                            ? null
-                            : () => unawaited(_remove(model)),
-                      )
-                    : SettingsButton(
-                        label: 'Download',
-                        onPressed:
-                            _installed == null ||
-                                _downloading != null ||
-                                _removing
-                            ? null
-                            : () => _startDownload(model, preferences.source),
-                      ),
-              ),
-            SettingRow(
-              id: 'text-source',
-              label: const SettingLabel(
-                'Download source',
-                description:
-                    'Switches to the other source when one is unreachable',
-              ),
-              control: SettingsSegmentedButton<ModelSource>.choices(
-                choices: {
-                  for (final source in ModelSource.values) source: source.label,
-                },
-                selected: preferences.source,
-                onSelected: choose('source'),
-              ),
+                for (final model in TextModel.values)
+                  SettingRow(
+                    id: 'text-model-${model.name}',
+                    label: SettingLabel(
+                      '${model.label} (${model.product})',
+                      description:
+                          '${model.size} (${model.languages})'
+                          '${installed.contains(model) ? ' (Installed)' : ''}',
+                    ),
+                    control: model == _downloading
+                        ? _DownloadProgress(
+                            model: model,
+                            progress: _progress,
+                            onCancel: _canceling ? null : _cancelDownload,
+                          )
+                        : installed.contains(model)
+                        ? SettingsButton(
+                            label: 'Remove',
+                            onPressed: write == null || _removing
+                                ? null
+                                : () => unawaited(_remove(model)),
+                          )
+                        : SettingsButton(
+                            label: 'Download',
+                            onPressed:
+                                _installed == null ||
+                                    _downloading != null ||
+                                    _removing
+                                ? null
+                                : () =>
+                                      _startDownload(model, preferences.source),
+                          ),
+                  ),
+                SettingRow(
+                  id: 'text-source',
+                  label: const SettingLabel(
+                    'Download source',
+                    description:
+                        'Switches to the other source when one is unreachable',
+                  ),
+                  control: SettingsSegmentedButton<ModelSource>.choices(
+                    choices: {
+                      for (final source in ModelSource.values)
+                        source: source.label,
+                    },
+                    selected: preferences.source,
+                    onSelected: choose('source'),
+                  ),
+                ),
+              ]),
             ),
           ],
         ),
-        if (_error case final error?)
-          Padding(
-            padding: const .only(top: 12),
-            child: SettingsErrorCard(message: error, actionLabel: null),
-          ),
       ];
     },
   );
