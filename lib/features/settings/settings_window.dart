@@ -9,6 +9,7 @@ import 'package:remya_ui/settings_ui.dart';
 import '../../app.dart';
 import '../color_picker/color_data.dart';
 import '../recording/recording_backend.dart';
+import '../screenshot/screenshot_name.dart';
 import '../text_recognition/text_models.dart';
 import '../text_recognition/text_preferences.dart';
 import 'preference_controller.dart';
@@ -34,6 +35,12 @@ const settingsPages = [
     id: 'text-recognition',
     title: 'Text recognition',
     icon: Icons.document_scanner_rounded,
+    category: RemyaSettingsCategory.system,
+  ),
+  (
+    id: 'screenshot',
+    title: 'Screenshots',
+    icon: Icons.screenshot_monitor_rounded,
     category: RemyaSettingsCategory.system,
   ),
   (
@@ -140,6 +147,15 @@ class _SettingsWindowState extends State<SettingsWindow> {
     parse: TextPreferences.fromJson,
     save: (value) => _preferences.set(textPreferencesKey, value.toJson()),
   )..start();
+  late final _screenshot = PreferenceController<String>(
+    preferences: _preferences,
+    key: screenshotPreferencesKey,
+    parse: parseScreenshotPreferences,
+    save: (value) => _preferences.set(
+      screenshotPreferencesKey,
+      screenshotPreferencesJson(value),
+    ),
+  )..start();
   final _version = remyaAppVersion();
   StreamSubscription<bool>? _service;
   late String _page = widget.initialPage ?? settingsPages.first.id;
@@ -153,6 +169,7 @@ class _SettingsWindowState extends State<SettingsWindow> {
       _recording.start();
       _colorPicker.start();
       _text.start();
+      _screenshot.start();
       _startup.start();
     });
   }
@@ -163,6 +180,7 @@ class _SettingsWindowState extends State<SettingsWindow> {
     _recording.dispose();
     _colorPicker.dispose();
     _text.dispose();
+    _screenshot.dispose();
     _startup.dispose();
     _client?.close();
     super.dispose();
@@ -172,6 +190,7 @@ class _SettingsWindowState extends State<SettingsWindow> {
     'recording' => _recording,
     'color-picker' => _colorPicker,
     'text-recognition' => _text,
+    'screenshot' => _screenshot,
     'startup' => _startup,
     _ => null,
   };
@@ -180,7 +199,13 @@ class _SettingsWindowState extends State<SettingsWindow> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_recording, _colorPicker, _text, _startup]),
+    listenable: Listenable.merge([
+      _recording,
+      _colorPicker,
+      _text,
+      _screenshot,
+      _startup,
+    ]),
     builder: (context, _) {
       final controller = _controller;
       return RemyaSettingsScaffold(
@@ -203,6 +228,7 @@ class _SettingsWindowState extends State<SettingsWindow> {
                   _text,
                   models: widget.textModels,
                 ),
+                'screenshot' => ScreenshotSettingsPage(_screenshot),
                 'startup' => StartupSettingsPage(_startup),
                 _ => ColorPickerSettingsPage(_colorPicker),
               },

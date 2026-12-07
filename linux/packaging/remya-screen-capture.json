@@ -22,6 +22,11 @@
       "keywords": ["ocr", "text", "copy", "model"]
     },
     {
+      "id": "screenshot",
+      "title": "Screenshots",
+      "keywords": ["file", "name", "template", "save"]
+    },
+    {
       "id": "startup",
       "title": "Startup",
       "keywords": ["startup", "fast", "background"]
@@ -33,6 +38,30 @@
     }
   ],
   "settings": {
+    "screenshot": {
+      "title": "Screenshots",
+      "page": "screenshot",
+      "keywords": ["file", "name", "template", "save"],
+      "default": {
+        "fileName": "Screenshot_{date}_{time}"
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^/]*\\S[^/]*$"
+          }
+        },
+        "required": [
+          "fileName"
+        ],
+        "additionalProperties": false
+      }
+    },
     "resident-startup": {
       "title": "Startup mode",
       "page": "startup",

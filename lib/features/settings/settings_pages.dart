@@ -3,6 +3,7 @@ import 'package:remya_ui/settings_ui.dart';
 
 import '../color_picker/color_data.dart';
 import '../recording/recording_backend.dart';
+import '../screenshot/screenshot_name.dart';
 import 'preference_controller.dart';
 
 class StartupSettingsPage extends StatelessWidget {
@@ -319,4 +320,148 @@ class _FormatRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class ScreenshotSettingsPage extends StatelessWidget {
+  const ScreenshotSettingsPage(this.controller, {super.key});
+
+  final PreferenceController<String> controller;
+
+  @override
+  Widget build(BuildContext context) => PreferencePage(
+    controller: controller,
+    builder: (template, write) => [
+      SettingsSurface(
+        padding: .zero,
+        child: settingsRows([
+          SettingRow(
+            id: 'file-name',
+            label: SettingLabel(
+              'File name',
+              description: screenshotFileName(
+                template,
+                DateTime.now(),
+                width: 1920,
+                height: 1080,
+              ),
+            ),
+            control: SettingsButton(
+              label: template,
+              icon: const Icon(Icons.edit_rounded),
+              onPressed: write == null
+                  ? null
+                  : () async {
+                      final next = await showDialog<String>(
+                        context: context,
+                        builder: (_) => _FileNameDialog(template),
+                      );
+                      if (next != null && next != template) write(next);
+                    },
+            ),
+          ),
+        ]),
+      ),
+    ],
+  );
+}
+
+class _FileNameDialog extends StatefulWidget {
+  const _FileNameDialog(this.initial);
+
+  final String initial;
+
+  @override
+  State<_FileNameDialog> createState() => _FileNameDialogState();
+}
+
+class _FileNameDialogState extends State<_FileNameDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _insert(String variable) {
+    final value = _controller.value;
+    final selection = value.selection.isValid
+        ? value.selection
+        : TextSelection.collapsed(offset: value.text.length);
+    _controller.value = value.replaced(selection, variable);
+  }
+
+  void _submit() {
+    if (fileNameTemplateError(_controller.text) == null) {
+      Navigator.pop(context, _controller.text.trim());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _controller,
+    builder: (context, _) {
+      final template = _controller.text;
+      final error = fileNameTemplateError(template);
+      return AlertDialog(
+        title: const Text('Screenshot file name'),
+        content: SizedBox(
+          width: 480,
+          child: Column(
+            mainAxisSize: .min,
+            crossAxisAlignment: .stretch,
+            spacing: 16,
+            children: [
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'Template',
+                  errorText: error,
+                  helperText: error == null
+                      ? screenshotFileName(
+                          template,
+                          DateTime.now(),
+                          width: 1920,
+                          height: 1080,
+                        )
+                      : null,
+                ),
+                onSubmitted: (_) => _submit(),
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final MapEntry(key: variable, value: description)
+                      in fileNameVariables.entries)
+                    Tooltip(
+                      message: description,
+                      child: ActionChip(
+                        label: Text(variable),
+                        onPressed: () => _insert(variable),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => _controller.text = defaultFileNameTemplate,
+            child: const Text('Reset'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: error == null ? _submit : null,
+            child: const Text('Save'),
+          ),
+        ],
+      );
+    },
+  );
 }

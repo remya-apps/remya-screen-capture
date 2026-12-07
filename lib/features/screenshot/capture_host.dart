@@ -31,6 +31,7 @@ import 'capture_overlay.dart';
 import 'capture_result.dart';
 import 'capture_session.dart';
 import 'qr_result.dart';
+import 'screenshot_name.dart';
 
 part 'capture_host_text.dart';
 
@@ -85,6 +86,7 @@ class _CaptureHostState extends State<CaptureHost>
   bool _closing = false;
   @override
   bool _resultOpeningEditor = false;
+  Future<String> _fileNameTemplate = Future.value(defaultFileNameTemplate);
   Future<void> _inputQueue = Future.value();
 
   @override
@@ -170,6 +172,12 @@ class _CaptureHostState extends State<CaptureHost>
         return;
       }
       if (!_current(revision)) return;
+      if (widget.initialMode != .color) {
+        _fileNameTemplate = readFileNameTemplate().catchError((Object error) {
+          debugPrint('Could not read screenshot settings. ${_message(error)}');
+          return defaultFileNameTemplate;
+        });
+      }
       if (widget.initialMode == .color) {
         _colorUppercase = true;
         _colorPreferences = _readColorPreferences(revision);
@@ -1018,13 +1026,21 @@ return "pending"
     await _endCapture();
     await _releaseCaptureLock();
     if (!_current(revision)) return;
+    final time = DateTime.now();
+    // Read since the capture started, so this rarely waits.
+    final template = await _fileNameTemplate;
     final image = await _decodePng(png);
     if (!_current(revision)) {
       image.dispose();
       return;
     }
     _resultImage = image;
-    final name = _screenshotName(DateTime.now());
+    final name = screenshotFileName(
+      template,
+      time,
+      width: image.width,
+      height: image.height,
+    );
     if (action == .edit) {
       await _showEditor(image, name);
     } else {
@@ -1355,12 +1371,6 @@ Future<ui.Image> _decodePng(Uint8List png) async {
   } finally {
     codec.dispose();
   }
-}
-
-String _screenshotName(DateTime date) {
-  String pad(int value) => value.toString().padLeft(2, '0');
-  return 'Screenshot_${date.year}-${pad(date.month)}-${pad(date.day)}_'
-      '${pad(date.hour)}-${pad(date.minute)}-${pad(date.second)}.png';
 }
 
 String _message(Object error) =>
