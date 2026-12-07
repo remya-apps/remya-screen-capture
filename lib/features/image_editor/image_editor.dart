@@ -20,6 +20,8 @@ import '../settings/open_settings.dart';
 
 part 'editor_document.dart';
 part 'editor_eyedropper.dart';
+part 'editor_renderer.dart';
+part 'editor_size_field.dart';
 part 'editor_toolbar.dart';
 part 'editor_viewport.dart';
 
@@ -110,6 +112,12 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
   @override
   bool get _typing => _textOrigin != null;
 
+  /// Brush tools paint their footprint instead of showing a pointer.
+  bool get _previewCursor =>
+      _tool.hasPreviewCursor &&
+      !(_tool == .mosaic && !_styles[_tool]!.brush) &&
+      !_picking;
+
   @override
   void initState() {
     super.initState();
@@ -186,6 +194,11 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
   void _changeStyle(_Style style) {
     setState(() {
       _styles[_optionsTool] = style;
+      if (_optionsTool.sharesColor) {
+        for (final tool in _Tool.values.where((tool) => tool.sharesColor)) {
+          _styles[tool] = _styles[tool]!.copyWith(color: style.color);
+        }
+      }
       final selected = _selection;
       final baseline = _styleGestureRevision;
       if (selected != null) {
@@ -431,6 +444,12 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
       }
       return .handled;
     }
+    // A toolbar field such as the size value owns its own keys.
+    if (FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<EditableText>() !=
+        null) {
+      return .ignored;
+    }
     if (_styleGestureRevision != null) return .ignored;
     if (_drag != null) {
       if (key != LogicalKeyboardKey.escape) return .ignored;
@@ -489,7 +508,8 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
       });
     } else if (key == LogicalKeyboardKey.bracketLeft ||
         key == LogicalKeyboardKey.bracketRight) {
-      if (_optionsTool.sizes case (final double min, final double max)) {
+      if (_optionsTool.sizes != null) {
+        final (min, max) = _optionsTool.sizeRange(_style.size);
         final delta = key == LogicalKeyboardKey.bracketLeft ? -1 : 1;
         final size = (_style.size + delta).clamp(min, max);
         if (size != _style.size) _changeStyle(_style.copyWith(size: size));
@@ -557,6 +577,15 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
               LogicalKeyboardKey.space,
             ))) {
       setState(() => _drag = _Drag(event.pointer, screen, pan: view.pan));
+      return;
+    }
+    if (event.buttons == kSecondaryMouseButton &&
+        HardwareKeyboard.instance.isAltPressed) {
+      final brush =
+          _optionsTool.freehand || (_optionsTool == .mosaic && _style.brush);
+      if (!brush || _typing) return;
+      _styleGestureRevision = _revision;
+      setState(() => _drag = _Drag(event.pointer, screen, size: _style.size));
       return;
     }
     if (event.buttons != kPrimaryButton) return;
@@ -636,11 +665,22 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
 
   void _pointerMove(PointerMoveEvent event, _View view) {
     final screen = event.localPosition;
-    if (_tool.hasPreviewCursor || event.kind == .mouse) {
+    final drag = _drag;
+    // The brush preview stays where a size drag started.
+    if ((_tool.hasPreviewCursor || event.kind == .mouse) &&
+        drag?.size == null) {
       _cursor.value = screen;
     }
-    final drag = _drag;
     if (drag == null || drag.pointer != event.pointer) return;
+    if (drag.size case final double size) {
+      final (min, max) = _optionsTool.sizeRange(size);
+      // Twice the travel, so the brush edge follows the pointer.
+      final next = (size + 2 * (screen.dx - drag.origin.dx) / view.scale)
+          .roundToDouble()
+          .clamp(min, max);
+      if (next != _style.size) _changeStyle(_style.copyWith(size: next));
+      return;
+    }
     if (drag.pan case final Offset pan) {
       setState(() => _pan = view.limitPan(pan + screen - drag.origin));
       return;
@@ -682,6 +722,7 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
   void _pointerEnd(PointerEvent event, {bool cancel = false}) {
     final drag = _drag;
     if (drag == null || drag.pointer != event.pointer) return;
+    if (drag.size != null) _styleGestureRevision = null;
     setState(() {
       final draft = _draft;
       _drag = null;
@@ -734,7 +775,7 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
 
   Widget _buildWorkspace(_View view) {
     final colors = Theme.of(context).colorScheme;
-    final previewCursor = _tool.hasPreviewCursor && !_picking;
+    final previewCursor = _previewCursor;
     final visibleImage = view.visibleImage;
     final overflow = view.overflow;
     return Stack(
@@ -807,7 +848,7 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
     if (drag?.pan != null) return SystemMouseCursors.grabbing;
     if (_picking) return SystemMouseCursors.basic;
     if (_tool == .text) return SystemMouseCursors.text;
-    if (_tool.hasPreviewCursor) return SystemMouseCursors.basic;
+    if (_previewCursor) return SystemMouseCursors.basic;
     if (_tool != .move && _tool != .crop) return SystemMouseCursors.precise;
     if (position == null) return SystemMouseCursors.basic;
     final point = view.toImage(position);
@@ -919,8 +960,7 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
               rect: visibleImage,
               child: const MouseRegion(cursor: SystemMouseCursors.none),
             ),
-          if (previewCursor &&
-              (_draft == null || (_tool == .mosaic && !_style.brush)))
+          if (previewCursor && _draft == null)
             Positioned.fill(
               child: IgnorePointer(
                 child: RepaintBoundary(

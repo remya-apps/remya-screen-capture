@@ -336,197 +336,173 @@ class _ToolOptions extends StatelessWidget {
     final style = editor._style;
     final canChangeMask = editor._selection == null;
     final colors = Theme.of(context).colorScheme;
+    void change(_Style next) => editor._changeStyle(next);
+    final palette = <Widget>[
+      if (tool.palette.isNotEmpty) ...[
+        for (final entry in tool.palette.entries)
+          CaptureSwatch(
+            color: entry.value,
+            label: entry.key,
+            selected: style.color == entry.value,
+            onPressed: () => change(style.copyWith(color: entry.value)),
+          ),
+        CaptureSwatch.custom(
+          color: tool.palette.containsValue(style.color) ? null : style.color,
+          selected: !tool.palette.containsValue(style.color),
+          onPressed: editor._chooseColor,
+        ),
+        CaptureIconButton(
+          icon: .colorize,
+          label: 'Eyedropper',
+          shortcut: 'I',
+          selected: editor._picking,
+          onPressed: editor._picking
+              ? editor._endPicking
+              : editor._startPicking,
+        ),
+      ],
+    ];
+    final size = switch (tool.sizes) {
+      (final double min, final double max) when tool != .text => _SizeField(
+        editor: editor,
+        style: style,
+        tool: tool,
+        min: min,
+        max: max,
+      ),
+      _ => null,
+    };
+    final corners = CaptureSegmentedControl<bool>(
+      segments: const [
+        CaptureSegment(false, 'Square', icon: CaptureSquareCornerIcon()),
+        CaptureSegment(true, 'Rounded', icon: CaptureIcon(.roundedCorner)),
+      ],
+      value: style.rounded,
+      onChanged: (value) => change(style.copyWith(rounded: value)),
+    );
+    final modes = <Widget>[
+      if (tool == .mosaic) ...[
+        CaptureSegmentedControl<_Mosaic>(
+          segments: const [
+            CaptureSegment(.pixelate, 'Pixelate', icon: CaptureIcon(.pixelate)),
+            CaptureSegment(.blur, 'Blur', icon: CaptureIcon(.mosaic)),
+          ],
+          value: style.mosaic,
+          onChanged: (value) => change(style.copyWith(mosaic: value)),
+        ),
+        const CaptureDivider(),
+        CaptureSegmentedControl<bool>(
+          segments: const [
+            CaptureSegment(true, 'Brush', icon: CaptureIcon(.brush)),
+            CaptureSegment(false, 'Area', icon: CaptureIcon(.rectangle)),
+          ],
+          value: style.brush,
+          onChanged: canChangeMask
+              ? (value) => change(style.copyWith(brush: value))
+              : null,
+        ),
+      ],
+      if (tool.isShape)
+        CaptureSegmentedControl<bool>(
+          segments: const [
+            CaptureSegment(false, 'Border', icon: CaptureIcon(.rectangle)),
+            CaptureSegment(true, 'Fill', icon: CaptureIcon(.filledSquare)),
+          ],
+          value: style.fill,
+          onChanged: (value) => change(style.copyWith(fill: value)),
+        ),
+      if (tool == .rectangle) ...[const CaptureDivider(), corners],
+      if (tool == .spotlight) corners,
+      if (tool.isLine)
+        CaptureSegmentedControl<_LineEnds>(
+          segments: const [
+            CaptureSegment(.line, 'Line', icon: CaptureIcon(.line)),
+            CaptureSegment(.arrow, 'Arrow', icon: CaptureIcon(.arrowRight)),
+            CaptureSegment(.double, 'Double', icon: CaptureIcon(.arrowRange)),
+          ],
+          value: style.ends,
+          onChanged: (value) => change(style.copyWith(ends: value)),
+        ),
+      if (tool == .counter) ...[
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.secondaryContainer,
+            borderRadius: .circular(18),
+          ),
+          child: Padding(
+            padding: const .symmetric(horizontal: 12, vertical: 8),
+            child: Text('Next  ${editor._nextCounter}'),
+          ),
+        ),
+        CaptureButton(
+          label: 'Reset',
+          icon: const CaptureIcon(.undo),
+          variant: .text,
+          onPressed: editor._resetCounter,
+        ),
+      ],
+      if (tool == .text) _TextOptions(editor: editor, style: style),
+      if (tool == .crop) ...[
+        CaptureSegmentedControl<_CropRatio>(
+          segments: [
+            for (final ratio in _CropRatio.values)
+              CaptureSegment(ratio, ratio.label),
+          ],
+          value: editor._cropRatio,
+          onChanged: editor._changeCropRatio,
+        ),
+        CaptureSizeBadge(editor._crop!.size),
+        const CaptureDivider(),
+        CaptureButton(
+          label: 'Cancel',
+          icon: const CaptureIcon(.close),
+          variant: .text,
+          onPressed: () => editor._selectTool(.move),
+        ),
+        CaptureButton(
+          label: 'Apply',
+          icon: const CaptureIcon(.check),
+          onPressed: editor._applyCrop,
+        ),
+      ],
+    ];
+    List<Widget> joined(List<List<Widget>> groups) => [
+      for (final (index, group)
+          in groups.where((g) => g.isNotEmpty).indexed) ...[
+        if (index > 0) const CaptureDivider(),
+        ...group,
+      ],
+    ];
+    // Modes and size share the first row and colours get the second; a tool
+    // without modes or colours keeps everything on one row.
+    final settings = joined([
+      modes,
+      [?size],
+    ]);
+    final rows = palette.isEmpty || modes.isEmpty
+        ? [
+            joined([
+              modes,
+              palette,
+              [?size],
+            ]),
+          ]
+        : [settings, palette];
     return _FloatingTools(
       radius: 30,
       child: SingleChildScrollView(
         scrollDirection: .horizontal,
-        child: Row(
+        child: Column(
           mainAxisSize: .min,
-          spacing: 4,
+          spacing: 12,
           children: [
-            if (tool.palette.isNotEmpty) ...[
-              for (final entry in tool.palette.entries)
-                CaptureSwatch(
-                  color: entry.value,
-                  label: entry.key,
-                  selected: style.color == entry.value,
-                  onPressed: () =>
-                      editor._changeStyle(style.copyWith(color: entry.value)),
-                ),
-              CaptureSwatch.custom(
-                color: tool.palette.containsValue(style.color)
-                    ? null
-                    : style.color,
-                selected: !tool.palette.containsValue(style.color),
-                onPressed: editor._chooseColor,
-              ),
-              CaptureIconButton(
-                icon: .colorize,
-                label: 'Eyedropper',
-                shortcut: 'I',
-                selected: editor._picking,
-                onPressed: editor._picking
-                    ? editor._endPicking
-                    : editor._startPicking,
-              ),
-              const CaptureDivider(),
-            ],
-            if (tool == .mosaic) ...[
-              CaptureSegmentedControl<_Mosaic>(
-                segments: const [
-                  CaptureSegment(.pixelate, 'Pixelate'),
-                  CaptureSegment(.blur, 'Blur'),
-                ],
-                value: style.mosaic,
-                onChanged: (value) =>
-                    editor._changeStyle(style.copyWith(mosaic: value)),
-              ),
-              const CaptureDivider(),
-              CaptureSegmentedControl<bool>(
-                segments: const [
-                  CaptureSegment(true, 'Brush'),
-                  CaptureSegment(false, 'Area'),
-                ],
-                value: style.brush,
-                onChanged: canChangeMask
-                    ? (value) =>
-                          editor._changeStyle(style.copyWith(brush: value))
-                    : null,
-              ),
-              const CaptureDivider(),
-            ],
-            if (tool.sizes case (final double min, final double max)
-                when tool != .text)
-              _StrokeSize(
-                editor: editor,
-                style: style,
-                tool: tool,
-                min: min,
-                max: max,
-              ),
-            if (tool.isShape || tool.isLine || tool == .counter)
-              const CaptureDivider(),
-            if (tool.isShape)
-              CaptureSegmentedControl<bool>(
-                segments: const [
-                  CaptureSegment(false, 'Border'),
-                  CaptureSegment(true, 'Fill'),
-                ],
-                value: style.fill,
-                onChanged: (value) =>
-                    editor._changeStyle(style.copyWith(fill: value)),
-              ),
-            if (tool.isLine)
-              CaptureSegmentedControl<_LineEnds>(
-                segments: const [
-                  CaptureSegment(.line, 'Line'),
-                  CaptureSegment(.arrow, 'Arrow'),
-                  CaptureSegment(.double, 'Double'),
-                ],
-                value: style.ends,
-                onChanged: (value) =>
-                    editor._changeStyle(style.copyWith(ends: value)),
-              ),
-            if (tool == .counter) ...[
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.secondaryContainer,
-                  borderRadius: .circular(18),
-                ),
-                child: Padding(
-                  padding: const .symmetric(horizontal: 12, vertical: 8),
-                  child: Text('Next  ${editor._nextCounter}'),
-                ),
-              ),
-              CaptureButton(
-                label: 'Reset',
-                icon: const CaptureIcon(.undo),
-                variant: .text,
-                onPressed: editor._resetCounter,
-              ),
-            ],
-            if (tool == .text) _TextOptions(editor: editor, style: style),
-            if (tool == .crop) ...[
-              CaptureSegmentedControl<_CropRatio>(
-                segments: [
-                  for (final ratio in _CropRatio.values)
-                    CaptureSegment(ratio, ratio.label),
-                ],
-                value: editor._cropRatio,
-                onChanged: editor._changeCropRatio,
-              ),
-              CaptureSizeBadge(editor._crop!.size),
-              const CaptureDivider(),
-              CaptureButton(
-                label: 'Cancel',
-                icon: const CaptureIcon(.close),
-                variant: .text,
-                onPressed: () => editor._selectTool(.move),
-              ),
-              CaptureButton(
-                label: 'Apply',
-                icon: const CaptureIcon(.check),
-                onPressed: editor._applyCrop,
-              ),
-            ],
+            for (final row in rows)
+              Row(mainAxisSize: .min, spacing: 4, children: row),
           ],
         ),
       ),
     );
   }
-}
-
-class _StrokeSize extends StatelessWidget {
-  const _StrokeSize({
-    required this.editor,
-    required this.style,
-    required this.tool,
-    required this.min,
-    required this.max,
-  });
-
-  final _ImageEditorState editor;
-  final _Style style;
-  final _Tool tool;
-  final double min;
-  final double max;
-
-  String _format(double value) {
-    final prefix = tool != .mosaic
-        ? ''
-        : (style.mosaic == .blur ? 'Radius ' : 'Block ');
-    return '$prefix${value.round()} px';
-  }
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: .min,
-    spacing: 8,
-    children: [
-      SizedBox(
-        width: 160,
-        child: Listener(
-          onPointerDown: (_) => editor._styleGestureRevision = editor._revision,
-          onPointerUp: (_) => editor._styleGestureRevision = null,
-          onPointerCancel: (_) => editor._styleGestureRevision = null,
-          child: CaptureSlider(
-            label: 'Size',
-            value: style.size,
-            min: min,
-            max: max,
-            onChanged: (value) {
-              final size = value.roundToDouble();
-              if (size != style.size) {
-                editor._changeStyle(style.copyWith(size: size));
-              }
-            },
-            formatValue: _format,
-          ),
-        ),
-      ),
-      Text(_format(style.size), style: Theme.of(context).textTheme.bodySmall),
-    ],
-  );
 }
 
 class _TextOptions extends StatelessWidget {
@@ -699,6 +675,7 @@ Future<void> _showShortcuts(BuildContext context) => showDialog<void>(
                 for (final tool in _Tool.values) (tool.label, [tool.shortcut]),
                 ('Eyedropper', ['I']),
                 ('Stroke size', ['[', ']']),
+                ('Brush size', ['Alt', 'Right drag']),
                 ('Preset color', ['1', '…', '8']),
               ]),
               const _ShortcutColumn('Edit & view', [

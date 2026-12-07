@@ -39,6 +39,13 @@ enum CaptureSymbol {
   line(Symbols.horizontal_rule_rounded),
   arrow(Symbols.arrow_outward_rounded),
   mosaic(Symbols.blur_on_rounded),
+  spotlight(Symbols.highlight_rounded),
+  pixelate(Symbols.grid_on_rounded),
+  brush(Symbols.brush_rounded),
+  filledSquare(Symbols.square_rounded, fill: 1),
+  arrowRight(Symbols.arrow_right_alt_rounded),
+  arrowRange(Symbols.arrow_range_rounded),
+  roundedCorner(Symbols.rounded_corner_rounded),
   counter(Symbols.counter_1_rounded),
   text(Symbols.title_rounded),
   crop(Symbols.crop_rounded),
@@ -109,6 +116,63 @@ class CaptureIcon extends StatelessWidget {
       weight: captureIconWeight,
     );
   }
+}
+
+/// Sharp-corner counterpart of [CaptureSymbol.roundedCorner], which Material
+/// Symbols does not provide. Geometry follows that glyph's 960-unit grid.
+class CaptureSquareCornerIcon extends StatelessWidget {
+  const CaptureSquareCornerIcon({super.key});
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const .square(20),
+    painter: _SquareCornerPainter(
+      IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface,
+    ),
+  );
+}
+
+class _SquareCornerPainter extends CustomPainter {
+  const _SquareCornerPainter(this.color);
+
+  final Color color;
+
+  static const _dots = [
+    (180.0, 180.0),
+    (330.0, 180.0),
+    (180.0, 330.0),
+    (180.0, 480.0),
+    (180.0, 630.0),
+    (780.0, 630.0),
+    (180.0, 780.0),
+    (330.0, 780.0),
+    (480.0, 780.0),
+    (630.0, 780.0),
+    (780.0, 780.0),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 960);
+    final paint = Paint()..color = color;
+    for (final (x, y) in _dots) {
+      canvas.drawCircle(Offset(x, y), 36, paint);
+    }
+    final corner = Path()
+      ..moveTo(480, 144)
+      ..lineTo(816, 144)
+      ..lineTo(816, 484)
+      ..arcToPoint(const Offset(744, 484), radius: const .circular(36))
+      ..lineTo(744, 216)
+      ..lineTo(480, 216)
+      ..arcToPoint(const Offset(480, 144), radius: const .circular(36))
+      ..close();
+    canvas.drawPath(corner, paint);
+  }
+
+  @override
+  bool shouldRepaint(_SquareCornerPainter oldDelegate) =>
+      color != oldDelegate.color;
 }
 
 class CaptureAppIcon extends StatelessWidget {

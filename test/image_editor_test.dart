@@ -230,6 +230,146 @@ void main() {
     expect(_rgba(pixels, image, 28, 28), _rgba(pixels, image, 29, 28));
   });
 
+  testWidgets('Spotlight dims only the image outside its area', (tester) async {
+    final copied = _Copy();
+    await _open(tester, image: _testImage(), onCopy: copied.receive);
+    await _press(tester, LogicalKeyboardKey.keyS);
+    await tester.dragFrom(
+      _sourceOrigin(tester) + const Offset(20, 20),
+      const Offset(40, 40),
+    );
+    await tester.pump();
+    expect(find.text('1 object'), findsOneWidget);
+
+    final image = await copied.read(tester);
+    addTearDown(image.dispose);
+    final pixels = await _pixels(tester, image);
+    expect(_rgba(pixels, image, 40, 40), 0x2196f3ff);
+    final outside = _rgba(pixels, image, 5, 5);
+    expect(outside & 0xff, 0xff);
+    expect(outside >> 8 & 0xff, lessThan(0x80));
+  });
+
+  testWidgets('Alt and right drag resizes only brushes without drawing', (
+    tester,
+  ) async {
+    await _open(tester, image: _testImage(), onCopy: (_) async {});
+    await _press(tester, LogicalKeyboardKey.keyP);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    final drag = await tester.startGesture(
+      _sourceOrigin(tester) + const Offset(50, 50),
+      kind: .mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await drag.moveBy(const Offset(3, 0));
+    await drag.up();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '10'), findsOneWidget);
+    expect(find.text('0 objects'), findsOneWidget);
+
+    // Shape border widths keep their size.
+    await _press(tester, LogicalKeyboardKey.keyR);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    final shape = await tester.startGesture(
+      _sourceOrigin(tester) + const Offset(50, 50),
+      kind: .mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await shape.moveBy(const Offset(3, 0));
+    await shape.up();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '3'), findsOneWidget);
+  });
+
+  testWidgets('Size value applies typed sizes and restores invalid ones', (
+    tester,
+  ) async {
+    await _open(tester, image: _testImage(), onCopy: (_) async {});
+    await _press(tester, LogicalKeyboardKey.keyP);
+    final field = find.widgetWithText(TextField, '4');
+    await tester.tap(field);
+    await tester.pump();
+    await tester.enterText(field, '9');
+    await tester.testTextInput.receiveAction(.done);
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '9'), findsOneWidget);
+
+    // Typed sizes may exceed the slider (pen 1–12); zero is not a size.
+    await tester.tap(find.widgetWithText(TextField, '9'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).last, '40');
+    await tester.testTextInput.receiveAction(.done);
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '40'), findsOneWidget);
+    // Brackets step within the typed size instead of snapping to 12.
+    await _press(tester, LogicalKeyboardKey.bracketLeft);
+    expect(find.widgetWithText(TextField, '39'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextField, '39'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).last, '0');
+    await tester.testTextInput.receiveAction(.done);
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '39'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '9');
+    await tester.testTextInput.receiveAction(.done);
+    await tester.pump();
+
+    // Arrows step by 1 and Shift+arrows by 10, applying at once.
+    await tester.tap(find.widgetWithText(TextField, '9'));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '10'), findsOneWidget);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '20'), findsOneWidget);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '1'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '9');
+    await tester.testTextInput.receiveAction(.done);
+    await tester.pump();
+
+    // Digits typed into the field are not tool shortcuts or colour presets.
+    await tester.tap(find.widgetWithText(TextField, '9'));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(find.text('Pen — Drag to draw a stroke'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '9'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Drawing tools share a colour and the highlighter keeps its own',
+    (tester) async {
+      await _open(tester, image: _testImage(), onCopy: (_) async {});
+      await _press(tester, LogicalKeyboardKey.keyP);
+      await _press(tester, LogicalKeyboardKey.digit5);
+      bool selected(String label) => tester
+          .widget<CaptureSwatch>(
+            find.byWidgetPredicate(
+              (widget) => widget is CaptureSwatch && widget.label == label,
+            ),
+          )
+          .selected;
+      await _press(tester, LogicalKeyboardKey.keyA);
+      expect(selected('Blue'), isTrue);
+      await _press(tester, LogicalKeyboardKey.keyH);
+      expect(selected('Yellow'), isTrue);
+      await _press(tester, LogicalKeyboardKey.keyT);
+      expect(selected('Blue'), isTrue);
+    },
+  );
+
   testWidgets('Move, resize and preset shortcuts edit a selected shape', (
     tester,
   ) async {
@@ -475,6 +615,14 @@ void main() {
     await mouse.up();
     await tester.pump();
     await mouse.moveTo(origin + const Offset(145, 60));
+    await tester.pump();
+    expect(activeCursor(), SystemMouseCursors.precise);
+
+    // Area mosaic draws a rectangle, so it shows a crosshair, not the brush.
+    await _press(tester, LogicalKeyboardKey.keyM);
+    expect(activeCursor(), SystemMouseCursors.none);
+    await tester.tap(find.text('Area'));
+    await mouse.moveTo(center);
     await tester.pump();
     expect(activeCursor(), SystemMouseCursors.precise);
     await mouse.removePointer();
