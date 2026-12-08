@@ -1,7 +1,7 @@
 Rust backend third-party notices
 
 Locked Linux dependencies
-Cargo.lock SHA-256: 8b63469fb023d41e92cf2d1acc19ca56fc4121b0f4ab9cf66f6ff8ddfa5d5881
+Cargo.lock SHA-256: 02bfda84018ac27c30e99e9dd9be382e6442abfa5254374220184141c05b622b
 
 ========================================================================
 addr2line 0.27.1
@@ -3090,7 +3090,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-getrandom 0.4.3
+getrandom 0.4.4
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
@@ -3800,7 +3800,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ========================================================================
-memchr 2.8.3
+memchr 2.8.4
 License: Unlicense OR MIT
 
 COPYING
@@ -6824,7 +6824,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-serde_json 1.0.154
+serde_json 1.0.157
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
