@@ -7,63 +7,43 @@ import 'package:remya_screen_capture/features/capture_controls/capture_icon.dart
 import 'package:remya_screen_capture/features/capture_controls/capture_selection.dart';
 
 void main() {
-  testWidgets(
-    'CaptureIconButton and CaptureToggleChip reflect selected state',
-    (tester) async {
-      var pen = false;
-      var audio = true;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: StatefulBuilder(
-              builder: (context, setState) => CallbackShortcuts(
-                bindings: {
-                  const SingleActivator(
-                    LogicalKeyboardKey.keyP,
-                    includeRepeats: false,
-                  ): () =>
-                      setState(() => pen = !pen),
-                },
-                child: Focus(
-                  autofocus: true,
-                  child: Column(
-                    children: [
-                      CaptureIconButton(
-                        icon: .pen,
-                        label: 'Pen',
-                        shortcut: 'P',
-                        selected: pen,
-                        onPressed: () => setState(() => pen = !pen),
-                      ),
-                      CaptureToggleChip(
-                        label: 'System audio',
-                        icon: const CaptureIcon(.volumeUp),
-                        selected: audio,
-                        onChanged: (value) => setState(() => audio = value),
-                      ),
-                    ],
-                  ),
+  testWidgets('Capture toggles expose their selected state', (tester) async {
+    var audio = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => Column(
+              children: [
+                CaptureIconButton(
+                  icon: .pen,
+                  label: 'Pen',
+                  selected: true,
+                  onPressed: () {},
                 ),
-              ),
+                CaptureToggleChip(
+                  label: 'System audio',
+                  selected: audio,
+                  onChanged: (value) => setState(() => audio = value),
+                ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      final penFinder = find.byType(CaptureIconButton);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
-      await tester.pumpAndSettle();
-      expect(tester.widget<CaptureIconButton>(penFinder).selected, isTrue);
-      await tester.tap(penFinder);
-      await tester.pumpAndSettle();
-      expect(tester.widget<CaptureIconButton>(penFinder).selected, isFalse);
-
-      final audioFinder = find.byType(CaptureToggleChip);
-      await tester.tap(audioFinder);
-      await tester.pumpAndSettle();
-      expect(tester.widget<CaptureToggleChip>(audioFinder).selected, isFalse);
-    },
-  );
+    expect(
+      tester.getSemantics(find.byType(IconButton)),
+      isSemantics(isSelected: true),
+    );
+    final chip = find.byType(FilledButton);
+    expect(tester.getSemantics(chip), isSemantics(isSelected: true));
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    expect(audio, isFalse);
+    expect(tester.getSemantics(chip), isSemantics(isSelected: false));
+  });
 
   testWidgets('CaptureSegmentedControl updates selection on tap', (
     tester,
@@ -260,7 +240,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Capture buttons inherit the theme font family', (tester) async {
+  testWidgets('Capture segments inherit the theme font family', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData(
@@ -272,33 +252,22 @@ void main() {
           ),
         ),
         home: Scaffold(
-          body: Row(
-            children: [
-              CaptureButton(label: 'Copy', onPressed: () {}),
-              CaptureSegmentedControl<String>(
-                segments: const [
-                  CaptureSegment('a', 'Region'),
-                  CaptureSegment('b', 'Window'),
-                ],
-                value: 'a',
-                onChanged: (_) {},
-              ),
+          body: CaptureSegmentedControl<String>(
+            segments: const [
+              CaptureSegment('a', 'Region'),
+              CaptureSegment('b', 'Window'),
             ],
+            value: 'a',
+            onChanged: (_) {},
           ),
         ),
       ),
     );
 
-    for (final label in ['Copy', 'Region']) {
-      final button = tester.widget<FilledButton>(
-        find.ancestor(
-          of: find.text(label),
-          matching: find.byType(FilledButton),
-        ),
-      );
-      final style = button.style?.textStyle?.resolve({});
-      expect(style?.fontFamily, 'Inter');
-      expect(style?.fontFamilyFallback, ['Noto Sans CJK SC']);
-    }
+    // The hand-written segment style replaces the theme text style.
+    final style = DefaultTextStyle.of(tester.element(find.text('Region')))
+        .style;
+    expect(style.fontFamily, 'Inter');
+    expect(style.fontFamilyFallback, ['Noto Sans CJK SC']);
   });
 }

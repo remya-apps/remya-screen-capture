@@ -21,24 +21,35 @@ class CaptureIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
     final active = selected == true;
     return CaptureTooltip(
       label: label,
       shortcut: shortcut,
-      child: IconButton(
+      child: IconButton.filled(
         isSelected: selected,
         onPressed: onPressed,
-        style: _style(
-          theme,
-          background: active ? colors.primary : Colors.transparent,
-          foreground: active ? colors.onPrimary : colors.onSurfaceVariant,
-          height: 40,
-          padding: .zero,
-          radius: .circular(active ? 14 : 20),
-          pressedRadius: .circular(active ? 10 : 14),
-        ).copyWith(fixedSize: const WidgetStatePropertyAll(Size.square(40))),
+        style: _focusOutline(
+          ButtonStyle(
+            fixedSize: const WidgetStatePropertyAll(Size.square(40)),
+            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+            tapTargetSize: .shrinkWrap,
+            splashFactory: NoSplash.splashFactory,
+            backgroundColor: .resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? null
+                  : Colors.transparent,
+            ),
+            foregroundColor: .resolveWith(
+              (states) =>
+                  states.contains(WidgetState.selected) ||
+                      states.contains(WidgetState.disabled)
+                  ? null
+                  : colors.onSurfaceVariant,
+            ),
+          ),
+          active ? colors.onPrimary : colors.onSurfaceVariant,
+        ),
         icon: CaptureIcon(icon),
       ),
     );
@@ -63,24 +74,41 @@ class CaptureButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final (background, foreground) = switch (variant) {
-      .filled => (colors.primary, colors.onPrimary),
-      .tonal => (colors.secondaryContainer, colors.onSecondaryContainer),
-      .text => (Colors.transparent, colors.primary),
-      .error => (colors.errorContainer, colors.onErrorContainer),
+    final colors = Theme.of(context).colorScheme;
+    final foreground = switch (variant) {
+      .filled => colors.onPrimary,
+      .tonal => colors.onSecondaryContainer,
+      .text => colors.primary,
+      .error => colors.onErrorContainer,
     };
-    return FilledButton(
-      onPressed: onPressed,
-      style: _style(
-        theme,
-        background: background,
-        foreground: foreground,
-        height: 40,
+    // One official text style for every variant, so switching variants lerps.
+    final style = _focusOutline(
+      FilledButton.styleFrom(
         padding: const .fromLTRB(16, 0, 20, 0),
-        radius: .circular(20),
+        tapTargetSize: .shrinkWrap,
+        splashFactory: NoSplash.splashFactory,
+        backgroundColor: switch (variant) {
+          .text => Colors.transparent,
+          .error => colors.errorContainer,
+          _ => null,
+        },
+        disabledBackgroundColor: variant == .text ? Colors.transparent : null,
+        foregroundColor: variant == .text || variant == .error
+            ? foreground
+            : null,
       ),
+      foreground,
+    );
+    if (variant == .filled) {
+      return FilledButton(
+        onPressed: onPressed,
+        style: style,
+        child: _ButtonLabel(label, icon: icon),
+      );
+    }
+    return FilledButton.tonal(
+      onPressed: onPressed,
+      style: style,
       child: _ButtonLabel(label, icon: icon),
     );
   }
@@ -102,24 +130,35 @@ class CaptureToggleChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Semantics(
-      toggled: selected,
-      child: FilledButton(
-        onPressed: onChanged == null ? null : () => onChanged!(!selected),
-        style: _style(
-          theme,
-          background: selected
-              ? colors.primary
-              : colors.surfaceContainerHighest,
-          foreground: selected ? colors.onPrimary : colors.onSurfaceVariant,
-          height: 40,
+    final colors = Theme.of(context).colorScheme;
+    return FilledButton(
+      isSelected: selected,
+      onPressed: onChanged == null ? null : () => onChanged!(!selected),
+      style: _focusOutline(
+        FilledButton.styleFrom(
           padding: const .fromLTRB(12, 0, 16, 0),
-          radius: .circular(selected ? 12 : 20),
+          tapTargetSize: .shrinkWrap,
+          splashFactory: NoSplash.splashFactory,
+        ).copyWith(
+          // Unselected Expressive surfaceContainer would match CaptureSurface.
+          backgroundColor: .resolveWith(
+            (states) =>
+                states.contains(WidgetState.selected) ||
+                    states.contains(WidgetState.disabled)
+                ? null
+                : colors.surfaceContainerHighest,
+          ),
+          foregroundColor: .resolveWith(
+            (states) =>
+                states.contains(WidgetState.selected) ||
+                    states.contains(WidgetState.disabled)
+                ? null
+                : colors.onSurfaceVariant,
+          ),
         ),
-        child: _ButtonLabel(label, icon: icon),
+        selected ? colors.onPrimary : colors.onSurfaceVariant,
       ),
+      child: _ButtonLabel(label, icon: icon),
     );
   }
 }
@@ -365,7 +404,6 @@ ButtonStyle _style(
   required double height,
   required EdgeInsetsGeometry padding,
   required BorderRadiusGeometry radius,
-  BorderRadiusGeometry? pressedRadius,
   double fontSize = 14,
 }) {
   final colors = theme.colorScheme;
@@ -397,13 +435,7 @@ ButtonStyle _style(
           ? BorderSide(color: foreground)
           : null,
     ),
-    shape: .resolveWith(
-      (states) => RoundedRectangleBorder(
-        borderRadius: states.contains(WidgetState.pressed)
-            ? pressedRadius ?? radius
-            : radius,
-      ),
-    ),
+    shape: .all(RoundedRectangleBorder(borderRadius: radius)),
     padding: .all(padding),
     minimumSize: .all(Size(0, height)),
     tapTargetSize: .shrinkWrap,
@@ -420,6 +452,15 @@ ButtonStyle _style(
     ),
   );
 }
+
+ButtonStyle _focusOutline(ButtonStyle style, Color foreground) =>
+    style.copyWith(
+      side: .resolveWith(
+        (states) => states.contains(WidgetState.focused)
+            ? BorderSide(color: foreground)
+            : null,
+      ),
+    );
 
 class CaptureSurface extends StatelessWidget {
   const CaptureSurface({
