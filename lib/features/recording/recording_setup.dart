@@ -27,6 +27,7 @@ class RecordingSetup extends StatefulWidget {
     this.message,
     this.optionsError,
     this.onRetryOptions,
+    this.microphones = const {},
   });
 
   final CaptureMonitor monitor;
@@ -43,6 +44,9 @@ class RecordingSetup extends StatefulWidget {
   final String? message;
   final String? optionsError;
   final VoidCallback? onRetryOptions;
+
+  /// Input devices by node name, offered while the microphone is recorded.
+  final Map<String, String> microphones;
 
   @override
   State<RecordingSetup> createState() => _RecordingSetupState();
@@ -121,6 +125,7 @@ class _RecordingSetupState extends State<RecordingSetup> {
                   message: widget.message,
                   optionsError: widget.optionsError,
                   onRetryOptions: widget.onRetryOptions,
+                  microphones: widget.microphones,
                 ),
               ),
             ],
@@ -273,6 +278,7 @@ class _SetupControls extends StatelessWidget {
     required this.message,
     required this.optionsError,
     required this.onRetryOptions,
+    required this.microphones,
   });
 
   final RecordingOptions? options;
@@ -282,6 +288,7 @@ class _SetupControls extends StatelessWidget {
   final String? message;
   final String? optionsError;
   final VoidCallback? onRetryOptions;
+  final Map<String, String> microphones;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -302,12 +309,26 @@ class _SetupControls extends StatelessWidget {
                 onChanged: (value) =>
                     onOptions(options.copyWith(systemAudio: value)),
               ),
-              CaptureToggleChip(
+              CaptureSplitToggle(
                 label: 'Microphone',
                 selected: options.microphone,
                 icon: CaptureIcon(options.microphone ? .mic : .micOff),
                 onChanged: (value) =>
                     onOptions(options.copyWith(microphone: value)),
+                menuLabel: 'Input device',
+                options: {
+                  '': 'System default',
+                  ...microphones,
+                  if (options.microphoneDevice case final device
+                      when device.isNotEmpty &&
+                          !microphones.containsKey(device))
+                    device: 'Disconnected device',
+                },
+                value: options.microphoneDevice,
+                // Picking a device also records it.
+                onSelected: (device) => onOptions(
+                  options.copyWith(microphone: true, microphoneDevice: device),
+                ),
               ),
               CaptureToggleChip(
                 label: 'Show cursor',

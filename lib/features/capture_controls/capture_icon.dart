@@ -66,6 +66,7 @@ enum CaptureSymbol {
   keyboard(Symbols.keyboard_rounded),
   more(Symbols.more_horiz_rounded),
   dropdown(Symbols.arrow_drop_down_rounded),
+  expand(Symbols.keyboard_arrow_down_rounded),
   settings(Symbols.settings_rounded),
   trim(Symbols.content_cut_rounded),
   speed(Symbols.speed_rounded),

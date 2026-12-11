@@ -129,36 +129,171 @@ class CaptureToggleChip extends StatelessWidget {
   final Widget? icon;
 
   @override
+  Widget build(BuildContext context) => FilledButton(
+    isSelected: selected,
+    onPressed: onChanged == null ? null : () => onChanged!(!selected),
+    style: _toggleStyle(context, selected, const .fromLTRB(12, 0, 16, 0)),
+    child: _ButtonLabel(label, icon: icon),
+  );
+}
+
+ButtonStyle _toggleStyle(
+  BuildContext context,
+  bool selected,
+  EdgeInsetsGeometry padding, {
+  OutlinedBorder Function(Set<WidgetState>)? shape,
+}) {
+  final colors = Theme.of(context).colorScheme;
+  return _focusOutline(
+    FilledButton.styleFrom(
+      padding: padding,
+      tapTargetSize: .shrinkWrap,
+      splashFactory: NoSplash.splashFactory,
+    ).copyWith(
+      // Unselected Expressive surfaceContainer would match CaptureSurface.
+      backgroundColor: .resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ||
+                states.contains(WidgetState.disabled)
+            ? null
+            : colors.surfaceContainerHighest,
+      ),
+      foregroundColor: .resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ||
+                states.contains(WidgetState.disabled)
+            ? null
+            : colors.onSurfaceVariant,
+      ),
+      shape: shape == null ? null : .resolveWith(shape),
+    ),
+    selected ? colors.onPrimary : colors.onSurfaceVariant,
+  );
+}
+
+/// A toggle with a trailing menu, laid out as an MD3E small split button.
+///
+/// shortcut: hand-built from two FilledButtons because material_ui 1.13.0 has
+/// no split button; replace it once material_ui ships one.
+class CaptureSplitToggle<T extends Object> extends StatefulWidget {
+  const CaptureSplitToggle({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onChanged,
+    required this.menuLabel,
+    required this.options,
+    required this.value,
+    required this.onSelected,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final ValueChanged<bool>? onChanged;
+  final Widget? icon;
+
+  /// Names the trailing menu button; its tooltip adds the chosen option.
+  final String menuLabel;
+  final Map<T, String> options;
+  final T value;
+  final ValueChanged<T>? onSelected;
+
+  @override
+  State<CaptureSplitToggle<T>> createState() => _CaptureSplitToggleState<T>();
+}
+
+class _CaptureSplitToggleState<T extends Object>
+    extends State<CaptureSplitToggle<T>> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  // MD3E small split button: full outer corners, 4dp inner (8dp pressed).
+  static OutlinedBorder _half(Set<WidgetState> states, {required bool lead}) {
+    const outer = Radius.circular(20);
+    final inner = Radius.circular(states.contains(WidgetState.pressed) ? 8 : 4);
+    return RoundedRectangleBorder(
+      borderRadius: .horizontal(
+        left: lead ? outer : inner,
+        right: lead ? inner : outer,
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return FilledButton(
-      isSelected: selected,
-      onPressed: onChanged == null ? null : () => onChanged!(!selected),
-      style: _focusOutline(
-        FilledButton.styleFrom(
-          padding: const .fromLTRB(12, 0, 16, 0),
-          tapTargetSize: .shrinkWrap,
-          splashFactory: NoSplash.splashFactory,
-        ).copyWith(
-          // Unselected Expressive surfaceContainer would match CaptureSurface.
-          backgroundColor: .resolveWith(
-            (states) =>
-                states.contains(WidgetState.selected) ||
-                    states.contains(WidgetState.disabled)
-                ? null
-                : colors.surfaceContainerHighest,
+    final widget = this.widget;
+    final selected = widget.selected;
+    return Row(
+      mainAxisSize: .min,
+      spacing: 2,
+      children: [
+        FilledButton(
+          isSelected: selected,
+          onPressed: widget.onChanged == null
+              ? null
+              : () => widget.onChanged!(!selected),
+          style: _toggleStyle(
+            context,
+            selected,
+            const .fromLTRB(12, 0, 12, 0),
+            shape: (states) => _half(states, lead: true),
           ),
-          foregroundColor: .resolveWith(
-            (states) =>
-                states.contains(WidgetState.selected) ||
-                    states.contains(WidgetState.disabled)
-                ? null
-                : colors.onSurfaceVariant,
+          child: _ButtonLabel(widget.label, icon: widget.icon),
+        ),
+        MenuAnchor(
+          childFocusNode: _focus,
+          menuChildren: [
+            for (final option in widget.options.entries)
+              _CaptureDropdownMenuItem(
+                label: option.value,
+                selected: option.key == widget.value,
+                onPressed: () => widget.onSelected?.call(option.key),
+              ),
+          ],
+          builder: (context, controller, _) => CaptureTooltip(
+            label:
+                '${widget.menuLabel}: '
+                '${widget.options[widget.value] ?? widget.value}',
+            child: Semantics(
+              label: widget.menuLabel,
+              expanded: controller.isOpen,
+              child: FilledButton(
+                focusNode: _focus,
+                isSelected: selected,
+                onPressed: widget.onSelected == null || widget.options.isEmpty
+                    ? null
+                    : () => controller.isOpen
+                          ? controller.close()
+                          : controller.open(),
+                style:
+                    _toggleStyle(
+                      context,
+                      selected,
+                      const .symmetric(horizontal: 10),
+                      // The trailing half turns fully round while its menu is open.
+                      shape: (states) => controller.isOpen
+                          ? const StadiumBorder()
+                          : _half(states, lead: false),
+                    ).copyWith(
+                      minimumSize: const WidgetStatePropertyAll(Size(44, 40)),
+                    ),
+                child: AnimatedRotation(
+                  turns: controller.isOpen ? .5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  child: const CaptureIcon(.expand),
+                ),
+              ),
+            ),
           ),
         ),
-        selected ? colors.onPrimary : colors.onSurfaceVariant,
-      ),
-      child: _ButtonLabel(label, icon: icon),
+      ],
     );
   }
 }

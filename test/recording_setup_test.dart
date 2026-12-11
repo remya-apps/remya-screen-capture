@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_screen_capture/app.dart';
+import 'package:remya_screen_capture/features/capture_controls/capture_buttons.dart';
 import 'package:remya_screen_capture/features/capture_controls/capture_selection.dart';
 import 'package:remya_screen_capture/features/recording/recording_backend.dart';
 import 'package:remya_screen_capture/features/recording/recording_setup.dart';
@@ -57,6 +58,7 @@ void main() {
               onOptions: (value) => setState(() => options = value),
               onStart: () => setState(() => countdown = 3),
               onCancel: () => cancelled = true,
+              microphones: const {'usb_mic': 'USB Microphone'},
             ),
           ),
         ),
@@ -74,6 +76,30 @@ void main() {
       await tester.tap(find.text('Microphone'));
       await tester.pump();
       expect(options.microphone, isTrue);
+      final menu = find
+          .descendant(
+            of: find.byType(CaptureSplitToggle<String>),
+            matching: find.byType(FilledButton),
+          )
+          .last;
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      expect(find.text('System default'), findsOneWidget);
+      await tester.tap(find.text('USB Microphone'));
+      await tester.pumpAndSettle();
+      expect(options.microphoneDevice, 'usb_mic');
+      expect(find.text('USB Microphone'), findsNothing);
+
+      // Picking a device while the microphone is off turns it on.
+      await tester.tap(find.text('Microphone'));
+      await tester.pump();
+      expect(options.microphone, isFalse);
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('System default'));
+      await tester.pumpAndSettle();
+      expect(options.microphone, isTrue);
+      expect(options.microphoneDevice, isEmpty);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(countdown, 3);

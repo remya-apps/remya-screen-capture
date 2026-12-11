@@ -202,6 +202,7 @@ Future<_SetupHarness> _openSetup(
     RecordingHost(
       runtimeDirectory: directory.path,
       optionsStore: preferences,
+      microphones: () async => const {},
       readLayout: () async => (
         [
           if (secondLayout)

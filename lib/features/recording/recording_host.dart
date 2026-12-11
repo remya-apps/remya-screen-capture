@@ -33,12 +33,14 @@ class RecordingHost extends StatefulWidget {
     this.optionsStore,
     this.readLayout = _readLayout,
     this.runtimeDirectory,
+    this.microphones = listMicrophones,
   });
 
   final Future<void> Function()? onFinished;
   final AppPreferences? optionsStore;
   final Future<(List<CaptureMonitor>, Offset?)> Function() readLayout;
   final String? runtimeDirectory;
+  final Future<Map<String, String>> Function() microphones;
 
   @override
   State<RecordingHost> createState() => _RecordingHostState();
@@ -71,6 +73,7 @@ class _RecordingHostState extends State<RecordingHost>
   RecordingOptions? _options;
   Future<RecordingOptions>? _optionsRead;
   String? _optionsError;
+  Map<String, String> _microphones = const {};
   RecordingRun? _run;
   RecordingHudController? _hud;
   Future<void> _setupInput = Future.value();
@@ -113,6 +116,7 @@ class _RecordingHostState extends State<RecordingHost>
         region: _region,
         options: _options,
         optionsError: _optionsError,
+        microphones: _microphones,
         countdown: _countdown,
         message: _message,
         onFocus: () => _focusOutput(monitor),
@@ -176,6 +180,7 @@ class _RecordingHostState extends State<RecordingHost>
         setState(() => _editor = null);
       }
       unawaited(_readOptions());
+      unawaited(_readMicrophones());
       while (mounted && _phase == .opening) {
         final revision = _layoutRevision;
         try {
@@ -234,6 +239,16 @@ class _RecordingHostState extends State<RecordingHost>
     if (!_openingLayout(revision)) return;
     setState(() {});
     await _showSetup(() => _openingLayout(revision));
+  }
+
+  Future<void> _readMicrophones() async {
+    try {
+      final microphones = await widget.microphones();
+      if (mounted) setState(() => _microphones = microphones);
+    } catch (error) {
+      // The picker keeps only the default and the saved device.
+      debugPrint('Listing input devices: ${_describe(error)}');
+    }
   }
 
   Future<void> _readOptions() async {
