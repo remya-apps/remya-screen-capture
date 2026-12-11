@@ -79,7 +79,8 @@
       "default": {
         "systemAudio": true,
         "microphone": false,
-        "cursor": true
+        "cursor": true,
+        "microphoneDevice": ""
       },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -93,6 +94,10 @@
           },
           "cursor": {
             "type": "boolean"
+          },
+          "microphoneDevice": {
+            "type": "string",
+            "maxLength": 512
           }
         },
         "required": [

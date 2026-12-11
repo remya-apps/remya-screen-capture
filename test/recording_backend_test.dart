@@ -24,7 +24,33 @@ void main() {
       final saved = await RecordingOptions.read(preferences: preferences);
       expect(saved.cursor, isFalse);
       expect(saved.microphone, isTrue);
+      expect(saved.microphoneDevice, isEmpty);
       expect(preferences.writes, ['recording']);
+      await saved
+          .copyWith(microphoneDevice: 'usb_mic')
+          .save(preferences: preferences);
+      expect(
+        (await RecordingOptions.read(preferences: preferences))
+            .microphoneDevice,
+        'usb_mic',
+      );
+      expect(
+        RecordingOptions.fromValue({
+          'systemAudio': true,
+          'microphone': true,
+          'cursor': true,
+        }).microphoneDevice,
+        isEmpty,
+      );
+      expect(
+        () => RecordingOptions.fromValue({
+          'systemAudio': true,
+          'microphone': true,
+          'cursor': true,
+          'microphoneDevice': 1,
+        }),
+        throwsFormatException,
+      );
       preferences.values['recording'] = {'cursor': 'invalid'};
       await expectLater(
         RecordingOptions.read(preferences: preferences),
@@ -183,6 +209,69 @@ void main() {
     expect(fixture.process, isNull);
   });
 
+  test(
+    'lists input devices without defaults, monitors or own sources',
+    () async {
+      fixture.pipeWire = true;
+      expect(await listMicrophones(launch: fixture.launch), {
+        'usb_mic': 'USB Microphone',
+      });
+    },
+  );
+
+  test('records the selected input device', () async {
+    final run = await start(
+      options: const RecordingOptions(
+        systemAudio: false,
+        microphone: true,
+        microphoneDevice: 'usb_mic',
+      ),
+    );
+    expect(fixture.arguments, containsAllInOrder(['-a', 'usb_mic']));
+    expect(fixture.arguments, isNot(contains('default_input')));
+    await run.stop();
+  });
+
+  test('reports a disconnected selected input device', () async {
+    await expectLater(
+      start(
+        options: const RecordingOptions(
+          microphone: true,
+          microphoneDevice: 'gone_mic',
+        ),
+      ),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          contains('selected microphone'),
+        ),
+      ),
+    );
+    expect(fixture.process, isNull);
+  });
+
+  test('links the selected input device into the private source', () async {
+    fixture.pipeWire = true;
+    final run = await start(
+      options: const RecordingOptions(
+        systemAudio: false,
+        microphone: true,
+        microphoneDevice: 'usb_mic',
+      ),
+    );
+    final mic = fixture.sources.keys.last;
+    expect(fixture.links, [
+      ('usb_mic:capture_FL', '$mic.in:input_FL'),
+      ('usb_mic:capture_FR', '$mic.in:input_FR'),
+    ]);
+    expect(fixture.hasReadDefaultDevice, isFalse);
+    await run.stop();
+    for (final source in fixture.sources.values) {
+      await source.exitCode;
+    }
+  });
+
   test('reports a missing controller before recording starts', () async {
     fixture.hasController = false;
     await expectLater(
@@ -330,7 +419,8 @@ class _RecordingFixture {
         return process;
       case 'pw-link' when args.first == '-o':
         return _reply(
-          'test_sound:monitor_FL\ntest_sound:monitor_FR\ntest_mic:capture_MONO',
+          'test_sound:monitor_FL\ntest_sound:monitor_FR\ntest_mic:capture_MONO\n'
+          'usb_mic:capture_FL\nusb_mic:capture_FR',
         );
       case 'pw-link':
         final pair = (args[1], args[2]);
@@ -345,6 +435,8 @@ class _RecordingFixture {
           [
             'default_output|Default output',
             if (hasMicrophone) 'default_input|Default input',
+            'test_sound.monitor|Monitor of Test sound',
+            'usb_mic|USB Microphone',
             ...sources.keys,
           ].join('\n'),
         );

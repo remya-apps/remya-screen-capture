@@ -1,9 +1,9 @@
 part of 'recording_backend.dart';
 
 class _RecordingAudio {
-  _RecordingAudio(RecordingProcessLauncher launch, String name)
+  _RecordingAudio(RecordingProcessLauncher launch, String name, String device)
     : system = _RecordingAudioTrack(launch, '${name}_system', true),
-      mic = _RecordingAudioTrack(launch, '${name}_mic', false);
+      mic = _RecordingAudioTrack(launch, '${name}_mic', false, device);
 
   final _RecordingAudioTrack system;
   final _RecordingAudioTrack mic;
@@ -23,7 +23,7 @@ class _RecordingAudio {
     }
 
     final name = runtime.path.split('/').last.replaceAll('-', '_');
-    final audio = _RecordingAudio(launch, name);
+    final audio = _RecordingAudio(launch, name, options.microphoneDevice);
     try {
       await audio.system.start();
       await audio.mic.start();
@@ -51,11 +51,17 @@ class _RecordingAudio {
 }
 
 class _RecordingAudioTrack {
-  _RecordingAudioTrack(this._launch, this.name, this._system);
+  _RecordingAudioTrack(
+    this._launch,
+    this.name,
+    this._system, [
+    this._device = '',
+  ]);
 
   final RecordingProcessLauncher _launch;
   final String name;
   final bool _system;
+  final String _device;
   Process? _source;
   Future<void>? _closing;
   List<(String, String)> _links = [];
@@ -113,10 +119,11 @@ class _RecordingAudioTrack {
   }
 
   Future<List<(String, String)>> _deviceLinks() async {
-    final device = await _checked(_launch, 'pactl', [
-      _system ? 'get-default-sink' : 'get-default-source',
-    ]);
-    var node = device.stdout.trim();
+    var node = _device.isNotEmpty
+        ? _device
+        : (await _checked(_launch, 'pactl', [
+            _system ? 'get-default-sink' : 'get-default-source',
+          ])).stdout.trim();
     final monitor = _system || node.endsWith('.monitor');
     if (!_system && monitor) {
       node = node.substring(0, node.length - '.monitor'.length);
@@ -127,7 +134,11 @@ class _RecordingAudioTrack {
         .toList();
     if (outputs.isEmpty || node.startsWith('remya_gsr_')) {
       throw StateError(
-        _system ? 'No default system audio device.' : 'No default microphone.',
+        _system
+            ? 'No default system audio device.'
+            : _device.isNotEmpty
+            ? 'The selected microphone is not connected.'
+            : 'No default microphone.',
       );
     }
     return [

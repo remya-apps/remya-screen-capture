@@ -54,6 +54,7 @@ void main() {
           initialPage: page,
           preferences: preferences,
           textModels: models,
+          microphones: () async => {'usb_mic': 'USB Microphone'},
           colorStore: ColorPickerStore(
             stateDirectory: state,
             preferences: preferences,
@@ -102,6 +103,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(preferences.values['recording']['microphone'], isTrue);
     expect(switchValue(tester, 'Microphone'), isTrue);
+
+    await tester.tap(find.text('System default'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('USB Microphone').last);
+    await tester.pumpAndSettle();
+    expect(preferences.values['recording']['microphoneDevice'], 'usb_mic');
 
     preferences.unavailable = true;
     await tester.tap(switchOf('Cursor'));

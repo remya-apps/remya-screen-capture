@@ -100,6 +100,7 @@ class SettingsWindow extends StatefulWidget {
     this.preferences,
     this.colorStore,
     this.textModels,
+    this.microphones = listMicrophones,
   });
 
   final String? initialPage;
@@ -108,6 +109,7 @@ class SettingsWindow extends StatefulWidget {
   final AppPreferences? preferences;
   final ColorPickerStore? colorStore;
   final TextModelStore? textModels;
+  final Future<Map<String, String>> Function() microphones;
 
   @override
   State<SettingsWindow> createState() => _SettingsWindowState();
@@ -223,7 +225,10 @@ class _SettingsWindowState extends State<SettingsWindow> {
               icon: page.icon,
               category: page.category,
               builder: (_) => switch (page.id) {
-                'recording' => RecordingSettingsPage(_recording),
+                'recording' => RecordingSettingsPage(
+                  _recording,
+                  microphones: widget.microphones,
+                ),
                 'text-recognition' => TextSettingsPage(
                   _text,
                   models: widget.textModels,

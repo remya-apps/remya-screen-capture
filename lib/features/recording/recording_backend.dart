@@ -16,32 +16,42 @@ class RecordingOptions {
     this.systemAudio = true,
     this.microphone = false,
     this.cursor = true,
+    this.microphoneDevice = '',
   });
 
   final bool systemAudio;
   final bool microphone;
   final bool cursor;
 
+  /// PipeWire source node name; empty records the default input.
+  final String microphoneDevice;
+
   RecordingOptions copyWith({
     bool? systemAudio,
     bool? microphone,
     bool? cursor,
+    String? microphoneDevice,
   }) => RecordingOptions(
     systemAudio: systemAudio ?? this.systemAudio,
     microphone: microphone ?? this.microphone,
     cursor: cursor ?? this.cursor,
+    microphoneDevice: microphoneDevice ?? this.microphoneDevice,
   );
 
   static RecordingOptions fromValue(Object? value) {
-    if (value case {
-      'systemAudio': final bool systemAudio,
-      'microphone': final bool microphone,
-      'cursor': final bool cursor,
-    }) {
+    if (value
+        case {
+          'systemAudio': final bool systemAudio,
+          'microphone': final bool microphone,
+          'cursor': final bool cursor,
+        }
+        when (value as Map)['microphoneDevice'] is String?) {
       return RecordingOptions(
         systemAudio: systemAudio,
         microphone: microphone,
         cursor: cursor,
+        // Absent in preferences saved before device selection existed.
+        microphoneDevice: value['microphoneDevice'] as String? ?? '',
       );
     }
     throw const FormatException(
@@ -66,6 +76,7 @@ class RecordingOptions {
           'systemAudio': systemAudio,
           'microphone': microphone,
           'cursor': cursor,
+          'microphoneDevice': microphoneDevice,
         }))['value'],
       );
     } finally {
@@ -295,7 +306,7 @@ class RecordingRun {
           audio.mic.name,
         ] else ...[
           if (options.systemAudio) ...['-a', 'default_output'],
-          if (options.microphone) ...['-a', 'default_input'],
+          if (options.microphone) ...['-a', options._microphoneSource],
         ],
         '-cursor',
         options.cursor ? 'yes' : 'no',
@@ -575,9 +586,18 @@ class RecordingRun {
     final unavailable = [
       if (options.systemAudio && !devices.contains('default_output'))
         'system audio',
-      if (options.microphone && !devices.contains('default_input'))
+      if (options.microphone &&
+          options.microphoneDevice.isEmpty &&
+          !devices.contains('default_input'))
         'microphone',
     ];
+    if (options.microphone &&
+        options.microphoneDevice.isNotEmpty &&
+        !devices.contains(options.microphoneDevice)) {
+      throw StateError(
+        'The selected microphone is not connected. Connect it, choose another input device in Settings, or disable its recording switch.',
+      );
+    }
     if (unavailable.isNotEmpty) {
       throw StateError(
         'No default device for ${unavailable.join(' or ')}. Select a device in system settings or disable its recording switch.',
@@ -586,14 +606,37 @@ class RecordingRun {
   }
 }
 
-Future<Set<String>> _listAudioDevices(RecordingProcessLauncher launch) async {
+Future<Set<String>> _listAudioDevices(RecordingProcessLauncher launch) async =>
+    (await _audioDeviceLines(launch)).map((line) => line.$1).toSet();
+
+Future<List<(String, String)>> _audioDeviceLines(
+  RecordingProcessLauncher launch,
+) async {
   final result = await _checked(launch, 'gpu-screen-recorder', [
     '--list-audio-devices',
   ]);
-  return const LineSplitter()
-      .convert(result.stdout)
-      .map((line) => line.split('|').first.trim())
-      .toSet();
+  return [
+    for (final line in const LineSplitter().convert(result.stdout))
+      if (line.split('|') case [final name, ...final label])
+        (name.trim(), label.join('|').trim()),
+  ];
+}
+
+/// Input devices that can be recorded as the microphone, by node name.
+Future<Map<String, String>> listMicrophones({
+  RecordingProcessLauncher launch = Process.start,
+}) async => {
+  for (final (name, label) in await _audioDeviceLines(launch))
+    if (name.isNotEmpty &&
+        !name.startsWith('default_') &&
+        !name.endsWith('.monitor') &&
+        !name.startsWith('remya_gsr_'))
+      name: label.isEmpty ? name : label,
+};
+
+extension on RecordingOptions {
+  String get _microphoneSource =>
+      microphoneDevice.isEmpty ? 'default_input' : microphoneDevice;
 }
 
 typedef _CommandResult = ({int exitCode, String stdout, String stderr});

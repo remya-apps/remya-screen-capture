@@ -70,6 +70,7 @@ void main() {
         'systemAudio': false,
         'microphone': false,
         'cursor': false,
+        'microphoneDevice': '',
       });
       await setup.close(
         afterRequest: () {

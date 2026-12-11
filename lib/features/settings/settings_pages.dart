@@ -38,9 +38,14 @@ class StartupSettingsPage extends StatelessWidget {
 }
 
 class RecordingSettingsPage extends StatelessWidget {
-  const RecordingSettingsPage(this.controller, {super.key});
+  const RecordingSettingsPage(
+    this.controller, {
+    super.key,
+    this.microphones = listMicrophones,
+  });
 
   final PreferenceController<RecordingOptions> controller;
+  final Future<Map<String, String>> Function() microphones;
 
   @override
   Widget build(BuildContext context) => PreferencePage(
@@ -59,11 +64,18 @@ class RecordingSettingsPage extends StatelessWidget {
           ),
           _Switch(
             title: 'Microphone',
-            subtitle: 'Record the default input device',
+            subtitle: 'Record an input device',
             value: options.microphone,
             onChanged: write == null
                 ? null
                 : (value) => write(options.copyWith(microphone: value)),
+          ),
+          _MicrophoneDevice(
+            load: microphones,
+            selected: options.microphoneDevice,
+            onSelected: write == null
+                ? null
+                : (value) => write(options.copyWith(microphoneDevice: value)),
           ),
           _Switch(
             title: 'Cursor',
@@ -233,6 +245,68 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       SettingRow(id: title, label: SettingLabel(title), control: trailing);
+}
+
+class _MicrophoneDevice extends StatefulWidget {
+  const _MicrophoneDevice({
+    required this.load,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final Future<Map<String, String>> Function() load;
+  final String selected;
+  final ValueChanged<String>? onSelected;
+
+  @override
+  State<_MicrophoneDevice> createState() => _MicrophoneDeviceState();
+}
+
+class _MicrophoneDeviceState extends State<_MicrophoneDevice> {
+  Map<String, String> _devices = const {};
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final devices = await widget.load();
+      if (!mounted) return;
+      setState(() {
+        _devices = devices;
+        _error = null;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = 'Could not list input devices.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = widget.selected;
+    return SettingRow(
+      id: 'microphone-device',
+      label: SettingLabel(
+        'Input device',
+        description: _error ?? 'Used when the microphone is recorded',
+      ),
+      control: SettingsChoice<String>(
+        label: 'Input device',
+        choices: {
+          '': 'System default',
+          ..._devices,
+          if (selected.isNotEmpty && !_devices.containsKey(selected))
+            selected: 'Disconnected device',
+        },
+        selected: selected,
+        onSelected: widget.onSelected,
+      ),
+    );
+  }
 }
 
 class _Switch extends StatelessWidget {
