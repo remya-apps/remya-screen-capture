@@ -90,6 +90,9 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
   int? _lastTextHit;
   bool _busy = false;
   bool _askingToClose = false;
+  bool _spacePan = HardwareKeyboard.instance.isLogicalKeyPressed(
+    LogicalKeyboardKey.space,
+  );
   double? _zoom;
   _View? _pinchView;
   @override
@@ -122,6 +125,7 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
   void initState() {
     super.initState();
     widget.closeRequests?.addListener(_close);
+    HardwareKeyboard.instance.addHandler(_trackSpacePan);
   }
 
   @override
@@ -135,6 +139,7 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_trackSpacePan);
     widget.closeRequests?.removeListener(_close);
     _focus.dispose();
     _textFocus.dispose();
@@ -422,6 +427,20 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
     _zoom = 1 / devicePixelRatio;
     _pan = Offset.zero;
   });
+
+  /// Space is a temporary hand tool, including before the pointer goes down.
+  bool _trackSpacePan(KeyEvent event) {
+    if (event.logicalKey != LogicalKeyboardKey.space) return false;
+    final down = event is! KeyUpEvent;
+    if (down == _spacePan || !mounted) return false;
+    setState(() => _spacePan = down);
+    return false;
+  }
+
+  bool get _showPanCursor {
+    final drag = _drag;
+    return drag?.pan != null || (_spacePan && drag == null);
+  }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event, _View view) {
     if (event is KeyUpEvent) return .ignored;
@@ -845,7 +864,11 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
 
   MouseCursor _workspaceCursor(_View view, Offset? position) {
     final drag = _drag;
-    if (drag?.pan != null) return SystemMouseCursors.grabbing;
+    if (_showPanCursor) {
+      return drag?.pan != null
+          ? SystemMouseCursors.grabbing
+          : SystemMouseCursors.grab;
+    }
     if (_picking) return SystemMouseCursors.basic;
     if (_tool == .text) return SystemMouseCursors.text;
     if (_previewCursor) return SystemMouseCursors.basic;
@@ -955,12 +978,14 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
               crop: _crop,
             ),
           ),
-          if ((previewCursor || _picking) && !visibleImage.isEmpty)
+          if ((previewCursor || _picking) &&
+              !_showPanCursor &&
+              !visibleImage.isEmpty)
             Positioned.fromRect(
               rect: visibleImage,
               child: const MouseRegion(cursor: SystemMouseCursors.none),
             ),
-          if (previewCursor && _draft == null)
+          if (previewCursor && _draft == null && !_showPanCursor)
             Positioned.fill(
               child: IgnorePointer(
                 child: RepaintBoundary(

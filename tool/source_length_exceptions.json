@@ -5,7 +5,7 @@
   },
   "lib/features/image_editor/image_editor.dart": {
     "reason": "The editor state coordinates document history, export, shortcuts, and pointer gestures across the editor parts.",
-    "sha256": "394a77fa02db1ff4b144be65d8e79a2d51f439f5f924cce3188ceac26473eea9"
+    "sha256": "8c8eb0dba967d624fca597df8056cccec498b86f04851fee906bfbec436bd19e"
   },
   "lib/features/screenshot/capture_host.dart": {
     "reason": "The screenshot host owns the capture session and native window lifecycles. Direct and interactive screenshots share startup, result delivery, error recovery, and cleanup.",
@@ -29,6 +29,6 @@
   },
   "test/image_editor_test.dart": {
     "reason": "Editor interaction tests share one image fixture and gesture helpers.",
-    "sha256": "cc4f50e0039d9c9977f40f5777df232b5f0b1911659eacffd3fde7f710394cdc"
+    "sha256": "32494d81bf74b0a58113f6ae34eafb44b0ee1e3b1a33449335f3d3057440828c"
   }
 }

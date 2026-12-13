@@ -628,6 +628,49 @@ void main() {
     await mouse.removePointer();
   });
 
+  testWidgets('Holding space shows the pan cursor before dragging', (
+    tester,
+  ) async {
+    await _open(tester, image: _testImage(), onCopy: (_) async {});
+    const device = 43;
+    final mouse = TestGesture(
+      dispatcher: tester.sendEventToBinding,
+      kind: .mouse,
+      device: device,
+    );
+    MouseCursor? activeCursor() =>
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(device);
+
+    final center = _sourceOrigin(tester) + const Offset(72, 50);
+    await mouse.addPointer(location: center);
+    await tester.pump();
+    await _press(tester, LogicalKeyboardKey.keyR);
+    expect(activeCursor(), SystemMouseCursors.precise);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(activeCursor(), SystemMouseCursors.grab);
+    await mouse.down(center);
+    await tester.pump();
+    expect(activeCursor(), SystemMouseCursors.grabbing);
+    await mouse.up();
+    await tester.pump();
+    expect(activeCursor(), SystemMouseCursors.grab);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(activeCursor(), SystemMouseCursors.precise);
+
+    await _press(tester, LogicalKeyboardKey.keyP);
+    expect(activeCursor(), SystemMouseCursors.none);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(activeCursor(), SystemMouseCursors.grab);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(activeCursor(), SystemMouseCursors.none);
+    await mouse.removePointer();
+  });
+
   testWidgets('Font picker previews load one typeface per frame', (
     tester,
   ) async {
