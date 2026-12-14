@@ -12,6 +12,7 @@ import '../recording/recording_backend.dart';
 import '../screenshot/screenshot_name.dart';
 import '../text_recognition/text_models.dart';
 import '../text_recognition/text_preferences.dart';
+import 'config_errors.dart';
 import 'preference_controller.dart';
 import 'settings_pages.dart';
 import 'startup_mode.dart';
@@ -292,10 +293,7 @@ class _About extends StatelessWidget {
           version: snapshot.data,
         ),
       ),
-      RemyaAboutLinks(
-        repository: 'https://github.com/remyhuang03/remya-screen-capture',
-        onLicenses: onLicenses,
-      ),
+      RemyaAboutLinks(repository: captureRepository, onLicenses: onLicenses),
     ],
   );
 }

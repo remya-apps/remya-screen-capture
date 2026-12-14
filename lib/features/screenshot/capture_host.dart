@@ -49,6 +49,10 @@ class CaptureHost extends StatefulWidget {
   final bool captureCurrentScreen;
   final Future<void> Function()? onFinished;
 
+  /// Forces a new picture when startup was held up after the first one.
+  static Future<void> dropStartupCapture() =>
+      _CaptureHostState.dropStartupCapture();
+
   @override
   State<CaptureHost> createState() => _CaptureHostState();
 }
@@ -95,6 +99,11 @@ class _CaptureHostState extends State<CaptureHost>
     WidgetsBinding.instance.addObserver(this);
     captureWindows.setMethodCallHandler(_nativeEvent);
     unawaited(_start());
+  }
+
+  static Future<void> dropStartupCapture() async {
+    await _backend;
+    await rust.clearStartupCapture();
   }
 
   static Future<void> _initializeBackend() async {

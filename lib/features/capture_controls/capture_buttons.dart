@@ -65,10 +65,12 @@ class CaptureButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.variant = .filled,
+    this.autofocus = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
+  final bool autofocus;
   final Widget? icon;
   final CaptureButtonStyle variant;
 
@@ -102,12 +104,14 @@ class CaptureButton extends StatelessWidget {
     if (variant == .filled) {
       return FilledButton(
         onPressed: onPressed,
+        autofocus: autofocus,
         style: style,
         child: _ButtonLabel(label, icon: icon),
       );
     }
     return FilledButton.tonal(
       onPressed: onPressed,
+      autofocus: autofocus,
       style: style,
       child: _ButtonLabel(label, icon: icon),
     );

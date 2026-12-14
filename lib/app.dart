@@ -3,13 +3,13 @@ import 'package:remya_client/settings_contract.dart';
 import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
-final _core = SettingsClient();
+final coreClient = SettingsClient();
 
 /// Shared Remya theme from Core; it keeps the last valid theme on errors.
-final themeController = SettingsThemeController.service(client: _core);
+final themeController = SettingsThemeController.service(client: coreClient);
 
 /// Colors recognized code with the shared code theme.
-final codeHighlighter = RemyaCodeHighlightController.service(_core);
+final codeHighlighter = RemyaCodeHighlightController.service(coreClient);
 RemyaTheme? _themeSource;
 final _themes = <Brightness, ThemeData>{};
 

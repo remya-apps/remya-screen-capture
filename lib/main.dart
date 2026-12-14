@@ -13,6 +13,7 @@ import 'features/recording/recording_host.dart';
 import 'features/recording/recording_shortcut.dart';
 import 'features/screenshot/capture_host.dart';
 import 'features/screenshot/capture_session.dart';
+import 'features/settings/config_gate.dart';
 import 'features/settings/preference_controller.dart';
 import 'features/settings/settings_window.dart';
 import 'features/settings/startup_mode.dart';
@@ -115,20 +116,26 @@ Widget _captureHost(
   CaptureEntrypoint entrypoint, {
   Future<void> Function()? onFinished,
   ValueChanged<VoidCallback?>? onStartupRetryChanged,
-}) => switch (entrypoint) {
-  .settings => throw StateError('Settings is not a capture session'),
-  .screen => CaptureHost(
-    captureCurrentScreen: true,
-    onFinished: onFinished,
-    onStartupRetryChanged: onStartupRetryChanged,
-  ),
-  .record => RecordingHost(onFinished: onFinished),
-  .region || .window || .text || .qr || .color || .ruler => CaptureHost(
-    initialMode: CaptureMode.values.byName(entrypoint.name),
-    onFinished: onFinished,
-    onStartupRetryChanged: onStartupRetryChanged,
-  ),
-};
+}) => ConfigGate(
+  preferences: AppPreferences(capturePreferencesId, client: coreClient),
+  onFinished: onFinished,
+  onStartupRetryChanged: onStartupRetryChanged,
+  onHeldUp: CaptureHost.dropStartupCapture,
+  builder: (_) => switch (entrypoint) {
+    .settings => throw StateError('Settings is not a capture session'),
+    .screen => CaptureHost(
+      captureCurrentScreen: true,
+      onFinished: onFinished,
+      onStartupRetryChanged: onStartupRetryChanged,
+    ),
+    .record => RecordingHost(onFinished: onFinished),
+    .region || .window || .text || .qr || .color || .ruler => CaptureHost(
+      initialMode: CaptureMode.values.byName(entrypoint.name),
+      onFinished: onFinished,
+      onStartupRetryChanged: onStartupRetryChanged,
+    ),
+  },
+);
 
 class _ResidentCapture extends StatefulWidget {
   const _ResidentCapture({required this.preferences});
