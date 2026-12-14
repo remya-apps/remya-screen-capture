@@ -25,6 +25,7 @@
 - Build settings controls from `remya_ui` as specified in Core's `docs/settings-controls.md` (choices, `SettingsButton` variants, sliders, number fields, metrics). Do not use Material `SegmentedButton`, dropdowns or `OutlinedButton` in settings rows.
 
 ## Validation
+- `benchmark/run.py` is the release benchmark and owns its limits; see `benchmark/README.md`. Put shared measuring code in Core's `tool/benchmark/`, and commit results only as `benchmark/results/<version>.json`.
 - Regenerate Rust API bindings with `flutter_rust_bridge_codegen` 2.13.0 using `flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml`. Normalize the output with `cargo fmt --all` and `fvm dart format lib/src/rust_bridge` before reviewing the binding diff. Bundle third-party notices when adding Rust dependencies.
 
 <!-- BEGIN:remya-shared profiles=base,source-length,rust,flutter-app,workstation-install -->
