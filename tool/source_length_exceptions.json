@@ -9,11 +9,11 @@
   },
   "lib/features/screenshot/capture_host.dart": {
     "reason": "The screenshot host owns the capture session and native window lifecycles. Direct and interactive screenshots share startup, result delivery, error recovery, and cleanup.",
-    "sha256": "63656a4fd8ee7619a6704dbfa9a7d84e13791512cc9be577158615d7ffc2bb4a"
+    "sha256": "f787ec935a25b616ec5be5cf8247e3dc803f2a7ff1c00382eae92fa6dd5ef18d"
   },
   "lib/features/screenshot/capture_overlay.dart": {
-    "reason": "The overlay and its private widgets share one layout and pointer coordinate system for drawing and editing the screenshot selection.",
-    "sha256": "b091b327f4056214c71c8b350ba3c65195a6243274fc4209089a0b941dd7bf72"
+    "reason": "The overlay and its private widgets share one layout and pointer coordinate system for drawing, measuring and editing the screenshot selection.",
+    "sha256": "ee70ee06dd630cf4325abcad5304563a2b58c63548a129dd810e8b1750918ee7"
   },
   "lib/features/video_editor/video_editor.dart": {
     "reason": "The editor owns the player, trim selection and export lifecycle shared with the existing timeline and export-panel parts.",
@@ -21,14 +21,18 @@
   },
   "lib/src/rust/capture/src/frb_generated.rs": {
     "reason": "Generated flutter_rust_bridge Rust glue",
-    "sha256": "a6661a9e9e2803c84b94140bd33600263067afbd4ebd64b36a047c5aa031ef60"
+    "sha256": "dc1d8d0297a9da5dc7b6df28e6162ff9f1503bf7d8ca159a42dde92bfc9c7727"
   },
   "lib/src/rust_bridge/frb_generated.dart": {
     "reason": "Generated flutter_rust_bridge Dart glue",
-    "sha256": "b5bc42bb403d0b4ecf09934fdfc6b2595e43a1e81c5b8b93932d7b810dfd1e23"
+    "sha256": "ca771ae4b26547455214dbb59d07d17fd46157c25f65233025f04fc1804006e1"
   },
   "test/image_editor_test.dart": {
     "reason": "Editor interaction tests share one image fixture and gesture helpers.",
     "sha256": "32494d81bf74b0a58113f6ae34eafb44b0ee1e3b1a33449335f3d3057440828c"
+  },
+  "test/screenshot_overlay_test.dart": {
+    "reason": "The overlay tests for every capture mode share one frozen output and overlay harness.",
+    "sha256": "7458c4409adf5d3e8a17e282ceb7a10631b7a8207dd9d825ee8b0d8ebae269c1"
   }
 }

@@ -5,7 +5,7 @@
 
 // Capture subcommands; names match CaptureEntrypoint in lib/main.dart.
 inline constexpr const char* kCaptureCommands[] = {
-    "region", "window", "text", "qr", "screen", "color", "record"};
+    "region", "window", "text", "qr", "screen", "color", "ruler", "record"};
 
 inline bool is_capture_command(const char* name) {
   for (const char* command : kCaptureCommands) {
@@ -22,6 +22,7 @@ inline constexpr char kCommandSummary[] =
     "  qr      Select a region and scan its QR codes\n"
     "  screen  Capture the screen under the pointer\n"
     "  color   Pick a color from the screen\n"
+    "  ruler   Measure elements on the screen\n"
     "  record  Record the screen";
 
 #endif

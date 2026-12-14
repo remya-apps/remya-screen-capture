@@ -18,6 +18,7 @@ import '../capture_controls/capture_icon.dart';
 import '../color_picker/color_data.dart';
 import '../color_picker/color_result_panel.dart';
 import '../image_editor/image_editor.dart';
+import '../ruler/measurement.dart';
 import '../settings/open_settings.dart';
 import '../text_recognition/text_layout.dart';
 import '../text_recognition/text_models.dart';
@@ -171,7 +172,7 @@ class _CaptureHostState extends State<CaptureHost>
         return;
       }
       if (!_current(revision)) return;
-      if (widget.initialMode != .color) {
+      if (!widget.initialMode.samples) {
         _fileNameTemplate = readFileNameTemplate().catchError((Object error) {
           debugPrint('Could not read screenshot settings. ${_message(error)}');
           return defaultFileNameTemplate;
@@ -180,7 +181,7 @@ class _CaptureHostState extends State<CaptureHost>
       if (widget.initialMode == .color) {
         _colorUppercase = true;
         _colorPreferences = _readColorPreferences(revision);
-      } else if (!captureCurrentScreen) {
+      } else if (!captureCurrentScreen && widget.initialMode != .ruler) {
         _textPreferences = _readTextPreferences();
       }
       if (widget.onFinished != null && !captureCurrentScreen) {
@@ -242,7 +243,7 @@ class _CaptureHostState extends State<CaptureHost>
         await _deliver(frames.single, activeMonitor, .copy);
         return;
       }
-      final needsPixels = widget.initialMode == .color;
+      final needsPixels = widget.initialMode.samples;
       for (final (index, monitor) in monitors.indexed) {
         final png = frames[index];
         if (needsPixels) {
@@ -272,7 +273,7 @@ class _CaptureHostState extends State<CaptureHost>
           cursor - active.monitor.bounds.topLeft,
           active.monitor.bounds.size,
         );
-      } else if (session.mode == .color) {
+      } else if (session.mode.samples) {
         session.nudgeColor(Offset.zero);
       }
       _session = session;
@@ -289,8 +290,8 @@ class _CaptureHostState extends State<CaptureHost>
           output.image = await _decodePng(output.png);
         }
         if (native &&
-            (widget.initialMode == .color || widget.initialMode == .window)) {
-          // Color picker samples PixelBuffer pixels; window mode only highlights rects.
+            (widget.initialMode.samples || widget.initialMode == .window)) {
+          // Color picker and ruler read PixelBuffer pixels; window mode only highlights rects.
           output.releaseImage();
         }
         if (!_current(revision)) return;
@@ -303,6 +304,8 @@ class _CaptureHostState extends State<CaptureHost>
             onCapture: (request) => unawaited(_capture(request)),
             onPickColor: (sample, {required keepPicking}) =>
                 unawaited(_pickColor(sample, keepPicking: keepPicking)),
+            onCopyMeasurement: (measurement) =>
+                unawaited(_copyMeasurement(measurement)),
             onColorHistory: () => unawaited(_showColorHistory()),
             onScroll: () => unawaited(_startScrolling()),
             onBack: () => unawaited(_back()),
@@ -428,6 +431,24 @@ class _CaptureHostState extends State<CaptureHost>
       );
     } catch (exception) {
       if (_current(revision)) await _showError(_message(exception));
+    }
+  }
+
+  Future<void> _copyMeasurement(Measurement measurement) async {
+    final session = _session;
+    if (session == null || session.busy) return;
+    final revision = _revision;
+    session.setBusy(true);
+    try {
+      await rust.copyText(
+        text: measurement.label(session.rulerUnit, separator: 'x'),
+      );
+      if (!_current(revision)) return;
+      session.showCopied();
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      if (_current(revision)) await _quit();
+    } catch (error) {
+      if (_current(revision)) session.setBusy(false, error: _message(error));
     }
   }
 
@@ -841,7 +862,7 @@ class _CaptureHostState extends State<CaptureHost>
       session.setBusy(false);
     } else if (session.busy) {
       return;
-    } else if (session.mode == .color) {
+    } else if (session.mode.samples) {
       await _quit();
     } else if (session.selection != null) {
       session.clearSelection();

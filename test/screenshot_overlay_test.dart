@@ -8,9 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_screen_capture/features/capture_controls/capture_buttons.dart';
 import 'package:remya_screen_capture/features/capture_controls/capture_labels.dart';
 import 'package:remya_screen_capture/features/color_picker/color_data.dart';
+import 'package:remya_screen_capture/features/ruler/measurement.dart';
 import 'package:remya_screen_capture/features/screenshot/capture_geometry.dart';
 import 'package:remya_screen_capture/features/screenshot/capture_overlay.dart';
 import 'package:remya_screen_capture/features/screenshot/capture_session.dart';
+import 'package:remya_screen_capture/src/rust_bridge/api.dart' as rust;
 
 import 'test_helpers.dart';
 
@@ -554,6 +556,7 @@ void main() {
                     output: output,
                     nativeBackground: true,
                     onCapture: (_) {},
+                    onCopyMeasurement: (_) {},
                     onPickColor: (_, {required keepPicking}) {},
                     onColorHistory: () {},
                     onScroll: () {},
@@ -599,6 +602,7 @@ void main() {
                     output: output,
                     nativeBackground: true,
                     onCapture: (_) => fail('Dragging the toolbar captured'),
+                    onCopyMeasurement: (_) {},
                     onPickColor: (color, {required keepPicking}) =>
                         picks.add((color, keepPicking)),
                     onColorHistory: () => historyOpens++,
@@ -673,6 +677,62 @@ void main() {
     });
   }
 
+  testWidgets('the ruler measures, switches units, keeps and copies', (
+    tester,
+  ) async {
+    final copied = <String>[];
+    late CaptureSession session;
+    (session: session, output: _) = await _pumpSingleOverlay(
+      tester,
+      mode: .ruler,
+      onCopyMeasurement: (value) =>
+          copied.add(value.label(session.rulerUnit, separator: 'x')),
+    );
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(200, 400));
+    await mouse.moveTo(const Offset(220, 410));
+    await tester.pump();
+    expect(find.text('66.7 × 100'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyU);
+    await tester.pump();
+    expect(find.text('100 × 150'), findsOneWidget);
+    await tester.tap(find.text('Logical'));
+    await tester.pump();
+    expect(session.rulerUnit, RulerUnit.logical);
+
+    // Shift keeps a dragged area, which snaps when it is released.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await mouse.down(const Offset(100, 300));
+    await mouse.moveTo(const Offset(200, 380));
+    await tester.pump();
+    expect(find.text('100 × 80'), findsOneWidget);
+    await mouse.up();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect(copied, isEmpty);
+    expect(
+      session.keptMeasurements.single.rect,
+      const Rect.fromLTRB(153, 453, 297, 567),
+    );
+    await mouse.moveTo(const Offset(230, 410));
+    await tester.pump();
+    expect(find.text('96 × 76'), findsOneWidget);
+
+    await mouse.down(const Offset(230, 410));
+    await mouse.up();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(copied, ['66.7x100', '66.7x100']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an unscaled output has no ruler units', (tester) async {
+    await _pumpSingleOverlay(tester, mode: .ruler, scale: 1);
+    expect(find.text('Logical'), findsNothing);
+    expect(find.text('Keep'), findsOneWidget);
+  });
+
   test('a region drag stays on the display where it began', () {
     final left = _frozen(monitor(x: -960));
     final right = _frozen(
@@ -738,14 +798,31 @@ void main() {
 Future<({CaptureSession session, FrozenOutput output})> _pumpSingleOverlay(
   WidgetTester tester, {
   void Function(CaptureRequest)? onCapture,
+  ValueChanged<Measurement>? onCopyMeasurement,
   CaptureMode mode = .region,
+  double scale = 1.5,
   VoidCallback? onDownloadModel,
 }) async {
   tester.view.physicalSize = const Size(960, 700);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  final output = _frozen(monitor());
+  final output = mode == .ruler
+      ? FrozenOutput(
+          monitor(
+            width: (960 * scale).round(),
+            height: (700 * scale).round(),
+            scale: scale,
+          ),
+          Uint8List(0),
+          null,
+          null,
+          pixelBuffer: _CardPixels(
+            (960 * scale).round(),
+            (700 * scale).round(),
+          ),
+        )
+      : _frozen(monitor());
   final session = CaptureSession([output], [window('a')], output, mode: mode);
   addTearDown(session.dispose);
   await tester.pumpWidget(
@@ -754,6 +831,8 @@ Future<({CaptureSession session, FrozenOutput output})> _pumpSingleOverlay(
         session: session,
         output: output,
         onCapture: onCapture ?? (_) {},
+        onCopyMeasurement:
+            onCopyMeasurement ?? (_) => fail('Only the ruler copies sizes'),
         onPickColor: (_, {required keepPicking}) =>
             fail('Screenshot mode should never pick a color'),
         onColorHistory: () {},
@@ -782,5 +861,43 @@ FrozenOutput _frozen(CaptureMonitor output) {
     Uint8List(0),
     image,
     ByteData(width * height * 4),
+  );
+}
+
+/// Finds a 100 × 150 space around any pixel and snaps areas by 3 pixels.
+class _CardPixels extends Fake implements rust.PixelBuffer {
+  _CardPixels(this._width, this._height);
+
+  final int _width;
+  final int _height;
+
+  @override
+  int width() => _width;
+
+  @override
+  int height() => _height;
+
+  @override
+  bool get isDisposed => false;
+
+  @override
+  int colorAt({required int x, required int y}) => 0xff536789;
+
+  @override
+  rust.PixelEdges edgesAround({required int x, required int y}) =>
+      rust.PixelEdges(left: x - 50, top: y - 75, right: x + 50, bottom: y + 75);
+
+  @override
+  rust.PixelEdges snapEdges({
+    required int left,
+    required int top,
+    required int right,
+    required int bottom,
+    required int reach,
+  }) => rust.PixelEdges(
+    left: left + 3,
+    top: top + 3,
+    right: right - 3,
+    bottom: bottom - 3,
   );
 }

@@ -100,6 +100,10 @@ class CaptureIcon extends StatelessWidget {
 
   const CaptureIcon.segmentColor({super.key}) : _symbol = .colorize, _size = 18;
 
+  const CaptureIcon.badge(CaptureSymbol symbol, {super.key})
+    : _symbol = symbol,
+      _size = 15;
+
   const CaptureIcon.swatchAdd({super.key}) : _symbol = .add, _size = 16;
 
   final CaptureSymbol _symbol;

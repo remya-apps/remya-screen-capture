@@ -7,7 +7,7 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `session`
+// These functions are ignored because they are not marked as `pub`: `find_edges`, `session`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`
 
 Future<Uint8List> captureOutput({required String name}) =>
@@ -103,7 +103,17 @@ abstract class PixelBuffer implements RustOpaqueInterface {
 
   int colorAt({required int x, required int y});
 
+  PixelEdges? edgesAround({required int x, required int y});
+
   int height();
+
+  PixelEdges? snapEdges({
+    required int left,
+    required int top,
+    required int right,
+    required int bottom,
+    required int reach,
+  });
 
   int width();
 }
@@ -117,6 +127,35 @@ abstract class ScrollCapture implements RustOpaqueInterface {
 
   /// Scrolls the selection once and stitches what it reveals.
   Future<ScrollUpdate> step();
+}
+
+/// A pixel rectangle; `right` and `bottom` are exclusive.
+class PixelEdges {
+  final int left;
+  final int top;
+  final int right;
+  final int bottom;
+
+  const PixelEdges({
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+  });
+
+  @override
+  int get hashCode =>
+      left.hashCode ^ top.hashCode ^ right.hashCode ^ bottom.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PixelEdges &&
+          runtimeType == other.runtimeType &&
+          left == other.left &&
+          top == other.top &&
+          right == other.right &&
+          bottom == other.bottom;
 }
 
 enum ScrollStatus {

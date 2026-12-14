@@ -76,6 +76,9 @@ abstract class ScreenshotRustLibApiImplPlatform
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  PixelEdges dco_decode_box_autoadd_pixel_edges(dynamic raw);
+
+  @protected
   StartupCapture dco_decode_box_autoadd_startup_capture(dynamic raw);
 
   @protected
@@ -106,7 +109,13 @@ abstract class ScreenshotRustLibApiImplPlatform
   List<TextRegion> dco_decode_list_text_region(dynamic raw);
 
   @protected
+  PixelEdges? dco_decode_opt_box_autoadd_pixel_edges(dynamic raw);
+
+  @protected
   StartupCapture? dco_decode_opt_box_autoadd_startup_capture(dynamic raw);
+
+  @protected
+  PixelEdges dco_decode_pixel_edges(dynamic raw);
 
   @protected
   ScrollStatus dco_decode_scroll_status(dynamic raw);
@@ -184,6 +193,9 @@ abstract class ScreenshotRustLibApiImplPlatform
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  PixelEdges sse_decode_box_autoadd_pixel_edges(SseDeserializer deserializer);
+
+  @protected
   StartupCapture sse_decode_box_autoadd_startup_capture(
     SseDeserializer deserializer,
   );
@@ -218,9 +230,17 @@ abstract class ScreenshotRustLibApiImplPlatform
   List<TextRegion> sse_decode_list_text_region(SseDeserializer deserializer);
 
   @protected
+  PixelEdges? sse_decode_opt_box_autoadd_pixel_edges(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   StartupCapture? sse_decode_opt_box_autoadd_startup_capture(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PixelEdges sse_decode_pixel_edges(SseDeserializer deserializer);
 
   @protected
   ScrollStatus sse_decode_scroll_status(SseDeserializer deserializer);
@@ -307,6 +327,12 @@ abstract class ScreenshotRustLibApiImplPlatform
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_pixel_edges(
+    PixelEdges self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_startup_capture(
     StartupCapture self,
     SseSerializer serializer,
@@ -352,10 +378,19 @@ abstract class ScreenshotRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_pixel_edges(
+    PixelEdges? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_startup_capture(
     StartupCapture? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_pixel_edges(PixelEdges self, SseSerializer serializer);
 
   @protected
   void sse_encode_scroll_status(ScrollStatus self, SseSerializer serializer);

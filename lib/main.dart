@@ -29,6 +29,7 @@ enum CaptureEntrypoint {
   qr,
   screen,
   color,
+  ruler,
   record,
   settings,
 }
@@ -122,7 +123,7 @@ Widget _captureHost(
     onStartupRetryChanged: onStartupRetryChanged,
   ),
   .record => RecordingHost(onFinished: onFinished),
-  .region || .window || .text || .qr || .color => CaptureHost(
+  .region || .window || .text || .qr || .color || .ruler => CaptureHost(
     initialMode: CaptureMode.values.byName(entrypoint.name),
     onFinished: onFinished,
     onStartupRetryChanged: onStartupRetryChanged,

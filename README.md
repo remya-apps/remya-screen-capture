@@ -83,6 +83,9 @@ hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
 -- Color picker
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
 
+-- Screen ruler
+hl.bind("SUPER + SHIFT + M", hl.dsp.exec_cmd("remya_screen_capture ruler"))
+
 -- Text recognition
 hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
 
@@ -101,6 +104,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 - **Offline text recognition and QR decoding**: Local PP-OCRv6 text extraction in up to 50 languages and instant QR code decoding with link actions.
 - **Screen recording and video editor**: GPU-accelerated recording with live on-screen annotations, frame-accurate trimming, and multi-format export.
 - **Color picker and analysis**: Pixel magnifier loupe, multiple color formats, WCAG contrast checks, lightness shades, HSL adjustments, and persistent sampling history.
+- **Screen ruler**: Edge-detecting distances and areas in logical or physical pixels.
 - **Shared Remya design**: Material Design 3 Expressive UI synced with Remya Core's theme, fonts, and preferences.
 
 ### Capture Modes

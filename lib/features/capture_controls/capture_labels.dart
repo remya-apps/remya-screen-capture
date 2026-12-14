@@ -53,22 +53,47 @@ class CaptureSizeBadge extends StatelessWidget {
   final Size size;
 
   @override
+  Widget build(BuildContext context) =>
+      CaptureBadge('${size.width.round()} × ${size.height.round()}');
+}
+
+class CaptureBadge extends StatelessWidget {
+  const CaptureBadge(this.label, {super.key, this.outlined = false, this.icon});
+
+  final String label;
+  final bool outlined;
+  final Widget? icon;
+
+  @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final foreground = outlined ? colors.onSurface : colors.onInverseSurface;
     return Container(
       decoration: BoxDecoration(
-        color: colors.inverseSurface,
+        color: outlined ? colors.surfaceContainerHigh : colors.inverseSurface,
         borderRadius: .circular(8),
+        border: outlined ? .all(color: colors.outlineVariant) : null,
       ),
       padding: const .symmetric(horizontal: 8, vertical: 4),
-      child: Text(
-        '${size.width.round()} × ${size.height.round()}',
-        style: TextStyle(
-          color: colors.onInverseSurface,
-          fontSize: 12,
-          height: 1.25,
-          fontWeight: .w500,
-        ),
+      child: Row(
+        mainAxisSize: .min,
+        spacing: 4,
+        children: [
+          if (icon case final icon?)
+            IconTheme.merge(
+              data: IconThemeData(color: foreground),
+              child: icon,
+            ),
+          Text(
+            label,
+            style: TextStyle(
+              color: foreground,
+              fontSize: 12,
+              height: 1.25,
+              fontWeight: .w500,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -954032219;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2105076268;
 
 // Section: executor
 
@@ -148,6 +148,58 @@ fn wire__crate__api__PixelBuffer_color_at_impl(
         },
     )
 }
+fn wire__crate__api__PixelBuffer_edges_around_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PixelBuffer_edges_around",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PixelBuffer>,
+            >>::sse_decode(&mut deserializer);
+            let api_x = <u32>::sse_decode(&mut deserializer);
+            let api_y = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>(crate::api::PixelBuffer::edges_around(
+                    &*api_that_guard,
+                    api_x,
+                    api_y,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__PixelBuffer_height_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -189,6 +241,64 @@ fn wire__crate__api__PixelBuffer_height_impl(
                 }
                 let api_that_guard = api_that_guard.unwrap();
                 let output_ok = Ok::<_, ()>(crate::api::PixelBuffer::height(&*api_that_guard))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__PixelBuffer_snap_edges_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PixelBuffer_snap_edges",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PixelBuffer>,
+            >>::sse_decode(&mut deserializer);
+            let api_left = <u32>::sse_decode(&mut deserializer);
+            let api_top = <u32>::sse_decode(&mut deserializer);
+            let api_right = <u32>::sse_decode(&mut deserializer);
+            let api_bottom = <u32>::sse_decode(&mut deserializer);
+            let api_reach = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>(crate::api::PixelBuffer::snap_edges(
+                    &*api_that_guard,
+                    api_left,
+                    api_top,
+                    api_right,
+                    api_bottom,
+                    api_reach,
+                ))?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -1025,6 +1135,17 @@ impl SseDecode for Vec<crate::api::TextRegion> {
     }
 }
 
+impl SseDecode for Option<crate::api::PixelEdges> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::PixelEdges>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::StartupCapture> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1033,6 +1154,22 @@ impl SseDecode for Option<crate::api::StartupCapture> {
         } else {
             return None;
         }
+    }
+}
+
+impl SseDecode for crate::api::PixelEdges {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_left = <u32>::sse_decode(deserializer);
+        let mut var_top = <u32>::sse_decode(deserializer);
+        let mut var_right = <u32>::sse_decode(deserializer);
+        let mut var_bottom = <u32>::sse_decode(deserializer);
+        return crate::api::PixelEdges {
+            left: var_left,
+            top: var_top,
+            right: var_right,
+            bottom: var_bottom,
+        };
     }
 }
 
@@ -1163,22 +1300,22 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        5 => wire__crate__api__ScrollCapture_finish_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__ScrollCapture_seed_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__ScrollCapture_step_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__begin_scroll_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__capture_output_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__capture_window_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__clear_startup_capture_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__copy_png_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__copy_text_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__crop_png_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__decode_rgba_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__detect_text_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__recognize_text_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__save_png_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__scan_qr_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__take_startup_capture_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__ScrollCapture_finish_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__ScrollCapture_seed_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__ScrollCapture_step_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__begin_scroll_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__capture_output_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__capture_window_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__clear_startup_capture_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__copy_png_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__copy_text_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__crop_png_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__decode_rgba_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__detect_text_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__recognize_text_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__save_png_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__scan_qr_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__take_startup_capture_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1193,8 +1330,10 @@ fn pde_ffi_dispatcher_sync_impl(
     match func_id {
         1 => wire__crate__api__PixelBuffer_clear_impl(ptr, rust_vec_len, data_len),
         2 => wire__crate__api__PixelBuffer_color_at_impl(ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__PixelBuffer_height_impl(ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__PixelBuffer_width_impl(ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__PixelBuffer_edges_around_impl(ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__PixelBuffer_height_impl(ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__PixelBuffer_snap_edges_impl(ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__PixelBuffer_width_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1231,6 +1370,24 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<ScrollCapture>> for ScrollCapt
     }
 }
 
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::PixelEdges {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.left.into_into_dart().into_dart(),
+            self.top.into_into_dart().into_dart(),
+            self.right.into_into_dart().into_dart(),
+            self.bottom.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::PixelEdges {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::PixelEdges> for crate::api::PixelEdges {
+    fn into_into_dart(self) -> crate::api::PixelEdges {
+        self
+    }
+}
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::ScrollStatus {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -1470,6 +1627,16 @@ impl SseEncode for Vec<crate::api::TextRegion> {
     }
 }
 
+impl SseEncode for Option<crate::api::PixelEdges> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::PixelEdges>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::StartupCapture> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1477,6 +1644,16 @@ impl SseEncode for Option<crate::api::StartupCapture> {
         if let Some(value) = self {
             <crate::api::StartupCapture>::sse_encode(value, serializer);
         }
+    }
+}
+
+impl SseEncode for crate::api::PixelEdges {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.left, serializer);
+        <u32>::sse_encode(self.top, serializer);
+        <u32>::sse_encode(self.right, serializer);
+        <u32>::sse_encode(self.bottom, serializer);
     }
 }
 

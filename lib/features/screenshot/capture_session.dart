@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show FocusNode;
 
 import '../../src/rust_bridge/api.dart' as rust;
 import '../color_picker/color_data.dart';
+import '../ruler/measurement.dart';
 import '../text_recognition/text_models.dart';
 import 'capture_geometry.dart';
 
@@ -18,9 +19,17 @@ enum CaptureMode {
 
   /// Like [region], but a finished drag scans it for QR codes right away.
   qr,
-  color;
+  color,
+
+  /// Measures the space around the pointer, or a dragged area.
+  ruler;
 
   bool get draws => this == region || this == text || this == qr;
+
+  bool get drags => draws || this == ruler;
+
+  /// Whether the mode reads pixels of the undimmed picture.
+  bool get samples => this == color || this == ruler;
 
   /// What a finished drag or click runs, or null to keep the selection.
   CaptureAction? get action => switch (this) {
@@ -122,6 +131,40 @@ class FrozenOutput {
     }
     return const Color(0x00000000);
   }
+
+  /// The free space to the nearest edges around [pixel].
+  Measurement? measureAround(Offset pixel) {
+    final edges = pixelBuffer?.edgesAround(
+      x: pixel.dx.toInt(),
+      y: pixel.dy.toInt(),
+    );
+    return edges == null ? null : _measurement(edges.rect, at: pixel);
+  }
+
+  Measurement measureArea(Rect rect, {bool snap = false}) {
+    final edges = snap
+        ? pixelBuffer?.snapEdges(
+            left: rect.left.toInt(),
+            top: rect.top.toInt(),
+            right: rect.right.toInt(),
+            bottom: rect.bottom.toInt(),
+            reach: (8 * monitor.scale).round(),
+          )
+        : null;
+    return _measurement(edges?.rect ?? rect);
+  }
+
+  Measurement _measurement(Rect rect, {Offset? at}) =>
+      Measurement(output: name, scale: monitor.scale, rect: rect, at: at);
+}
+
+extension on rust.PixelEdges {
+  Rect get rect => .fromLTRB(
+    left.toDouble(),
+    top.toDouble(),
+    right.toDouble(),
+    bottom.toDouble(),
+  );
 }
 
 /// What a confirmed capture does with its pixels.
@@ -188,6 +231,12 @@ class CaptureSession extends ChangeNotifier {
   Offset? colorPixel;
   ColorFormat colorFormat = .hex;
   int zoom = 12;
+  RulerUnit rulerUnit = .logical;
+  Measurement? measurement;
+  final keptMeasurements = <Measurement>[];
+
+  /// Whether [measurement] is on the clipboard.
+  bool copied = false;
   CaptureWindow? hoveredWindow;
   bool busy = false;
   String? message;
@@ -231,8 +280,10 @@ class CaptureSession extends ChangeNotifier {
   void _updatePointer(FrozenOutput output, Offset local) {
     active = output;
     pointer = local;
-    if (mode == .color) {
-      colorPixel = output.pixelAt(local, output.monitor.bounds.size);
+    if (mode.samples) {
+      final pixel = output.pixelAt(local, output.monitor.bounds.size);
+      colorPixel = pixel;
+      if (mode == .ruler) measurement = output.measureAround(pixel);
     } else if (mode == .window || mode.action != null) {
       hoveredWindow = windowAt(
         output.monitor,
@@ -317,6 +368,7 @@ class CaptureSession extends ChangeNotifier {
       (colorPixel ?? active.size.center(Offset.zero)) + delta,
     );
     colorPixel = pixel;
+    if (mode == .ruler) measurement = active.measureAround(pixel);
     pointer = active.logicalAt(
       pixel + const Offset(.5, .5),
       active.monitor.bounds.size,
@@ -353,7 +405,7 @@ class CaptureSession extends ChangeNotifier {
     _drag = (
       output: output,
       start: output.monitor.bounds.topLeft + local,
-      confine: mode.draws && confinePointer,
+      confine: mode.drags && confinePointer,
     );
     message = null;
     notifyListeners();
@@ -362,7 +414,7 @@ class CaptureSession extends ChangeNotifier {
 
   void updateDrag(FrozenOutput output, Offset position, Size viewport) {
     final drag = _drag;
-    if (drag == null || !mode.draws) return;
+    if (drag == null || !mode.drags) return;
     final global = _desktopPoint(output, position, viewport);
     final bounds = drag.output.monitor.bounds;
     final bounded = Offset(
@@ -377,6 +429,7 @@ class CaptureSession extends ChangeNotifier {
         _selectionEdge(drag.start - bounds.topLeft, bounds.size),
         _selectionEdge(local, bounds.size),
       );
+      if (mode == .ruler) measurement = _measureDraft(drag.output);
     }
     notifyListeners();
   }
@@ -409,6 +462,46 @@ class CaptureSession extends ChangeNotifier {
     }
     notifyListeners();
     return null;
+  }
+
+  Measurement? _measureDraft(FrozenOutput output, {bool snap = false}) {
+    final rect = draft;
+    if (rect == null || rect.isEmpty) return null;
+    final size = output.size;
+    return output.measureArea(
+      pixelRect(scaleRect(rect, output.monitor.bounds.size, size), size),
+      snap: snap,
+    );
+  }
+
+  /// Ends a ruler click or drag. A dragged area snaps to nearby edges.
+  Measurement? endMeasuring(
+    FrozenOutput output,
+    Offset position,
+    Size viewport,
+  ) {
+    final source = _drag?.output;
+    if (source == null) return null;
+    updateDrag(output, position, viewport);
+    if (draft != null) measurement = _measureDraft(source, snap: true);
+    cancelDrag();
+    return measurement;
+  }
+
+  void keepMeasurement(Measurement value) {
+    keptMeasurements.add(value);
+    notifyListeners();
+  }
+
+  void showCopied() {
+    copied = true;
+    notifyListeners();
+  }
+
+  void setRulerUnit(RulerUnit value) {
+    if (busy) return;
+    rulerUnit = value;
+    notifyListeners();
   }
 
   void cancelDrag() {

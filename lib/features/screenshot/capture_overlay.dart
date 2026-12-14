@@ -11,6 +11,8 @@ import '../capture_controls/capture_labels.dart';
 import '../capture_controls/capture_selection.dart';
 import '../color_picker/color_data.dart';
 import '../color_picker/color_loupe.dart';
+import '../ruler/measurement.dart';
+import '../ruler/ruler_overlay.dart';
 import 'capture_geometry.dart';
 import 'capture_session.dart';
 import 'text_extraction.dart';
@@ -23,6 +25,7 @@ class CaptureOverlay extends StatefulWidget {
     this.nativeBackground = false,
     required this.onCapture,
     required this.onPickColor,
+    required this.onCopyMeasurement,
     required this.onColorHistory,
     required this.onScroll,
     required this.onBack,
@@ -37,6 +40,7 @@ class CaptureOverlay extends StatefulWidget {
   final ValueChanged<CaptureRequest> onCapture;
   final void Function(PickedColor sample, {required bool keepPicking})
   onPickColor;
+  final ValueChanged<Measurement> onCopyMeasurement;
   final VoidCallback onColorHistory;
   final VoidCallback onScroll;
   final VoidCallback onBack;
@@ -122,7 +126,7 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
       LogicalKeyboardKey.arrowDown => const Offset(0, 1),
       _ => null,
     };
-    if (session.mode == .color && _focus.hasPrimaryFocus) {
+    if (session.mode.samples && _focus.hasPrimaryFocus) {
       if (move != null &&
           !keyboard.isControlPressed &&
           !keyboard.isAltPressed &&
@@ -130,11 +134,25 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
         session.nudgeColor(move * (keyboard.isShiftPressed ? 10 : 1));
         return .handled;
       }
+      if (session.mode == .ruler &&
+          const SingleActivator(
+            .enter,
+            shift: true,
+            includeRepeats: false,
+          ).accepts(event, keyboard)) {
+        _measure(session.measurement, keep: true);
+        return .handled;
+      }
       for (final (shortcut, action) in [
-        (LogicalKeyboardKey.enter, () => _pick()),
-        (LogicalKeyboardKey.space, () => _pick()),
-        (LogicalKeyboardKey.keyF, session.cycleColorFormat),
-        (LogicalKeyboardKey.keyH, widget.onColorHistory),
+        if (session.mode == .ruler) ...[
+          (LogicalKeyboardKey.enter, () => _measure(session.measurement)),
+          (LogicalKeyboardKey.keyU, _toggleRulerUnit),
+        ] else ...[
+          (LogicalKeyboardKey.enter, () => _pick()),
+          (LogicalKeyboardKey.space, () => _pick()),
+          (LogicalKeyboardKey.keyF, session.cycleColorFormat),
+          (LogicalKeyboardKey.keyH, widget.onColorHistory),
+        ],
       ]) {
         if (SingleActivator(
           shortcut,
@@ -194,6 +212,19 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
     }
   }
 
+  void _measure(Measurement? measurement, {bool keep = false}) {
+    if (measurement == null || session.busy) return;
+    if (keep) {
+      session.keepMeasurement(measurement);
+    } else {
+      widget.onCopyMeasurement(measurement);
+    }
+  }
+
+  void _toggleRulerUnit() => session.setRulerUnit(
+    session.rulerUnit == .logical ? .physical : .logical,
+  );
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: session,
@@ -206,6 +237,7 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
         if (size.isEmpty) return const SizedBox.shrink();
         final active = output == session.active;
         final picking = session.mode == .color;
+        final measuring = session.mode == .ruler;
         final scroll = session.scroll;
         final pixelSelection = active ? session.selection : null;
         final selection = pixelSelection == null
@@ -274,7 +306,7 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
               if (scroll == null && background != null) background,
               IgnorePointer(
                 child: AnimatedOpacity(
-                  opacity: picking ? 0 : 1,
+                  opacity: session.mode.samples ? 0 : 1,
                   duration: const Duration(milliseconds: 150),
                   child: CustomPaint(
                     painter: _OverlayPaint(
@@ -290,7 +322,7 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
               if (scroll == null)
                 Positioned.fill(
                   child: MouseRegion(
-                    cursor: picking
+                    cursor: session.mode.samples
                         ? SystemMouseCursors.none
                         : session.mode.draws && selection == null
                         ? SystemMouseCursors.precise
@@ -351,6 +383,17 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                       onPointerUp: (event) {
                         if (_pointerId != event.pointer) return;
                         _pointerId = null;
+                        if (measuring) {
+                          _measure(
+                            session.endMeasuring(
+                              output,
+                              event.localPosition,
+                              size,
+                            ),
+                            keep: HardwareKeyboard.instance.isShiftPressed,
+                          );
+                          return;
+                        }
                         final request = session.endDrag(
                           output,
                           event.localPosition,
@@ -366,6 +409,25 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                       },
                     ),
                   ),
+                ),
+              if (measuring)
+                RulerOverlay(
+                  kept: [
+                    for (final kept in session.keptMeasurements)
+                      if (kept.output == output.name) kept,
+                  ],
+                  current: active ? session.measurement : null,
+                  copied: session.copied,
+                  unit: session.rulerUnit,
+                  pixels: output.size,
+                  viewport: size,
+                ),
+              if (measuring && draft != null && pointer != null)
+                _Loupe(
+                  output: output,
+                  pointer: pointer,
+                  viewport: size,
+                  showHints: false,
                 ),
               if (regionPointer != null && !session.busy)
                 _Loupe(
@@ -423,6 +485,13 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                             session.changeMode(value);
                           },
                           onHistory: widget.onColorHistory,
+                          rulerUnit: output.monitor.scale == 1
+                              ? null
+                              : session.rulerUnit,
+                          onRulerUnit: (value) {
+                            _focus.requestFocus();
+                            session.setRulerUnit(value);
+                          },
                           onDragStart: (position, origin) =>
                               session.startToolbarDrag(
                                 output,
@@ -542,6 +611,8 @@ class _ModeToolbar extends StatelessWidget {
     required this.mode,
     required this.onChanged,
     required this.onHistory,
+    required this.rulerUnit,
+    required this.onRulerUnit,
     required this.onDragStart,
     required this.onDrag,
     required this.onDragEnd,
@@ -550,6 +621,10 @@ class _ModeToolbar extends StatelessWidget {
   final CaptureMode mode;
   final ValueChanged<CaptureMode> onChanged;
   final VoidCallback onHistory;
+
+  /// Null when both units are the same.
+  final RulerUnit? rulerUnit;
+  final ValueChanged<RulerUnit> onRulerUnit;
   final void Function(Offset position, Offset origin) onDragStart;
   final ValueChanged<Offset> onDrag;
   final VoidCallback onDragEnd;
@@ -568,7 +643,7 @@ class _ModeToolbar extends StatelessWidget {
       onPanEnd: (_) => onDragEnd(),
       onPanCancel: onDragEnd,
       child: CaptureSurface(
-        padding: mode == .color
+        padding: mode == .color || mode == .ruler && rulerUnit == null
             ? const .symmetric(horizontal: 18, vertical: 9)
             : const .all(9),
         child: Wrap(
@@ -588,6 +663,22 @@ class _ModeToolbar extends StatelessWidget {
               const CaptureHint('Shift+LMB', 'Pick & keep'),
               const CaptureHint('Scroll', 'Zoom'),
               const CaptureHint('F', 'Format'),
+            ] else if (mode == .ruler) ...[
+              if (rulerUnit case final unit?) ...[
+                CaptureSegmentedControl(
+                  segments: const [
+                    CaptureSegment(RulerUnit.logical, 'Logical'),
+                    CaptureSegment(RulerUnit.physical, 'Physical'),
+                  ],
+                  value: unit,
+                  onChanged: onRulerUnit,
+                ),
+                const CaptureHint('U', 'Unit'),
+                const CaptureDivider(),
+              ],
+              const CaptureHint('Drag', 'Area'),
+              const CaptureHint('Click', 'Copy'),
+              const CaptureHint('Shift+Click', 'Keep'),
             ] else ...[
               CaptureSegmentedControl(
                 segments: const [

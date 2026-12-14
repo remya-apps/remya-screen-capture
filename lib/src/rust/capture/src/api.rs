@@ -2,7 +2,7 @@ use anyhow::Result;
 use flutter_rust_bridge::frb;
 use std::sync::Mutex;
 
-use crate::{capture, files, qr, scroll::ScrollSession, text};
+use crate::{capture, edges::Pixels, files, qr, scroll::ScrollSession, text};
 
 pub fn capture_output(name: String) -> Result<Vec<u8>> {
     capture::output_png(&name)
@@ -147,6 +147,14 @@ pub struct StartupFrame {
     pub png: Vec<u8>,
 }
 
+/// A pixel rectangle; `right` and `bottom` are exclusive.
+pub struct PixelEdges {
+    pub left: u32,
+    pub top: u32,
+    pub right: u32,
+    pub bottom: u32,
+}
+
 /// RGBA8 pixel buffer decoded in Rust for instant color picking and deterministic release.
 #[frb(opaque)]
 pub struct PixelBuffer {
@@ -197,6 +205,53 @@ impl PixelBuffer {
     }
 
     #[frb(sync)]
+    pub fn edges_around(&self, x: u32, y: u32) -> Option<PixelEdges> {
+        self.find_edges(|pixels| {
+            pixels.around(
+                (x as usize).min(pixels.width - 1),
+                (y as usize).min(pixels.height - 1),
+            )
+        })
+    }
+
+    #[frb(sync)]
+    pub fn snap_edges(
+        &self,
+        left: u32,
+        top: u32,
+        right: u32,
+        bottom: u32,
+        reach: u32,
+    ) -> Option<PixelEdges> {
+        let left = left.min(self.width);
+        let top = top.min(self.height);
+        let right = right.min(self.width);
+        let bottom = bottom.min(self.height);
+        if left >= right || top >= bottom {
+            return None;
+        }
+        self.find_edges(|pixels| pixels.snap([left, top, right, bottom], reach))
+    }
+
+    fn find_edges(&self, find: impl FnOnce(Pixels<'_>) -> [u32; 4]) -> Option<PixelEdges> {
+        let rgba = self.rgba.lock().ok()?;
+        if self.width == 0 || self.height == 0 || rgba.is_empty() {
+            return None;
+        }
+        let [left, top, right, bottom] = find(Pixels {
+            width: self.width as usize,
+            height: self.height as usize,
+            rgba: &rgba,
+        });
+        Some(PixelEdges {
+            left,
+            top,
+            right,
+            bottom,
+        })
+    }
+
+    #[frb(sync)]
     pub fn clear(&self) {
         if let Ok(mut rgba) = self.rgba.lock() {
             *rgba = Vec::new();
@@ -228,7 +283,28 @@ mod tests {
         assert_eq!(buffer.color_at(0, 0), 0xFF0A141E);
         assert_eq!(buffer.color_at(1, 0), 0x8028323C);
         assert_eq!(buffer.color_at(99, 99), 0xC8646E78);
+        assert!(matches!(
+            buffer.edges_around(99, 99),
+            Some(PixelEdges {
+                left: 1,
+                top: 1,
+                right: 2,
+                bottom: 2,
+            })
+        ));
+        assert!(matches!(
+            buffer.snap_edges(0, 0, 99, 99, 0),
+            Some(PixelEdges {
+                left: 0,
+                top: 0,
+                right: 2,
+                bottom: 2,
+            })
+        ));
+        assert!(buffer.snap_edges(99, 0, 100, 2, 1).is_none());
         buffer.clear();
         assert_eq!(buffer.color_at(0, 0), 0);
+        assert!(buffer.edges_around(0, 0).is_none());
+        assert!(buffer.snap_edges(0, 0, 2, 2, 1).is_none());
     }
 }
