@@ -1,0 +1,28 @@
+# Maintainer: Remy Huang <me@remya.top>
+pkgname=remya-screen-capture-git
+pkgdesc="Screen capture, recording and editing for Hyprland (git)"
+@COMMON@
+_core_ver=@CORE_VER@
+makedepends=('clang' 'cmake' 'fvm' 'git' 'ninja' 'rustup' 'wayland-protocols')
+provides=('remya-screen-capture')
+conflicts=('remya-screen-capture' 'remya-screen-capture-bin')
+source=(
+  "git+${url}.git"
+  "git+https://github.com/remya-apps/remya-core.git#tag=v${_core_ver}"
+)
+sha256sums=('SKIP' 'SKIP')
+_srcdir="remya-screen-capture"
+
+pkgver() {
+  cd "${srcdir}/remya-screen-capture"
+  local ver
+  ver=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | head -n1 | tr '-' '_')
+  printf "%s.r%s.g%s" "${ver}" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd "${srcdir}/remya-screen-capture"
+  fvm install
+  fvm flutter pub get --enforce-lockfile
+  fvm flutter build linux --release
+}

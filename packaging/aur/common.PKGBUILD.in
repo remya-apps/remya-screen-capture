@@ -5,8 +5,8 @@ pkgrel=1
 arch=('x86_64')
 url="https://github.com/remya-apps/remya-screen-capture"
 license=('LicenseRef-PolyForm-Noncommercial-1.0.0')
-depends=('remya-core>=@CORE_PKGVER@' 'gtk3' 'gtk-layer-shell' 'wayland' 'hyprland' 'grim>=1.5'
-         'wl-clipboard' 'fontconfig' 'gpu-screen-recorder'
+depends=('remya-core>=@CORE_PKGVER@' 'gtk3' 'gtk-layer-shell>=0.6' 'wayland' 'hyprland' 'grim>=1.5'
+         'wl-clipboard' 'libpulse' 'pipewire' 'pipewire-audio' 'fontconfig' 'gpu-screen-recorder'
          'ffmpeg' 'mpv' 'libepoxy' 'xdg-utils' 'glibc' 'gcc-libs')
 optdepends=(
   'inter-font: default display font'
