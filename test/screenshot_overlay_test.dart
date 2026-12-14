@@ -530,6 +530,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the active output keeps the keyboard when others open', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final active = _frozen(monitor());
+    final other = _frozen(monitor(id: 2, name: 'eDP-1', x: 960));
+    final session = CaptureSession([active, other], [], active);
+    addTearDown(session.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: .ltr,
+        child: Row(
+          children: [
+            // Every output has its own app and navigator, as in CaptureViews.
+            for (final output in [active, other])
+              Expanded(
+                child: MaterialApp(
+                  home: CaptureOverlay(
+                    session: session,
+                    output: output,
+                    nativeBackground: true,
+                    onCapture: (_) {},
+                    onPickColor: (_, {required keepPicking}) {},
+                    onColorHistory: () {},
+                    onScroll: () {},
+                    onBack: () {},
+                    onDone: () {},
+                    onDownloadModel: () {},
+                    onTextSettings: () {},
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(active.focus.hasPrimaryFocus, isTrue);
+  });
+
   for (final mode in [CaptureMode.region, CaptureMode.color]) {
     testWidgets('${mode.name} toolbar crosses outputs while held', (
       tester,

@@ -13,7 +13,7 @@
   },
   "lib/features/screenshot/capture_overlay.dart": {
     "reason": "The overlay and its private widgets share one layout and pointer coordinate system for drawing and editing the screenshot selection.",
-    "sha256": "1ab48c5ef5e05b989260bb127bd8d908058a0c54c030b86d7baef96edbd3707f"
+    "sha256": "b091b327f4056214c71c8b350ba3c65195a6243274fc4209089a0b941dd7bf72"
   },
   "lib/features/video_editor/video_editor.dart": {
     "reason": "The editor owns the player, trim selection and export lifecycle shared with the existing timeline and export-panel parts.",

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -48,18 +49,25 @@ class CaptureOverlay extends StatefulWidget {
 }
 
 class _CaptureOverlayState extends State<CaptureOverlay> {
-  final _focus = FocusNode(debugLabel: 'Screenshot overlay');
   int? _pointerId;
   late bool _active;
+  Timer? _focusTimer;
 
   CaptureSession get session => widget.session;
   FrozenOutput get output => widget.output;
+  FocusNode get _focus => output.focus;
 
   @override
   void initState() {
     super.initState();
     _active = output == session.active;
     session.addListener(_focusActiveOutput);
+    // The navigator of each new view takes the focus from the active output,
+    // in microtasks that follow the first frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _focusTimer = Timer(.zero, () => session.active.focus.requestFocus());
+    });
   }
 
   void _focusActiveOutput() {
@@ -70,8 +78,8 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
 
   @override
   void dispose() {
+    _focusTimer?.cancel();
     session.removeListener(_focusActiveOutput);
-    _focus.dispose();
     super.dispose();
   }
 

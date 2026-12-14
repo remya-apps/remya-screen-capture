@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Color, Offset, Rect, Size;
+import 'package:flutter/widgets.dart' show FocusNode;
 
 import '../../src/rust_bridge/api.dart' as rust;
 import '../color_picker/color_data.dart';
@@ -63,6 +64,9 @@ class FrozenOutput {
   rust.PixelBuffer? pixelBuffer;
   final Size size;
 
+  /// Keyboard focus of this output's overlay.
+  final focus = FocusNode(debugLabel: 'Screenshot overlay');
+
   String get name => monitor.name;
 
   void releaseImage() {
@@ -71,6 +75,7 @@ class FrozenOutput {
   }
 
   void dispose() {
+    focus.dispose();
     releaseImage();
     pixels = null;
     pixelBuffer?.clear();
