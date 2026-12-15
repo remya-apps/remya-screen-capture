@@ -32,7 +32,7 @@
 
 ### 1a. Arch Linux через AUR
 
-Установите `remya-screen-capture` любым помощником AUR:
+Выберите `remya-screen-capture`, чтобы собрать из исходников, или `remya-screen-capture-bin` для готового пакета. Оба варианта автоматически устанавливают совместимую версию Remya Core.
 
 ```bash
 # paru
@@ -44,25 +44,27 @@ yay -S remya-screen-capture
 
 ### 1b. NixOS x86_64 через flake
 
-Добавьте flake выпуска во входы flake NixOS. Модуль включает Remya Core `0.3.0`.
+Добавьте flake выпуска во входы flake NixOS. Модуль включает Remya Core `0.5.0`.
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.5.0/remya-screen-capture-0.5.0-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.6.0/remya-screen-capture-0.6.0-nix-x86_64.tar.gz";
 ```
 
 Добавьте `inputs.remya-screen-capture.nixosModules.default` в список `modules` системы и пересоберите её.
 
 ### 1c. Ручная установка Arch Linux из архива выпуска (x86_64)
 
-Сначала установите Remya Core `0.3.0`. Скачайте архив выпуска Linux x86_64 и `SHA256SUMS` со страницы [Releases](https://github.com/remyhuang03/remya-screen-capture/releases), проверьте контрольную сумму и запустите `tool/install.py`.
+Сначала установите [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) или новее. Скачайте архив выпуска Linux x86_64 и `SHA256SUMS` со страницы [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.6.0), проверьте контрольную сумму и запустите `tool/install.py`.
+
+Перед обновлением завершите запись и закройте Screen Capture. Если быстрый запуск работает, остановите его командой `systemctl --user stop top.remya.screen_capture.gui.service`. Установщик снова запускает службу в активном графическом сеансе.
 
 ```bash
 # Проверить контрольную сумму файла
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Распаковать и установить
-tar --zstd -xf remya_screen_capture-0.5.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.5.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.6.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.6.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -83,6 +85,9 @@ hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
 -- Пипетка
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
 
+-- Экранная линейка
+hl.bind("SUPER + SHIFT + M", hl.dsp.exec_cmd("remya_screen_capture ruler"))
+
 -- Распознавание текста
 hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
 
@@ -97,10 +102,11 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 </p>
 
 - **Захват для разных сценариев**: выбор области, захват окна, прямой снимок текущего экрана и автоматический вертикальный захват с прокруткой и склейкой через `zwlr_virtual_pointer_v1`.
-- **Встроенный редактор аннотаций**: перо, маркер, мозаичное размытие, фигуры, стрелки, счётчики шагов, текст с живым предпросмотром шрифта, кадрирование с сохранением пропорций, отмена и повтор, а также пипетка в редакторе.
+- **Встроенный редактор аннотаций**: перо, маркер, мозаичное размытие, прожекторы, скруглённые прямоугольники, стрелки, счётчики шагов, текст с живым предпросмотром шрифта, кадрирование с сохранением пропорций, отмена и повтор, а также пипетка в редакторе.
 - **Офлайн-распознавание текста и декодирование QR**: локальное извлечение текста PP-OCRv6 максимум для 50 языков и мгновенное декодирование QR с действиями для ссылок.
 - **Запись экрана и видеоредактор**: запись с ускорением на GPU, аннотации на экране во время записи, покадровая обрезка и экспорт в несколько форматов.
 - **Пипетка и анализ**: лупа пикселей, несколько цветовых форматов, проверка контраста WCAG, оттенки светлоты, правки HSL и сохраняемая история образцов.
+- **Экранная линейка**: расстояния и области по обнаруженным краям, в логических или физических пикселях.
 - **Общий дизайн Remya**: интерфейс Material Design 3 Expressive, синхронизированный с темой, шрифтами и настройками Remya Core.
 
 ### Режимы захвата
@@ -153,7 +159,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
       <ul>
         <li><strong>Управление сеансом</strong>: живой таймер, пауза и продолжение, остановка</li>
         <li><strong>Аннотации в реальном времени</strong>: затухающая лазерная указка и свободные штрихи маркера с выбором цвета и толщины во время записи</li>
-        <li><strong>Звук и курсор</strong>: отдельные индикаторы системного звука, микрофона и видимости курсора</li>
+        <li><strong>Звук и курсор</strong>: выбор входа микрофона до записи и отдельные переключатели системного звука, звука микрофона и видимости курсора</li>
       </ul>
     </td>
   </tr>
@@ -176,13 +182,25 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 - **Вывод в нескольких форматах**: преобразование в реальном времени между HEX, RGB, HSL, OKLCH и другими настроенными форматами, с выбором регистра.
 - **Контраст и оттенки**: живые коэффициенты контраста WCAG на светлом и тёмном фоне, полосы светлоты, правка HSL на месте и сохраняемая история цветов.
 
+### Экранная линейка
+
+<p align="center">
+  <img src="../showcase/images/screen-ruler.svg" alt="Экранная линейка с горизонтальной областью 372 × 118 и сохранённой QR-плиткой 128 × 128 в логических пикселях" width="820">
+</p>
+
+Линейка находит ближайшие края вокруг указателя и притягивает выделенные области к соседним краям. Измерения можно оставить на экране для сравнения или скопировать в буфер обмена. На масштабированных дисплеях линейка переключается между логическими и физическими пикселями.
+
 ### Настройки
 
 <p align="center">
   <img src="../showcase/images/settings.svg" alt="Окно настроек Remy'a Screen Capture" width="100%">
 </p>
 
-Здесь задаются параметры записи по умолчанию, форматы и история пипетки, модели и вёрстка офлайн-распознавания текста, фоновый прогрев при запуске и общая тема Material Remya. Все настройки хранит Remya Core, и они применяются сразу.
+Здесь задаются шаблоны имён файлов скриншотов, параметры записи по умолчанию, форматы и история пипетки, модели и вёрстка офлайн-распознавания текста, фоновый прогрев при запуске и общая тема Material Remya. Все настройки хранит Remya Core, и они применяются сразу.
+
+## ⚡ Производительность
+
+**v0.6.0**: При быстром запуске оверлей области открывается за 966 ms и в простое держит 101 MiB при 0.0% одного ядра CPU, либо за 1352 ms по запросу (медиана 10 открытий на 3 дисплеях, Intel Core Ultra 7 255H).
 
 ## ⌨️ Разработка
 
@@ -215,7 +233,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 - **Структура каталогов**:
   - `lib/main.dart` и `lib/app.dart`: разбор подкоманд, резидентный запуск и сборка корневой темы.
-  - `lib/features/`: интерфейс Flutter, состояние и контроллеры по функциям (`screenshot`, `image_editor`, `text_recognition`, `recording`, `video_editor`, `color_picker`, `settings`, `capture_controls`).
+  - `lib/features/`: интерфейс Flutter, состояние и контроллеры по функциям (`screenshot`, `image_editor`, `text_recognition`, `recording`, `video_editor`, `color_picker`, `ruler`, `settings`, `capture_controls`).
   - `lib/src/rust/`: крейты Rust (`capture`, `ocr`, `core`).
   - `linux/`: нативный раннер GTK / Wayland и упаковка для рабочего стола (`remya-screen-capture.json`, `.desktop`).
   - `showcase/`: генератор изображений README; см. [showcase/README.md](../showcase/README.md).
@@ -225,7 +243,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 - FVM с SDK Flutter, зафиксированным в [`.fvmrc`](../.fvmrc)
 - Инструменты Rust (редакция `2024`) под управлением `rustup`
-- При разработке соседний checkout `../remya-core` на `v0.3.0`, откуда берутся `packages/remya_client` и `packages/remya_ui` (собранным выпускам соседний исходный checkout не нужен)
+- При разработке соседний checkout `../remya-core` на `v0.5.0`, откуда берутся `packages/remya_client` и `packages/remya_ui` (собранным выпускам соседний исходный checkout не нужен)
 - Установленный и включённый **Remya Core** во время работы
 - Зависимости выполнения и нативной сборки в Arch Linux:
 

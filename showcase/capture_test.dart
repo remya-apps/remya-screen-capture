@@ -10,7 +10,7 @@ import 'support.dart';
 const _viewport = Size(820, 480);
 
 void main() {
-  testWidgets('capture overlay: mode bar, region selection, and QR code mode', (
+  testWidgets('capture overlay: modes, region, QR code and ruler', (
     tester,
   ) async {
     await loadCaptureShowcaseFonts(tester);
@@ -72,27 +72,10 @@ void main() {
       Offset end,
     ) {
       final output = outputs[brightness]!;
-      final session = CaptureSession([output], [], output);
-      if (mode != .region) session.changeMode(mode);
+      final session = CaptureSession([output], [], output, mode: mode);
       session.startDrag(output, start, _viewport);
       session.endDrag(output, end, _viewport);
-      return captureShowcaseApp(
-        brightness: brightness,
-        transparent: true,
-        child: CaptureOverlay(
-          session: session,
-          output: output,
-          onCapture: (_) {},
-          onCopyMeasurement: (_) {},
-          onPickColor: (_, {required keepPicking}) {},
-          onColorHistory: () {},
-          onScroll: () {},
-          onBack: session.clearSelection,
-          onDone: () {},
-          onDownloadModel: () {},
-          onTextSettings: () {},
-        ),
-      );
+      return _overlay(brightness, session);
     }
 
     // 2. Region selection with Copy / Edit / Scroll actions.
@@ -128,6 +111,67 @@ void main() {
       },
     );
 
+    // Leave room between the unit switch and the saved QR measurement.
+    const rulerSize = Size(820, 388);
+    final rulerOutputs = <Brightness, FrozenOutput>{};
+    for (final brightness in Brightness.values) {
+      final output = (await tester.runAsync(
+        () => sampleFrozenOutput(brightness, viewport: rulerSize, cardTop: 104),
+      ))!;
+      addTearDown(output.dispose);
+      rulerOutputs[brightness] = output;
+    }
+    await captureAdaptive(
+      tester,
+      'screen-ruler',
+      rulerSize,
+      (brightness) {
+        final output = rulerOutputs[brightness]!;
+        final session = CaptureSession([output], [], output, mode: .ruler);
+        session.startDrag(output, const Offset(552, 152), rulerSize);
+        final qr = session.endMeasuring(
+          output,
+          const Offset(680, 280),
+          rulerSize,
+        );
+        session.keepMeasurement(qr!);
+        session.startDrag(output, const Offset(136, 208), rulerSize);
+        session.endMeasuring(output, const Offset(508, 326), rulerSize);
+        return _overlay(brightness, session);
+      },
+      verify: (tester, _) async {
+        expect(find.text('Logical'), findsOneWidget);
+        expect(find.text('Physical'), findsOneWidget);
+        expect(find.text('128 × 128'), findsOneWidget);
+        expect(find.text('372 × 118'), findsOneWidget);
+        final toolbar = tester.getRect(find.byType(CaptureSurface).first);
+        expect(
+          tester.getTopLeft(find.text('128 × 128')).dy,
+          greaterThan(toolbar.bottom),
+        );
+      },
+    );
+
     await tester.pumpWidget(const SizedBox.shrink());
   });
+}
+
+Widget _overlay(Brightness brightness, CaptureSession session) {
+  return captureShowcaseApp(
+    brightness: brightness,
+    transparent: true,
+    child: CaptureOverlay(
+      session: session,
+      output: session.active,
+      onCapture: (_) {},
+      onCopyMeasurement: (_) {},
+      onPickColor: (_, {required keepPicking}) {},
+      onColorHistory: () {},
+      onScroll: () {},
+      onBack: session.clearSelection,
+      onDone: () {},
+      onDownloadModel: () {},
+      onTextSettings: () {},
+    ),
+  );
 }

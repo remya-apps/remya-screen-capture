@@ -32,7 +32,7 @@
 
 ### 1a. 通过 AUR 安装（Arch Linux）
 
-使用你偏好的 AUR 助手安装 `remya-screen-capture`：
+选择 `remya-screen-capture` 从源码构建，或选择 `remya-screen-capture-bin` 安装预编译包。两者都会自动安装兼容版本的 Remya Core。
 
 ```bash
 # paru
@@ -44,25 +44,27 @@ yay -S remya-screen-capture
 
 ### 1b. 通过 flake 安装 NixOS（x86_64）
 
-将发布版 flake 加入 NixOS flake 输入。该模块包含 Remya Core `0.3.0`。
+将发布版 flake 加入 NixOS flake 输入。该模块包含 Remya Core `0.5.0`。
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.5.0/remya-screen-capture-0.5.0-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.6.0/remya-screen-capture-0.6.0-nix-x86_64.tar.gz";
 ```
 
 将 `inputs.remya-screen-capture.nixosModules.default` 加入系统的 `modules` 列表并重新构建。
 
 ### 1c. 从发布归档手动安装 Arch Linux（x86_64）
 
-请先安装 Remya Core `0.3.0`。从 [Releases](https://github.com/remyhuang03/remya-screen-capture/releases) 下载 Linux x86_64 发布归档和 `SHA256SUMS`，验证校验和，然后运行 `tool/install.py`。
+请先安装 [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) 或更高版本。从 [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.6.0) 下载 Linux x86_64 发布归档和 `SHA256SUMS`，验证校验和，然后运行 `tool/install.py`。
+
+升级前请结束正在进行的录制并关闭 Screen Capture。如果快速启动正在运行，请用 `systemctl --user stop top.remya.screen_capture.gui.service` 停止它。安装程序会在活动的图形会话中重新启动该服务。
 
 ```bash
 # 验证文件校验和
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解压并安装
-tar --zstd -xf remya_screen_capture-0.5.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.5.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.6.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.6.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -83,6 +85,9 @@ hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
 -- 取色器
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
 
+-- 屏幕标尺
+hl.bind("SUPER + SHIFT + M", hl.dsp.exec_cmd("remya_screen_capture ruler"))
+
 -- 文字识别
 hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
 
@@ -97,10 +102,11 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 </p>
 
 - **全场景捕获**：区域选择、窗口捕获、当前屏幕直截，以及基于 `zwlr_virtual_pointer_v1` 拼接的自动垂直滚动捕获。
-- **内置标注编辑器**：画笔、荧光笔、马赛克模糊、形状、箭头、步骤计数、带实时字体预览的文字、按比例裁剪、撤销/重做，以及编辑器内吸管。
+- **内置标注编辑器**：画笔、荧光笔、马赛克模糊、聚光、圆角矩形、箭头、步骤计数、带实时字体预览的文字、按比例裁剪、撤销/重做，以及编辑器内吸管。
 - **离线文字识别与二维码解码**：本地 PP-OCRv6 提取最多 50 种语言的文字，并即时解码二维码、提供链接操作。
 - **屏幕录制与视频编辑器**：GPU 加速录制，支持录制中的屏幕标注、逐帧精确修剪和多格式导出。
 - **取色与分析**：像素放大镜、多种颜色格式、WCAG 对比度检查、明度色阶、HSL 调节，以及持久的采样历史。
+- **屏幕标尺**：按边缘检测距离和面积，单位为逻辑像素或物理像素。
 - **共享的 Remya 设计**：Material Design 3 Expressive 界面与 Remya Core 的主题、字体和偏好保持同步。
 
 ### 捕获模式
@@ -153,7 +159,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
       <ul>
         <li><strong>会话控制</strong>：实时计时、暂停/继续与停止</li>
         <li><strong>实时标注</strong>：录制期间使用会淡出的激光笔和手绘标记，并可调节颜色与粗细</li>
-        <li><strong>音频与光标</strong>：独立显示系统音频、麦克风和光标可见性</li>
+        <li><strong>音频与光标</strong>：录制前选择麦克风输入，并分别控制是否包含系统音频、麦克风音频和光标</li>
       </ul>
     </td>
   </tr>
@@ -176,13 +182,25 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 - **多格式输出**：在 HEX、RGB、HSL、OKLCH 以及其他已配置格式之间实时转换，大小写可配置。
 - **对比度与色阶**：对照亮色与暗色表面实时计算 WCAG 对比度，提供明度色阶条、内联 HSL 调节和持久的颜色历史。
 
+### 屏幕标尺
+
+<p align="center">
+  <img src="../showcase/images/screen-ruler.svg" alt="屏幕标尺显示一块 372 × 118 的横向区域，以及一块已保存的 128 × 128 二维码方块，单位为逻辑像素" width="820">
+</p>
+
+标尺会检测指针周围最近的边缘，并把选定区域吸附到附近的边缘。测量结果可以留在屏幕上对照，也可以复制到剪贴板。在缩放的显示器上，标尺可在逻辑像素和物理像素之间切换。
+
 ### 设置
 
 <p align="center">
   <img src="../showcase/images/settings.svg" alt="Remy'a Screen Capture 设置窗口" width="100%">
 </p>
 
-涵盖录制默认值、取色格式与历史、离线文字识别模型与版式偏好、后台预热启动，以及共享的 Remya Material 主题。所有偏好由 Remya Core 存储，并立即生效。
+涵盖截图文件名模式、录制默认值、取色格式与历史、离线文字识别模型与版式偏好、后台预热启动，以及共享的 Remya Material 主题。所有偏好由 Remya Core 存储，并立即生效。
+
+## ⚡ 性能
+
+**v0.6.0**：快速启动时，区域选区浮层在 966 ms 内打开，并在空闲时驻留 101 MiB、占用单核 CPU 的 0.0%；按需打开则为 1352 ms（10 次打开的中位数，共 3 台显示器，Intel Core Ultra 7 255H）。
 
 ## ⌨️ 开发
 
@@ -215,7 +233,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 - **目录结构**：
   - `lib/main.dart` 与 `lib/app.dart`：子命令分发、常驻启动，以及根主题组合。
-  - `lib/features/`：按功能划分的 Flutter UI、状态与控制器（`screenshot`、`image_editor`、`text_recognition`、`recording`、`video_editor`、`color_picker`、`settings`、`capture_controls`）。
+  - `lib/features/`：按功能划分的 Flutter UI、状态与控制器（`screenshot`、`image_editor`、`text_recognition`、`recording`、`video_editor`、`color_picker`、`ruler`、`settings`、`capture_controls`）。
   - `lib/src/rust/`：Rust crate（`capture`、`ocr`、`core`）。
   - `linux/`：原生 GTK / Wayland 运行器与桌面打包（`remya-screen-capture.json`、`.desktop`）。
   - `showcase/`：README 配图生成器，见 [showcase/README.md](../showcase/README.md)。
@@ -225,7 +243,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 - 安装 [`.fvmrc`](../.fvmrc) 中固定的 Flutter SDK 的 FVM
 - 由 `rustup` 管理的 Rust 工具链（`2024` edition）
-- 开发时需要同级的 `../remya-core` 检出，版本为 `v0.3.0`，以提供 `packages/remya_client` 与 `packages/remya_ui`（已编译的发布包不需要同级源码检出）
+- 开发时需要同级的 `../remya-core` 检出，版本为 `v0.5.0`，以提供 `packages/remya_client` 与 `packages/remya_ui`（已编译的发布包不需要同级源码检出）
 - 运行时需要已安装并启用的 **Remya Core**
 - Arch Linux 运行时与原生构建依赖：
 

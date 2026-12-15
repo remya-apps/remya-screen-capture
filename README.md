@@ -32,7 +32,7 @@ A keyboard-centric screen capture suite for Hyprland on Linux, combining region,
 
 ### 1a. Arch Linux via AUR
 
-Install `remya-screen-capture` using your preferred AUR helper:
+Choose `remya-screen-capture` to build from source or `remya-screen-capture-bin` for the prebuilt package. Both install a compatible version of Remya Core automatically.
 
 ```bash
 # paru
@@ -44,25 +44,27 @@ yay -S remya-screen-capture
 
 ### 1b. NixOS x86_64 via flake
 
-Add the release flake to your NixOS flake inputs. The module includes Remya Core `0.3.0`.
+Add the release flake to your NixOS flake inputs. The module includes Remya Core `0.5.0`.
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.5.0/remya-screen-capture-0.5.0-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.6.0/remya-screen-capture-0.6.0-nix-x86_64.tar.gz";
 ```
 
 Add `inputs.remya-screen-capture.nixosModules.default` to your system’s `modules` list and rebuild.
 
 ### 1c. Manual Arch Linux installation from the release archive (x86_64)
 
-Install Remya Core `0.3.0` first. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remyhuang03/remya-screen-capture/releases), verify the checksum, and run `tool/install.py`.
+First install [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) or later. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.6.0), verify the checksum, and run `tool/install.py`.
+
+Before upgrading, finish any recording and close Screen Capture. If Fast startup is running, stop it with `systemctl --user stop top.remya.screen_capture.gui.service`. The installer starts the service again in an active graphical session.
 
 ```bash
 # Verify file checksum
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extract and install
-tar --zstd -xf remya_screen_capture-0.5.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.5.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.6.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.6.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -100,7 +102,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 </p>
 
 - **Full-scenario capture**: Region selection, window capture, direct current-screen screenshots, and automatic vertical scrolling capture powered by `zwlr_virtual_pointer_v1` stitching.
-- **Built-in annotation editor**: Pen, highlighter, mosaic blur, shapes, arrows, step counters, text with live font preview, aspect-ratio crop, undo/redo, and an in-editor eyedropper.
+- **Built-in annotation editor**: Pen, highlighter, mosaic blur, spotlights, rounded rectangles, arrows, step counters, text with live font preview, aspect-ratio crop, undo/redo, and an in-editor eyedropper.
 - **Offline text recognition and QR decoding**: Local PP-OCRv6 text extraction in up to 50 languages and instant QR code decoding with link actions.
 - **Screen recording and video editor**: GPU-accelerated recording with live on-screen annotations, frame-accurate trimming, and multi-format export.
 - **Color picker and analysis**: Pixel magnifier loupe, multiple color formats, WCAG contrast checks, lightness shades, HSL adjustments, and persistent sampling history.
@@ -157,7 +159,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
       <ul>
         <li><strong>Session controls</strong>: Live elapsed timer, pause/resume, and stop</li>
         <li><strong>Live annotations</strong>: Fading laser pointer and freehand marker strokes with color and width controls during recording</li>
-        <li><strong>Audio and cursor</strong>: Independent system audio, microphone, and cursor visibility indicators</li>
+        <li><strong>Audio and cursor</strong>: Microphone input selection before recording, with separate controls for system audio, microphone audio, and cursor visibility</li>
       </ul>
     </td>
   </tr>
@@ -180,13 +182,25 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 - **Multi-format output**: Real-time conversion across HEX, RGB, HSL, OKLCH, and other configured formats with configurable casing.
 - **Contrast and shades**: Live WCAG contrast ratios against light and dark surfaces, lightness shade strips, inline HSL adjustment, and persistent color history.
 
+### Screen Ruler
+
+<p align="center">
+  <img src="showcase/images/screen-ruler.svg" alt="Screen ruler showing a 372 × 118 landscape and a saved 128 × 128 QR tile in logical pixels" width="820">
+</p>
+
+The ruler detects the nearest edges around the pointer and snaps selected areas to nearby edges. Measurements can stay on screen for comparison or be copied to the clipboard. On scaled displays, the ruler switches between logical and physical pixels.
+
 ### Settings
 
 <p align="center">
   <img src="showcase/images/settings.svg" alt="Remy'a Screen Capture settings window" width="100%">
 </p>
 
-Covers recording defaults, color picker formats and history, offline text recognition models and layout preferences, background prewarm startup, and the shared Remya Material theme. All preferences are stored by Remya Core and apply immediately.
+Covers screenshot filename patterns, recording defaults, color picker formats and history, offline text recognition models and layout preferences, background prewarm startup, and the shared Remya Material theme. All preferences are stored by Remya Core and apply immediately.
+
+## ⚡ Performance
+
+**v0.6.0**: The region overlay opens in 966 ms with fast startup, which keeps 101 MiB resident at 0.0% of one CPU core while idle, or in 1352 ms on demand (median of 10 opens across 3 displays, Intel Core Ultra 7 255H).
 
 ## ⌨️ Development
 
@@ -219,7 +233,7 @@ Covers recording defaults, color picker formats and history, offline text recogn
 
 - **Directory Structure**:
   - `lib/main.dart` and `lib/app.dart`: Subcommand dispatch, resident startup, and root theme composition.
-  - `lib/features/`: Feature-based Flutter UI, state, and controllers (`screenshot`, `image_editor`, `text_recognition`, `recording`, `video_editor`, `color_picker`, `settings`, `capture_controls`).
+  - `lib/features/`: Feature-based Flutter UI, state, and controllers (`screenshot`, `image_editor`, `text_recognition`, `recording`, `video_editor`, `color_picker`, `ruler`, `settings`, `capture_controls`).
   - `lib/src/rust/`: Rust crates (`capture`, `ocr`, `core`).
   - `linux/`: Native GTK / Wayland runner and desktop packaging (`remya-screen-capture.json`, `.desktop`).
   - `showcase/`: README image generator; see [showcase/README.md](showcase/README.md).
@@ -229,7 +243,7 @@ Covers recording defaults, color picker formats and history, offline text recogn
 
 - FVM with the Flutter SDK pinned in [`.fvmrc`](.fvmrc)
 - Rust toolchain (`2024` edition) managed via `rustup`
-- A sibling `../remya-core` checkout at `v0.3.0` during development to provide `packages/remya_client` and `packages/remya_ui` (compiled release bundles do not require a sibling source checkout)
+- A sibling `../remya-core` checkout at `v0.5.0` during development to provide `packages/remya_client` and `packages/remya_ui` (compiled release bundles do not require a sibling source checkout)
 - **Remya Core** installed and enabled at runtime
 - Arch Linux runtime and native build dependencies:
 

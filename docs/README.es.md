@@ -32,7 +32,7 @@ Una suite de captura de pantalla centrada en el teclado para Hyprland en Linux. 
 
 ### 1a. Arch Linux mediante AUR
 
-Instala `remya-screen-capture` con el asistente de AUR que prefieras:
+Elige `remya-screen-capture` para compilar desde el código o `remya-screen-capture-bin` para el paquete precompilado. Ambos instalan automáticamente una versión compatible de Remya Core.
 
 ```bash
 # paru
@@ -44,25 +44,27 @@ yay -S remya-screen-capture
 
 ### 1b. NixOS x86_64 mediante flake
 
-Añade el flake de la versión a las entradas del flake de NixOS. El módulo incluye Remya Core `0.3.0`.
+Añade el flake de la versión a las entradas del flake de NixOS. El módulo incluye Remya Core `0.5.0`.
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remyhuang03/remya-screen-capture/releases/download/v0.5.0/remya-screen-capture-0.5.0-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.6.0/remya-screen-capture-0.6.0-nix-x86_64.tar.gz";
 ```
 
 Añade `inputs.remya-screen-capture.nixosModules.default` a la lista `modules` del sistema y vuelve a construir.
 
 ### 1c. Instalación manual de Arch Linux desde el archivo de la versión (x86_64)
 
-Instala primero Remya Core `0.3.0`. Descarga el archivo de la versión para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remyhuang03/remya-screen-capture/releases), verifica la suma de comprobación y ejecuta `tool/install.py`.
+Instala primero [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) o posterior. Descarga el archivo de la versión para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.6.0), verifica la suma de comprobación y ejecuta `tool/install.py`.
+
+Antes de actualizar, termina cualquier grabación y cierra Screen Capture. Si el arranque rápido está en marcha, detenlo con `systemctl --user stop top.remya.screen_capture.gui.service`. El instalador vuelve a iniciar el servicio en una sesión gráfica activa.
 
 ```bash
 # Verificar la suma de comprobación
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extraer e instalar
-tar --zstd -xf remya_screen_capture-0.5.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.5.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.6.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.6.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -83,6 +85,9 @@ hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
 -- Selector de color
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
 
+-- Regla de pantalla
+hl.bind("SUPER + SHIFT + M", hl.dsp.exec_cmd("remya_screen_capture ruler"))
+
 -- Reconocimiento de texto
 hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
 
@@ -97,10 +102,11 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 </p>
 
 - **Captura para todo tipo de escenas**: selección de región, captura de ventana, captura directa de la pantalla actual y captura vertical automática con desplazamiento, unida mediante `zwlr_virtual_pointer_v1`.
-- **Editor de anotaciones integrado**: lápiz, resaltador, desenfoque de mosaico, formas, flechas, contadores de pasos, texto con vista previa de la fuente en vivo, recorte con relación de aspecto, deshacer/rehacer y un cuentagotas dentro del editor.
+- **Editor de anotaciones integrado**: lápiz, resaltador, desenfoque de mosaico, focos, rectángulos redondeados, flechas, contadores de pasos, texto con vista previa de la fuente en vivo, recorte con relación de aspecto, deshacer/rehacer y un cuentagotas dentro del editor.
 - **Reconocimiento de texto sin conexión y decodificación de QR**: extracción local de texto con PP-OCRv6 en hasta 50 idiomas y decodificación instantánea de códigos QR con acciones de enlace.
 - **Grabación de pantalla y editor de vídeo**: grabación acelerada por GPU con anotaciones en pantalla en vivo, recorte con precisión de fotograma y exportación en varios formatos.
 - **Selector de color y análisis**: lupa de píxeles, varios formatos de color, comprobaciones de contraste WCAG, tonos de luminosidad, ajustes HSL e historial de muestras persistente.
+- **Regla de pantalla**: distancias y áreas detectando bordes, en píxeles lógicos o físicos.
 - **Diseño compartido de Remya**: interfaz Material Design 3 Expressive sincronizada con el tema, las fuentes y las preferencias de Remya Core.
 
 ### Modos de captura
@@ -153,7 +159,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
       <ul>
         <li><strong>Controles de la sesión</strong>: temporizador en vivo, pausa/reanudación y detención</li>
         <li><strong>Anotaciones en vivo</strong>: puntero láser que se desvanece y trazos a mano alzada, con controles de color y grosor durante la grabación</li>
-        <li><strong>Audio y cursor</strong>: indicadores independientes del audio del sistema, del micrófono y de la visibilidad del cursor</li>
+        <li><strong>Audio y cursor</strong>: selección de la entrada del micrófono antes de grabar, con controles separados para el audio del sistema, el audio del micrófono y la visibilidad del cursor</li>
       </ul>
     </td>
   </tr>
@@ -176,13 +182,25 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 - **Salida en varios formatos**: conversión en tiempo real entre HEX, RGB, HSL, OKLCH y otros formatos configurados, con mayúsculas y minúsculas configurables.
 - **Contraste y tonos**: relaciones de contraste WCAG en vivo frente a superficies claras y oscuras, tiras de tonos de luminosidad, ajuste HSL en línea e historial de color persistente.
 
+### Regla de pantalla
+
+<p align="center">
+  <img src="../showcase/images/screen-ruler.svg" alt="Regla de pantalla con un área horizontal de 372 × 118 y un recuadro QR guardado de 128 × 128 en píxeles lógicos" width="820">
+</p>
+
+La regla detecta los bordes más cercanos alrededor del puntero y ajusta las áreas seleccionadas a los bordes próximos. Las medidas pueden quedarse en pantalla para compararlas o copiarse al portapapeles. En pantallas escaladas, la regla cambia entre píxeles lógicos y físicos.
+
 ### Ajustes
 
 <p align="center">
   <img src="../showcase/images/settings.svg" alt="Ventana de ajustes de Remy'a Screen Capture" width="100%">
 </p>
 
-Cubre los valores predeterminados de grabación, los formatos y el historial del selector de color, los modelos y las preferencias de diseño del reconocimiento de texto sin conexión, el arranque con precalentamiento en segundo plano y el tema Material compartido de Remya. Remya Core guarda todas las preferencias y se aplican de inmediato.
+Cubre los patrones de nombre de los archivos de captura, los valores predeterminados de grabación, los formatos y el historial del selector de color, los modelos y las preferencias de diseño del reconocimiento de texto sin conexión, el arranque con precalentamiento en segundo plano y el tema Material compartido de Remya. Remya Core guarda todas las preferencias y se aplican de inmediato.
+
+## ⚡ Rendimiento
+
+**v0.6.0**: Con el arranque rápido, la superposición de región se abre en 966 ms y mantiene 101 MiB residentes al 0.0% de un núcleo de CPU en reposo, o en 1352 ms bajo demanda (mediana de 10 aperturas en 3 pantallas, Intel Core Ultra 7 255H).
 
 ## ⌨️ Desarrollo
 
@@ -215,7 +233,7 @@ Cubre los valores predeterminados de grabación, los formatos y el historial del
 
 - **Estructura de directorios**:
   - `lib/main.dart` y `lib/app.dart`: reparto de subcomandos, arranque residente y composición del tema raíz.
-  - `lib/features/`: interfaz Flutter, estado y controladores por función (`screenshot`, `image_editor`, `text_recognition`, `recording`, `video_editor`, `color_picker`, `settings`, `capture_controls`).
+  - `lib/features/`: interfaz Flutter, estado y controladores por función (`screenshot`, `image_editor`, `text_recognition`, `recording`, `video_editor`, `color_picker`, `ruler`, `settings`, `capture_controls`).
   - `lib/src/rust/`: crates de Rust (`capture`, `ocr`, `core`).
   - `linux/`: ejecutor nativo GTK / Wayland y empaquetado de escritorio (`remya-screen-capture.json`, `.desktop`).
   - `showcase/`: generador de imágenes del README; consulta [showcase/README.md](../showcase/README.md).
@@ -225,7 +243,7 @@ Cubre los valores predeterminados de grabación, los formatos y el historial del
 
 - FVM con el SDK de Flutter fijado en [`.fvmrc`](../.fvmrc)
 - Cadena de herramientas de Rust (edición `2024`) gestionada con `rustup`
-- Durante el desarrollo, un checkout hermano `../remya-core` en `v0.3.0` que aporte `packages/remya_client` y `packages/remya_ui` (los paquetes de versión compilados no necesitan un checkout de fuentes hermano)
+- Durante el desarrollo, un checkout hermano `../remya-core` en `v0.5.0` que aporte `packages/remya_client` y `packages/remya_ui` (los paquetes de versión compilados no necesitan un checkout de fuentes hermano)
 - **Remya Core** instalado y activado en tiempo de ejecución
 - Dependencias de ejecución y de compilación nativa en Arch Linux:
 

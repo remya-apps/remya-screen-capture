@@ -71,8 +71,9 @@ Future<FrozenOutput> sampleFrozenOutput(
   Brightness brightness, {
   Size viewport = const Size(820, 480),
   double scale = 2.0,
+  double cardTop = 60,
 }) async {
-  final image = _paintDesktopBackdrop(brightness, viewport, scale);
+  final image = _paintDesktopBackdrop(brightness, viewport, scale, cardTop);
   final pixels = (await image.toByteData())!;
   return FrozenOutput(
     CaptureMonitor({
@@ -98,6 +99,7 @@ ui.Image _paintDesktopBackdrop(
   Brightness brightness,
   Size viewport,
   double scale,
+  double cardTop,
 ) {
   final dark = brightness == .dark;
   final recorder = ui.PictureRecorder();
@@ -150,7 +152,7 @@ ui.Image _paintDesktopBackdrop(
   }
 
   // Center card (620 x 256, leaving room below for selection actions & hints).
-  final card = Rect.fromLTWH((viewport.width - 620) / 2, 60, 620, 256);
+  final card = Rect.fromLTWH((viewport.width - 620) / 2, cardTop, 620, 256);
   block(card, dark ? const Color(0xff1e272a) : const Color(0xfff7faf6), 24);
 
   text('Coast Trail', Offset(card.left + 36, card.top + 34), 26, weight: .w700);
