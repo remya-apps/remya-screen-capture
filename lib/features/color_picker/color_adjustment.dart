@@ -231,7 +231,6 @@ class _ChannelSliderState extends State<_ChannelSlider> {
                   ),
                   SliderTheme(
                     data: SliderTheme.of(context).copyWith(
-                      year2023: false,
                       trackHeight: 20,
                       activeTrackColor: Colors.transparent,
                       inactiveTrackColor: Colors.transparent,

@@ -336,7 +336,6 @@ class _HueSlider extends StatelessWidget {
         ),
         child: SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            year2023: false,
             activeTrackColor: Colors.transparent,
             inactiveTrackColor: Colors.transparent,
             thumbColor: Theme.of(context).colorScheme.onSurface,

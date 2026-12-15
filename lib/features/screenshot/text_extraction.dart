@@ -27,10 +27,7 @@ class TextExtractionStatus extends StatelessWidget {
         spacing: 12,
         children: [
           const SizedBox(width: 4),
-          const SizedBox.square(
-            dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2.5),
-          ),
+          const SizedBox.square(dimension: 20, child: LoadingIndicator()),
           Text(
             'Recognizing text…',
             style: Theme.of(context).textTheme.labelLarge,

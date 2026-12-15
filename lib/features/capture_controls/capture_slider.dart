@@ -27,7 +27,6 @@ class CaptureSlider extends StatelessWidget {
         height: 32,
         child: SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            year2023: false,
             trackHeight: 16,
             trackGap: 6,
             inactiveTrackColor: colors.secondaryContainer,

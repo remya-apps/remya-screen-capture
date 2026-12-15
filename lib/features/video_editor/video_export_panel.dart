@@ -255,9 +255,8 @@ class _ExportSection extends StatelessWidget {
           header: true,
           child: Text(
             label.toUpperCase(),
-            style: theme.textTheme.labelMedium?.copyWith(
+            style: theme.textTheme.labelMediumEmphasized?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
-              fontWeight: .w700,
             ),
           ),
         ),

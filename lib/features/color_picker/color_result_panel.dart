@@ -457,12 +457,7 @@ class _Header extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: .start,
                 children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: .w700,
-                    ),
-                  ),
+                  Text(title, style: theme.textTheme.titleMediumEmphasized),
                   Text(
                     subtitle,
                     maxLines: 1,

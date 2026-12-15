@@ -433,10 +433,7 @@ class _TextReviewPanelState extends State<TextReviewPanel> {
           onChanged: _changeModel,
         ),
       if (_busy)
-        const SizedBox.square(
-          dimension: 18,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
+        const SizedBox.square(dimension: 18, child: LoadingIndicator()),
       const Spacer(),
       CaptureButton(
         label: _copied ? 'Copied' : 'Copy',
