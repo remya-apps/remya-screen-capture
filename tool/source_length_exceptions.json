@@ -1,11 +1,11 @@
 {
   "lib/features/color_picker/color_result_panel.dart": {
     "reason": "The panel and its private controls present a single picked color and its history, sharing the same focus, selection and color-format state.",
-    "sha256": "2f873740712c4bc8fa534ac4d5002049c84bd307d0bab22d64bc66ce4dc7a2e9"
+    "sha256": "9d019d6e1eb7fd4f676ec8ba06aa043a5083ab3a007045d5419b0899b84f7874"
   },
   "lib/features/image_editor/image_editor.dart": {
     "reason": "The editor state coordinates document history, export, shortcuts, and pointer gestures across the editor parts.",
-    "sha256": "8c8eb0dba967d624fca597df8056cccec498b86f04851fee906bfbec436bd19e"
+    "sha256": "fb3d2b311e33e725cacf6f525af44f099c16b50f5eaef4fffe5ea20faf55721a"
   },
   "lib/features/screenshot/capture_host.dart": {
     "reason": "The screenshot host owns the capture session and native window lifecycles. Direct and interactive screenshots share startup, result delivery, error recovery, and cleanup.",
@@ -17,7 +17,7 @@
   },
   "lib/features/video_editor/video_editor.dart": {
     "reason": "The editor owns the player, trim selection and export lifecycle shared with the existing timeline and export-panel parts.",
-    "sha256": "aedba35fa6b4ffe45bfcbdd4f6d8c2418aae1e4bcf738d8f6649a91bd51178cc"
+    "sha256": "9f886924ee17b354bedca1eb11eda4a3750112629e21eecd92b59dca68c5a2db"
   },
   "lib/src/rust/capture/src/frb_generated.rs": {
     "reason": "Generated flutter_rust_bridge Rust glue",
@@ -29,7 +29,7 @@
   },
   "test/image_editor_test.dart": {
     "reason": "Editor interaction tests share one image fixture and gesture helpers.",
-    "sha256": "32494d81bf74b0a58113f6ae34eafb44b0ee1e3b1a33449335f3d3057440828c"
+    "sha256": "177160ec7779d4d9a84ef079f91add272a99542209817ea5ce8387c0efd9346a"
   },
   "test/screenshot_overlay_test.dart": {
     "reason": "The overlay tests for every capture mode share one frozen output and overlay harness.",

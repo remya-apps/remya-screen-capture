@@ -676,7 +676,7 @@ void main() {
   ) async {
     await _open(tester, image: _testImage(), onCopy: (_) async {});
     await _press(tester, .keyT);
-    final loading = find.byType(CircularProgressIndicator);
+    final loading = find.byType(LoadingIndicator);
     // fc-list needs the real clock; a missing command also finishes loading.
     await tester.runAsync(() async {
       await tester.tap(find.text('Inter'));
@@ -1012,5 +1012,24 @@ void main() {
     expect(text.focusNode!.hasFocus, isTrue);
     await _press(tester, .enter, ctrl: true);
     expect(find.text('1 object'), findsOneWidget);
+  });
+
+  testWidgets('Keyboard shortcuts fit a tiled window without scrolling', (
+    tester,
+  ) async {
+    final copied = _Copy();
+    await _open(tester, image: _testImage(), onCopy: copied.receive);
+    // Shorter than the 710 px the old two-column list needed.
+    tester.view.physicalSize = const Size(1440, 640);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Shortcuts'));
+    await tester.pumpAndSettle();
+    final list = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(Scrollable),
+    );
+    expect(tester.state<ScrollableState>(list).position.maxScrollExtent, 0);
+    expect(find.text('Preset color'), findsOneWidget);
+    expect(tester.getRect(find.text('Close').last).bottom, lessThan(640));
   });
 }

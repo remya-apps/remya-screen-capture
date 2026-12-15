@@ -12,6 +12,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_icon.dart';
+import '../capture_controls/capture_shortcuts.dart';
 import '../settings/open_settings.dart';
 import 'video_media.dart';
 
@@ -728,7 +729,7 @@ class _VideoEditorState extends State<VideoEditor> {
                         ),
                       )
                     : media == null
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const Center(child: LoadingIndicator())
                     : LayoutBuilder(
                         builder: (context, bounds) {
                           final preview = _buildPreview(media);
@@ -749,9 +750,10 @@ class _VideoEditorState extends State<VideoEditor> {
                               Expanded(child: preview),
                               SizedBox(
                                 width:
-                                    math.min(360, bounds.maxWidth * 0.4) + 12,
+                                    math.min(360, bounds.maxWidth * 0.4) + 24,
+                                // The preview's margins, so both align.
                                 child: Padding(
-                                  padding: const .only(right: 12, bottom: 12),
+                                  padding: const .fromLTRB(0, 18, 24, 20),
                                   child: panel,
                                 ),
                               ),
@@ -804,7 +806,7 @@ class _VideoEditorState extends State<VideoEditor> {
                             ),
                           )
                         else if (!_ready)
-                          const Center(child: CircularProgressIndicator()),
+                          const Center(child: LoadingIndicator()),
                       ],
                     ),
                   ),
@@ -883,26 +885,30 @@ class _VideoEditorState extends State<VideoEditor> {
   );
 
   void _showShortcuts() => unawaited(
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Video editor shortcuts'),
-        content: const Text(
-          'Space   Play or pause\n'
-          '← / → or , / .   Step one frame\n'
-          'I / O   Set the trim start or end\n'
-          'Ctrl+Z   Undo trim\n'
-          'Ctrl+Y   Redo trim\n'
-          'Esc   Close',
+    showCaptureShortcuts(context, [
+      [
+        (
+          'Playback',
+          [
+            ('Play / pause', ['Space']),
+            ('Previous frame', ['←', 'or', ',']),
+            ('Next frame', ['→', 'or', '.']),
+            ('Close', ['Esc']),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Done'),
-          ),
-        ],
-      ),
-    ),
+      ],
+      [
+        (
+          'Trim',
+          [
+            ('Set start', ['I']),
+            ('Set end', ['O']),
+            ('Undo', ['Ctrl', 'Z']),
+            ('Redo', ['Ctrl', 'Y']),
+          ],
+        ),
+      ],
+    ]),
   );
 }
 

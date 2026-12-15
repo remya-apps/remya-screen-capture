@@ -12,6 +12,7 @@ import '../capture_controls/capture_color_picker.dart';
 import '../capture_controls/capture_icon.dart';
 import '../capture_controls/capture_labels.dart';
 import '../capture_controls/capture_selection.dart';
+import '../capture_controls/capture_shortcuts.dart';
 import '../capture_controls/capture_slider.dart';
 import '../capture_controls/capture_swatch.dart';
 import '../color_picker/color_data.dart';

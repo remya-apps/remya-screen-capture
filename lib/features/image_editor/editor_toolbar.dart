@@ -660,86 +660,50 @@ class _EditorStatus extends StatelessWidget {
   }
 }
 
-Future<void> _showShortcuts(BuildContext context) => showDialog<void>(
-  context: context,
-  builder: (context) => AlertDialog(
-    title: const Text('Keyboard shortcuts'),
-    content: SizedBox(
-      width: 552,
-      child: SingleChildScrollView(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final compact = constraints.maxWidth < 465;
-            final sections = [
-              _ShortcutColumn('Tools', [
-                for (final tool in _Tool.values) (tool.label, [tool.shortcut]),
-                ('Eyedropper', ['I']),
-                ('Stroke size', ['[', ']']),
-                ('Brush size', ['Alt', 'Right drag']),
-                ('Preset color', ['1', '…', '8']),
-              ]),
-              const _ShortcutColumn('Edit & view', [
-                ('Undo', ['Ctrl', 'Z']),
-                ('Redo', ['Ctrl', 'Y']),
-                ('Delete object', ['Del']),
-                ('Duplicate', ['Ctrl', 'D']),
-                ('Copy image', ['Ctrl', 'C']),
-                ('Save', ['Ctrl', 'S']),
-                ('Save as…', ['Ctrl', 'Shift', 'S']),
-                ('Zoom in / out', ['Ctrl', '+', '−']),
-                ('Fit to window', ['Ctrl', '0']),
-                ('Actual size', ['Ctrl', '1']),
-                ('Pan', ['Space', 'Drag']),
-                ('Constrain angle / ratio', ['Shift']),
-                ('Close', ['Esc']),
-              ]),
-            ];
-            return compact
-                ? Column(spacing: 20, children: sections)
-                : Row(
-                    crossAxisAlignment: .start,
-                    spacing: 32,
-                    children: [
-                      for (final section in sections) Expanded(child: section),
-                    ],
-                  );
-          },
-        ),
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Close'),
-      ),
-    ],
-  ),
-);
-
-class _ShortcutColumn extends StatelessWidget {
-  const _ShortcutColumn(this.title, this.entries);
-
-  final String title;
-  final List<(String, List<String>)> entries;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: .stretch,
-    spacing: 8,
-    children: [
-      Text(
-        title.toUpperCase(),
-        style: Theme.of(context).textTheme.labelLarge
-            ?.copyWith(color: Theme.of(context).colorScheme.primary),
-      ),
-      for (final (label, keys) in entries)
-        Row(
-          spacing: 4,
-          children: [
-            Expanded(child: Text(label)),
-            for (final key in keys) CaptureKeycap(key),
+Future<void> _showShortcuts(BuildContext context) =>
+    showCaptureShortcuts(context, [
+      [
+        (
+          'Tools',
+          [
+            for (final tool in _Tool.values) (tool.label, [tool.shortcut]),
           ],
         ),
-    ],
-  );
-}
+      ],
+      [
+        (
+          'Edit',
+          [
+            ('Undo', ['Ctrl', 'Z']),
+            ('Redo', ['Ctrl', 'Y']),
+            ('Delete object', ['Del']),
+            ('Duplicate', ['Ctrl', 'D']),
+            ('Copy image', ['Ctrl', 'C']),
+            ('Save', ['Ctrl', 'S']),
+            ('Save as…', ['Ctrl', 'Shift', 'S']),
+            ('Close', ['Esc']),
+          ],
+        ),
+      ],
+      [
+        (
+          'View',
+          [
+            ('Zoom in / out', ['Ctrl', '+', '−']),
+            ('Fit to window', ['Ctrl', '0']),
+            ('Actual size', ['Ctrl', '1']),
+            ('Pan', ['Space', 'Drag']),
+            ('Constrain angle / ratio', ['Shift']),
+          ],
+        ),
+        (
+          'Style',
+          [
+            ('Eyedropper', ['I']),
+            ('Stroke size', ['[', ']']),
+            ('Brush size', ['Alt', 'Right drag']),
+            ('Preset color', ['1', '…', '8']),
+          ],
+        ),
+      ],
+    ]);

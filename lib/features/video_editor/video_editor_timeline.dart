@@ -256,7 +256,6 @@ class _Timeline extends StatelessWidget {
                 TextButton.icon(
                   label: const Text('Reset trim'),
                   icon: const CaptureIcon(.undo),
-                  style: TextButton.styleFrom(padding: const .only(left: 12)),
                   onPressed:
                       range.start != Duration.zero || range.end != duration
                       ? onReset
