@@ -202,86 +202,16 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 **v0.6.0**: 高速起動では領域オーバーレイが 966 ms で開き、アイドル時は 101 MiB を常駐させ CPU 1 コアの 0.0% を使います。必要時の起動では 1352 ms です（ディスプレイ 3 台での 10 回オープンの中央値、Intel Core Ultra 7 255H）。
 
+目的、方法、今回の結果: [ベンチマーク](https://apps.remya.top/ja/docs/screen-capture/benchmark).
+
 ## ⌨️ 開発
 
-### 技術スタックとアーキテクチャ
+技術構成、準備、確認手順はドキュメントにあります。
 
-- **Flutter**: FVM で `3.50.2` に固定し、Material Design 3 Expressive（`material_ui`）と組み合わせます。
-- **Rust**: `2024` edition。ルートの `rust-toolchain.toml` で管理する Cargo workspace です。
-- **FFI**: `capture` と `ocr` の crate を `flutter_rust_bridge` 2.13.0 で橋渡しします。
-- **Wayland**: モニタごとのオーバーレイ、フローティング HUD、装飾のないエディタと設定ウィンドウのための、GTK / `gtk-layer-shell` によるネイティブなマルチウィンドウランナー。
-- **録画と動画**: キャプチャはシステムの GPU Screen Recorder、プレビューは `libmpv`（`media_kit`）、サムネイルと書き出しは FFmpeg。
-- **Core 連携**: セッション D-Bus（`top.remya.Core1`）経由で `remya_client` と `remya_ui` から `remya-core` に接続し、テーマトークン、フォント、アプリ設定を共有します。
-
-```
-┌────────────────────────────────────────────────────────┐
-│                   Flutter UI Layer                     │
-│  - Capture overlays, editors, OCR review, color & HUD  │
-└───────────────────────────▲────────────────────────────┘
-                            │ flutter_rust_bridge
-┌───────────────────────────▼────────────────────────────┐
-│                    Rust Workspace                      │
-│  - capture: Wayland capture, PNG, QR, scroll stitching │
-│  - ocr: Offline PP-OCRv6 text detection & recognition  │
-└───────────────────────────▲────────────────────────────┘
-                            │ D-Bus (top.remya.Core1)
-┌───────────────────────────▼────────────────────────────┐
-│                   Remya Core (remyad)                  │
-│  - Shared theme tokens, fonts & app preferences        │
-└────────────────────────────────────────────────────────┘
-```
-
-- **ディレクトリ構成**:
-  - `lib/main.dart` と `lib/app.dart`: サブコマンドの振り分け、常駐起動、ルートテーマの組み立て。
-  - `lib/features/`: 機能ごとの Flutter UI、状態、コントローラ（`screenshot`、`image_editor`、`text_recognition`、`recording`、`video_editor`、`color_picker`、`ruler`、`settings`、`capture_controls`）。
-  - `lib/src/rust/`: Rust crate（`capture`、`ocr`、`core`）。
-  - `linux/`: ネイティブの GTK / Wayland ランナーとデスクトップ向けパッケージ（`remya-screen-capture.json`、`.desktop`）。
-  - `showcase/`: README 画像の生成器。[showcase/README.md](../showcase/README.md) を参照。
-  - `tool/install.py`: XDG インストール用の補助スクリプト。
-
-### 前提条件とセットアップ
-
-- [`.fvmrc`](../.fvmrc) で固定した Flutter SDK を使う FVM
-- `rustup` で管理する Rust ツールチェーン（`2024` edition）
-- 開発中は、`packages/remya_client` と `packages/remya_ui` を提供する兄弟チェックアウト `../remya-core`（`v0.5.0`）が必要（コンパイル済みのリリースバンドルには兄弟のソースチェックアウトは不要）
-- 実行時に **Remya Core** がインストールされ、有効であること
-- Arch Linux の実行時依存とネイティブビルド依存:
-
-| 依存関係 | 用途 |
-|:---------- |:------- |
-| `grim`、`wl-clipboard` | Wayland の画面キャプチャ代替とクリップボード連携 |
-| `gtk-layer-shell`、`wayland`、`wayland-protocols` | layer-shell オーバーレイと Wayland ネイティブランナー |
-| `fontconfig` | エディタのフォントピッカー向けのシステムフォント検出 |
-| `gpu-screen-recorder` | ハードウェア加速の画面録画 |
-| `ffmpeg`、`mpv`、`libepoxy` | 動画プレビュー、タイムラインのサムネイル、複数形式への書き出し |
-
-```bash
-fvm install
-fvm flutter pub get
-```
-
-Rust bridge API を変更したあとは、`flutter_rust_bridge_codegen` 2.13.0 で `flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml` を実行してバインディングを再生成し、続けて `cargo fmt --all` と `fvm dart format lib/src/rust_bridge` を実行します。
-
-### 検証とローカルインストール
-
-```bash
-# Dart の整形、静的解析、テスト
-fvm dart format --output=none --set-exit-if-changed lib test
-fvm flutter analyze
-fvm flutter test
-
-# Rust の整形、lint、テスト
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-
-# Linux デバッグビルド
-fvm flutter build linux --debug
-
-# リリースビルドとローカル XDG ディレクトリへのインストール
-fvm flutter build linux --release
-python tool/install.py
-```
+- [開発](https://apps.remya.top/ja/docs/screen-capture/development): 技術構成、リポジトリ構成、ブリッジ再生成、確認
+- [構成と内部](https://apps.remya.top/ja/docs/screen-capture/internals): 設定、処理経路、依存関係
+- [コマンドライン](https://apps.remya.top/ja/docs/screen-capture/cli): サブコマンドとフラグ
+- [ベンチマーク](https://apps.remya.top/ja/docs/screen-capture/benchmark): v0.6.0 のオーバーレイ起動、メモリ、CPU
 
 ## 📜 ライセンス
 

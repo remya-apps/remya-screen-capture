@@ -202,86 +202,16 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 **v0.6.0**：快速啟動時，區域選區浮層在 966 ms 內開啟，並在閒置時駐留 101 MiB、占用單核 CPU 的 0.0%；依需求開啟則為 1352 ms（10 次開啟的中位數，共 3 台顯示器，Intel Core Ultra 7 255H）。
 
+目的、方法與這次的結果： [效能測試](https://apps.remya.top/zh-TW/docs/screen-capture/benchmark).
+
 ## ⌨️ 開發
 
-### 技術堆疊與架構
+技術棧、環境與檢查寫在文件裡：
 
-- **Flutter**：透過 FVM 固定為 `3.50.2`，搭配 Material Design 3 Expressive（`material_ui`）。
-- **Rust**：`2024` edition，由根目錄 `rust-toolchain.toml` 管理的 Cargo workspace。
-- **FFI**：`capture` 與 `ocr` crate 透過 `flutter_rust_bridge` 2.13.0 橋接。
-- **Wayland**：原生 GTK / `gtk-layer-shell` 多視窗執行器，用於每部顯示器浮層、浮動 HUD，以及無裝飾的編輯器和設定視窗。
-- **錄製與影片**：系統 GPU Screen Recorder 負責擷取，`libmpv`（`media_kit`）負責預覽，FFmpeg 負責縮圖與匯出。
-- **Core 整合**：經工作階段 D-Bus（`top.remya.Core1`），透過 `remya_client` 與 `remya_ui` 連接 `remya-core`，共享主題 token、字型和應用程式偏好。
-
-```
-┌────────────────────────────────────────────────────────┐
-│                   Flutter UI Layer                     │
-│  - Capture overlays, editors, OCR review, color & HUD  │
-└───────────────────────────▲────────────────────────────┘
-                            │ flutter_rust_bridge
-┌───────────────────────────▼────────────────────────────┐
-│                    Rust Workspace                      │
-│  - capture: Wayland capture, PNG, QR, scroll stitching │
-│  - ocr: Offline PP-OCRv6 text detection & recognition  │
-└───────────────────────────▲────────────────────────────┘
-                            │ D-Bus (top.remya.Core1)
-┌───────────────────────────▼────────────────────────────┐
-│                   Remya Core (remyad)                  │
-│  - Shared theme tokens, fonts & app preferences        │
-└────────────────────────────────────────────────────────┘
-```
-
-- **目錄結構**：
-  - `lib/main.dart` 與 `lib/app.dart`：子命令分派、常駐啟動，以及根主題組合。
-  - `lib/features/`：依功能劃分的 Flutter UI、狀態與控制器（`screenshot`、`image_editor`、`text_recognition`、`recording`、`video_editor`、`color_picker`、`ruler`、`settings`、`capture_controls`）。
-  - `lib/src/rust/`：Rust crate（`capture`、`ocr`、`core`）。
-  - `linux/`：原生 GTK / Wayland 執行器與桌面封裝（`remya-screen-capture.json`、`.desktop`）。
-  - `showcase/`：README 配圖產生器，見 [showcase/README.md](../showcase/README.md)。
-  - `tool/install.py`：XDG 安裝輔助指令碼。
-
-### 環境準備
-
-- 安裝 [`.fvmrc`](../.fvmrc) 中固定的 Flutter SDK 的 FVM
-- 由 `rustup` 管理的 Rust 工具鏈（`2024` edition）
-- 開發時需要同層的 `../remya-core` 檢出，版本為 `v0.5.0`，以提供 `packages/remya_client` 與 `packages/remya_ui`（已編譯的發行套件不需要同層原始碼檢出）
-- 執行時需要已安裝並啟用的 **Remya Core**
-- Arch Linux 執行時與原生建置依賴：
-
-| 依賴 | 用途 |
-|:---------- |:------- |
-| `grim`、`wl-clipboard` | Wayland 螢幕擷取備援與剪貼簿整合 |
-| `gtk-layer-shell`、`wayland`、`wayland-protocols` | layer-shell 浮層與 Wayland 原生執行器 |
-| `fontconfig` | 為編輯器字型選擇器探索系統字型 |
-| `gpu-screen-recorder` | 硬體加速螢幕錄製 |
-| `ffmpeg`、`mpv`、`libepoxy` | 影片預覽、時間軸縮圖與多格式匯出 |
-
-```bash
-fvm install
-fvm flutter pub get
-```
-
-修改 Rust bridge API 後，使用 `flutter_rust_bridge_codegen` 2.13.0 重新產生繫結：執行 `flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml`，然後執行 `cargo fmt --all` 與 `fvm dart format lib/src/rust_bridge`。
-
-### 驗證與本機安裝
-
-```bash
-# Dart 格式化、靜態分析與測試
-fvm dart format --output=none --set-exit-if-changed lib test
-fvm flutter analyze
-fvm flutter test
-
-# Rust 格式化、lint 與測試
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-
-# Linux 偵錯建置
-fvm flutter build linux --debug
-
-# 發行建置並安裝到本機 XDG 目錄
-fvm flutter build linux --release
-python tool/install.py
-```
+- [開發](https://apps.remya.top/zh-TW/docs/screen-capture/development): 技術棧、倉庫結構、橋接再生與檢查
+- [設定與內部機制](https://apps.remya.top/zh-TW/docs/screen-capture/internals): 偏好、管線與依賴
+- [命令列](https://apps.remya.top/zh-TW/docs/screen-capture/cli): 子命令與參數
+- [效能測試](https://apps.remya.top/zh-TW/docs/screen-capture/benchmark): v0.6.0 的覆蓋層啟動、記憶體與 CPU
 
 ## 📜 授權
 

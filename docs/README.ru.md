@@ -202,86 +202,16 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 **v0.6.0**: При быстром запуске оверлей области открывается за 966 ms и в простое держит 101 MiB при 0.0% одного ядра CPU, либо за 1352 ms по запросу (медиана 10 открытий на 3 дисплеях, Intel Core Ultra 7 255H).
 
+Назначение, метод и этот результат: [Замер](https://apps.remya.top/ru/docs/screen-capture/benchmark).
+
 ## ⌨️ Разработка
 
-### Стек и архитектура
+Стек, подготовка и проверки описаны в документации:
 
-- **Flutter**: зафиксирован на `3.50.2` через FVM, вместе с Material Design 3 Expressive (`material_ui`).
-- **Rust**: редакция `2024`, Cargo workspace с корневым `rust-toolchain.toml`.
-- **FFI**: крейты `capture` и `ocr` связаны через `flutter_rust_bridge` 2.13.0.
-- **Wayland**: нативный многооконный раннер GTK / `gtk-layer-shell` для оверлеев на каждом мониторе, плавающих HUD и окон редактора и настроек без оформления.
-- **Запись и видео**: системный GPU Screen Recorder для захвата, `libmpv` (`media_kit`) для предпросмотра и FFmpeg для миниатюр и экспорта.
-- **Интеграция с Core**: подключение к `remya-core` по сеансному D-Bus (`top.remya.Core1`) через пакеты `remya_client` и `remya_ui` для общих токенов темы, шрифтов и настроек приложения.
-
-```
-┌────────────────────────────────────────────────────────┐
-│                   Flutter UI Layer                     │
-│  - Capture overlays, editors, OCR review, color & HUD  │
-└───────────────────────────▲────────────────────────────┘
-                            │ flutter_rust_bridge
-┌───────────────────────────▼────────────────────────────┐
-│                    Rust Workspace                      │
-│  - capture: Wayland capture, PNG, QR, scroll stitching │
-│  - ocr: Offline PP-OCRv6 text detection & recognition  │
-└───────────────────────────▲────────────────────────────┘
-                            │ D-Bus (top.remya.Core1)
-┌───────────────────────────▼────────────────────────────┐
-│                   Remya Core (remyad)                  │
-│  - Shared theme tokens, fonts & app preferences        │
-└────────────────────────────────────────────────────────┘
-```
-
-- **Структура каталогов**:
-  - `lib/main.dart` и `lib/app.dart`: разбор подкоманд, резидентный запуск и сборка корневой темы.
-  - `lib/features/`: интерфейс Flutter, состояние и контроллеры по функциям (`screenshot`, `image_editor`, `text_recognition`, `recording`, `video_editor`, `color_picker`, `ruler`, `settings`, `capture_controls`).
-  - `lib/src/rust/`: крейты Rust (`capture`, `ocr`, `core`).
-  - `linux/`: нативный раннер GTK / Wayland и упаковка для рабочего стола (`remya-screen-capture.json`, `.desktop`).
-  - `showcase/`: генератор изображений README; см. [showcase/README.md](../showcase/README.md).
-  - `tool/install.py`: вспомогательный скрипт установки XDG.
-
-### Требования и подготовка
-
-- FVM с SDK Flutter, зафиксированным в [`.fvmrc`](../.fvmrc)
-- Инструменты Rust (редакция `2024`) под управлением `rustup`
-- При разработке соседний checkout `../remya-core` на `v0.5.0`, откуда берутся `packages/remya_client` и `packages/remya_ui` (собранным выпускам соседний исходный checkout не нужен)
-- Установленный и включённый **Remya Core** во время работы
-- Зависимости выполнения и нативной сборки в Arch Linux:
-
-| Зависимость | Назначение |
-|:---------- |:------- |
-| `grim`, `wl-clipboard` | Запасной захват экрана Wayland и работа с буфером обмена |
-| `gtk-layer-shell`, `wayland`, `wayland-protocols` | Оверлеи layer-shell и нативный раннер Wayland |
-| `fontconfig` | Поиск системных шрифтов для выбора шрифта в редакторе |
-| `gpu-screen-recorder` | Аппаратно ускоренная запись экрана |
-| `ffmpeg`, `mpv`, `libepoxy` | Предпросмотр видео, миниатюры шкалы времени и экспорт в несколько форматов |
-
-```bash
-fvm install
-fvm flutter pub get
-```
-
-После изменения API моста Rust заново создайте привязки `flutter_rust_bridge_codegen` 2.13.0 командой `flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml`, затем выполните `cargo fmt --all` и `fvm dart format lib/src/rust_bridge`.
-
-### Проверка и локальная установка
-
-```bash
-# Форматирование Dart, статический анализ и тесты
-fvm dart format --output=none --set-exit-if-changed lib test
-fvm flutter analyze
-fvm flutter test
-
-# Форматирование Rust, линты и тесты
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-
-# Отладочная сборка Linux
-fvm flutter build linux --debug
-
-# Выпускная сборка и установка в локальные каталоги XDG
-fvm flutter build linux --release
-python tool/install.py
-```
+- [Разработка](https://apps.remya.top/ru/docs/screen-capture/development): стек, структура репозитория, перегенерация моста и проверки
+- [Конфигурация и внутреннее устройство](https://apps.remya.top/ru/docs/screen-capture/internals): настройки, конвейер и зависимости
+- [Командная строка](https://apps.remya.top/ru/docs/screen-capture/cli): подкоманды и флаги
+- [Замер](https://apps.remya.top/ru/docs/screen-capture/benchmark): запуск оверлея, память и CPU для v0.6.0
 
 ## 📜 Лицензия
 
