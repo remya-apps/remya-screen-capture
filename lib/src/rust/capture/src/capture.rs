@@ -5,13 +5,40 @@ use image::{
 };
 use std::io::Cursor;
 use std::process::Command;
+use std::thread;
 use std::time::Duration;
 
-pub(crate) fn output_png(name: &str) -> Result<Vec<u8>> {
+use crate::{
+    api::{CapturedFrame, PixelBuffer},
+    frame::Frame,
+    rendering,
+};
+
+pub(crate) fn output_frame(name: &str) -> Result<Frame> {
     ensure!(!name.is_empty(), "Select a display to capture");
-    let png = grim(["-t", "png", "-l", "1", "-o", name, "-"])?;
-    check_png(&png)?;
-    Ok(png)
+    Frame::from_ppm(&grim(["-t", "ppm", "-o", name, "-"])?)
+}
+
+pub(crate) fn output_frames(names: Vec<String>) -> Result<Vec<CapturedFrame>> {
+    rendering::suspended(|| {
+        thread::scope(|scope| {
+            let frames = names
+                .into_iter()
+                .map(|name| {
+                    scope.spawn(move || {
+                        Ok(CapturedFrame {
+                            pixels: PixelBuffer::new(output_frame(&name)?),
+                            name,
+                        })
+                    })
+                })
+                .collect::<Vec<_>>();
+            frames
+                .into_iter()
+                .map(|frame| frame.join().unwrap())
+                .collect()
+        })
+    })
 }
 
 pub(crate) fn window_png(stable_id: &str) -> Result<Vec<u8>> {
@@ -47,10 +74,6 @@ fn grim<const N: usize>(arguments: [&str; N]) -> Result<Vec<u8>> {
         String::from_utf8_lossy(&output.stderr).trim()
     );
     Ok(output.stdout)
-}
-
-pub(crate) fn crop_png(png: &[u8], rect: [u32; 4]) -> Result<Vec<u8>> {
-    encode_png(&crop(&decode(png, ImageFormat::Png)?, rect)?)
 }
 
 pub(crate) fn crop(image: &RgbaImage, [x, y, width, height]: [u32; 4]) -> Result<RgbaImage> {
@@ -90,23 +113,4 @@ pub(crate) fn check_png(png: &[u8]) -> Result<()> {
         .into_dimensions()
         .context("The screenshot is not a valid PNG")?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use image::Rgba;
-
-    #[test]
-    fn crops_to_exact_source_pixels_and_checks_bounds() -> Result<()> {
-        let source = RgbaImage::from_fn(4, 3, |x, y| Rgba([x as u8, y as u8, 17, 128]));
-        let png = encode_png(&source)?;
-        let cropped = decode(&crop_png(&png, [2, 1, 2, 2])?, ImageFormat::Png)?;
-        assert_eq!(cropped.dimensions(), (2, 2));
-        assert_eq!(*cropped.get_pixel(1, 1), Rgba([3, 2, 17, 128]));
-        assert!(crop_png(&png, [1, 0, u32::MAX, 2]).is_err());
-        assert!(crop_png(&png, [1, 0, 0, 2]).is_err());
-        assert!(crop_png(b"not an image", [1, 0, 2, 2]).is_err());
-        Ok(())
-    }
 }

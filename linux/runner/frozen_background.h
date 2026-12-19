@@ -3,8 +3,6 @@
 
 #include <gtk/gtk.h>
 
-#include <cstddef>
-#include <cstdint>
 #include <memory>
 
 struct wl_buffer;
@@ -23,7 +21,8 @@ class FrozenBackgroundProtocol {
   explicit FrozenBackgroundProtocol(GdkDisplay* display);
   ~FrozenBackgroundProtocol();
 
-  std::unique_ptr<FrozenBackground> decode(const uint8_t* png, size_t size);
+  // Shows shared memory holding tightly packed rows of B, G, R, X bytes.
+  std::unique_ptr<FrozenBackground> create(int fd, int width, int height);
 
  private:
   friend class FrozenBackground;

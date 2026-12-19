@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'src/rust_bridge/api.dart' show PixelBuffer;
 
 const captureWindows = MethodChannel('top.remya.screen_capture/windows');
 const captureSessions = MethodChannel('top.remya.screen_capture/sessions');
@@ -26,10 +27,13 @@ Future<void> changeCaptureWindow(String action, int id) async {
   }
 }
 
-Future<bool> setFrozenBackground(int id, Uint8List png) async =>
+/// Shows [pixels] below the window; false when the compositor cannot.
+Future<bool> setFrozenBackground(int id, PixelBuffer pixels) async =>
     (await captureWindows.invokeMethod<bool>('setFrozenBackground', {
       'id': id,
-      'png': png,
+      'fd': pixels.fd(),
+      'width': pixels.width(),
+      'height': pixels.height(),
     }))!;
 
 Future<void> setCaptureInput(

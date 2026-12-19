@@ -2,11 +2,10 @@
 
 #include <gdk/gdkwayland.h>
 #include <gtk-layer-shell.h>
-#include <sys/mman.h>
-#include <unistd.h>
+#include <sys/stat.h>
 #include <wayland-client.h>
 
-#include <cstring>
+#include <cstdint>
 
 #include "viewporter-client-protocol.h"
 
@@ -59,54 +58,22 @@ FrozenBackgroundProtocol::~FrozenBackgroundProtocol() {
   if (subcompositor_) wl_subcompositor_destroy(subcompositor_);
 }
 
-std::unique_ptr<FrozenBackground> FrozenBackgroundProtocol::decode(
-    const uint8_t* png, size_t size) {
+std::unique_ptr<FrozenBackground> FrozenBackgroundProtocol::create(
+    int fd, int width, int height) {
   if (!compositor_ || !subcompositor_ || !shm_ || !viewporter_) return nullptr;
-  struct Png {
-    const uint8_t* bytes;
-    size_t remaining;
-  } reader{png, size};
-  const auto read = [](void* data, unsigned char* target, unsigned int length) {
-    auto& reader = *static_cast<Png*>(data);
-    if (length > reader.remaining) return CAIRO_STATUS_READ_ERROR;
-    std::memcpy(target, reader.bytes, length);
-    reader.bytes += length;
-    reader.remaining -= length;
-    return CAIRO_STATUS_SUCCESS;
-  };
-  std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)> image(
-      cairo_image_surface_create_from_png_stream(read, &reader),
-      cairo_surface_destroy);
-  if (cairo_surface_status(image.get()) != CAIRO_STATUS_SUCCESS) return nullptr;
-  const auto format = cairo_image_surface_get_format(image.get());
-  if (format != CAIRO_FORMAT_RGB24 && format != CAIRO_FORMAT_ARGB32)
-    return nullptr;
-  const int width = cairo_image_surface_get_width(image.get());
-  const int height = cairo_image_surface_get_height(image.get());
-  const int stride = cairo_image_surface_get_stride(image.get());
-  if (width <= 0 || height <= 0 || stride <= 0 || height > INT32_MAX / stride) {
+  if (width <= 0 || height <= 0 || width > INT32_MAX / 4 / height) {
     return nullptr;
   }
-
-  const int length = stride * height;
-  const int fd = memfd_create("remya-frozen-preview", MFD_CLOEXEC);
-  if (fd < 0) return nullptr;
-  void* pixels = ftruncate(fd, length) == 0
-                     ? mmap(nullptr, length, PROT_WRITE, MAP_SHARED, fd, 0)
-                     : MAP_FAILED;
-  if (pixels == MAP_FAILED) {
-    close(fd);
+  const int stride = width * 4;
+  struct stat memory;
+  if (fstat(fd, &memory) != 0 || memory.st_size < stride * height) {
     return nullptr;
   }
-  std::memcpy(pixels, cairo_image_surface_get_data(image.get()), length);
-  munmap(pixels, length);
-  auto* pool = wl_shm_create_pool(shm_, fd, length);
-  close(fd);
+  // The compositor maps the memory itself, so the caller may close fd.
+  auto* pool = wl_shm_create_pool(shm_, fd, stride * height);
   if (pool == nullptr) return nullptr;
   auto* buffer = wl_shm_pool_create_buffer(pool, 0, width, height, stride,
-                                           format == CAIRO_FORMAT_ARGB32
-                                               ? WL_SHM_FORMAT_ARGB8888
-                                               : WL_SHM_FORMAT_XRGB8888);
+                                           WL_SHM_FORMAT_XRGB8888);
   wl_shm_pool_destroy(pool);
   return buffer ? std::make_unique<FrozenBackground>(*this, buffer) : nullptr;
 }

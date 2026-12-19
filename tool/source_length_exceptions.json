@@ -9,7 +9,7 @@
   },
   "lib/features/screenshot/capture_host.dart": {
     "reason": "The screenshot host owns the capture session and native window lifecycles. Direct and interactive screenshots share startup, result delivery, error recovery, and cleanup.",
-    "sha256": "47c425adb98af7691058cec7803c6626275ede8e8ad681d3d9f2a513071c4d62"
+    "sha256": "6ad0c7fbea231ffa4fa50b410e00c47fff277baee9245316fbea58d0ba2b6662"
   },
   "lib/features/screenshot/capture_overlay.dart": {
     "reason": "The overlay and its private widgets share one layout and pointer coordinate system for drawing, measuring and editing the screenshot selection.",
@@ -21,11 +21,11 @@
   },
   "lib/src/rust/capture/src/frb_generated.rs": {
     "reason": "Generated flutter_rust_bridge Rust glue",
-    "sha256": "dc1d8d0297a9da5dc7b6df28e6162ff9f1503bf7d8ca159a42dde92bfc9c7727"
+    "sha256": "dc5df06822791421685e27046d50640eba9204b6aa7d4896ea4cfaf0aa4cf24d"
   },
   "lib/src/rust_bridge/frb_generated.dart": {
     "reason": "Generated flutter_rust_bridge Dart glue",
-    "sha256": "ca771ae4b26547455214dbb59d07d17fd46157c25f65233025f04fc1804006e1"
+    "sha256": "68693f47e13e6d99d61e7bd48a8992b957c414de8c27ad5c8efa717c774b98b8"
   },
   "test/image_editor_test.dart": {
     "reason": "Editor interaction tests share one image fixture and gesture helpers.",
@@ -33,6 +33,6 @@
   },
   "test/screenshot_overlay_test.dart": {
     "reason": "The overlay tests for every capture mode share one frozen output and overlay harness.",
-    "sha256": "7458c4409adf5d3e8a17e282ceb7a10631b7a8207dd9d825ee8b0d8ebae269c1"
+    "sha256": "44e237e6e97b943a70aa87954ffe531c1620eb441c93e99d9506c6232c3da812"
   }
 }

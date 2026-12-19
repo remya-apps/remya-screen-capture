@@ -214,7 +214,8 @@ class CaptureWindows {
     g_application_hold(G_APPLICATION(application_));
 
     g_autoptr(FlDartProject) project = fl_dart_project_new();
-    if (resident_) fl_dart_project_set_enable_impeller(project, FALSE);
+    // Skia shows the first frames sooner and keeps less memory than Impeller.
+    fl_dart_project_set_enable_impeller(project, FALSE);
     fl_dart_project_set_dart_entrypoint_arguments(project, arguments);
     if (resident_) load_compositor_egl_driver(display_);
     bootstrap_ = gtk_window_new(GTK_WINDOW_TOPLEVEL);
@@ -519,17 +520,20 @@ class CaptureWindows {
       emit("closed", window.id);
       success(call);
     } else if (g_str_equal(method, "setFrozenBackground")) {
-      FlValue* png = lookup(args, "png");
-      if (window.role != Role::overlay || png == nullptr ||
-          fl_value_get_type(png) != FL_VALUE_TYPE_UINT8_LIST) {
-        error(call, "bad-arguments", "Expected a PNG for a capture overlay.");
+      int64_t fd, width, height;
+      if (window.role != Role::overlay || !int_at(args, "fd", &fd) ||
+          !int_at(args, "width", &width) || !int_at(args, "height", &height) ||
+          fd < 0 || fd > G_MAXINT || width < 1 || width > G_MAXINT ||
+          height < 1 || height > G_MAXINT) {
+        error(call, "bad-arguments", "Expected pixels for a capture overlay.");
         return;
       }
       if (!background_protocol_) {
         background_protocol_ = std::make_unique<FrozenBackgroundProtocol>(display_);
       }
-      window.background = background_protocol_->decode(
-          fl_value_get_uint8_list(png), fl_value_get_length(png));
+      window.background = background_protocol_->create(
+          static_cast<int>(fd), static_cast<int>(width),
+          static_cast<int>(height));
       window.update_background();
       g_autoptr(FlValue) result = fl_value_new_bool(window.background != nullptr);
       fl_method_call_respond_success(call, result, nullptr);
@@ -678,6 +682,17 @@ class CaptureWindows {
     }
     windows_.emplace(id, std::move(state));
     gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+    if (overlay) {
+      // Let Flutter render at the final size before the overlay is mapped.
+      // Otherwise GTK blocks on one resized frame per display after mapping.
+      GdkRectangle bounds;
+      gdk_monitor_get_geometry(monitor, &bounds);
+      gtk_window_set_default_size(window, bounds.width, bounds.height);
+      gtk_widget_show(GTK_WIDGET(view));
+      gtk_widget_realize(widget);
+      gtk_widget_realize(GTK_WIDGET(view));
+      release_gl_context();
+    }
     respond_view(call, id);
   }
 

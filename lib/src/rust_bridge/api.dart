@@ -7,28 +7,15 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `find_edges`, `session`
+// These functions are ignored because they are not marked as `pub`: `find_edges`, `new`, `session`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`
 
-Future<Uint8List> captureOutput({required String name}) =>
-    ScreenshotRustLib.instance.api.crateApiCaptureOutput(name: name);
+/// Captures the named outputs at once, without cursor and screen shader.
+Future<List<CapturedFrame>> captureOutputs({required List<String> names}) =>
+    ScreenshotRustLib.instance.api.crateApiCaptureOutputs(names: names);
 
 Future<Uint8List> captureWindow({required String stableId}) =>
     ScreenshotRustLib.instance.api.crateApiCaptureWindow(stableId: stableId);
-
-Future<Uint8List> cropPng({
-  required List<int> png,
-  required int x,
-  required int y,
-  required int width,
-  required int height,
-}) => ScreenshotRustLib.instance.api.crateApiCropPng(
-  png: png,
-  x: x,
-  y: y,
-  width: width,
-  height: height,
-);
 
 Future<void> copyPng({required List<int> png}) =>
     ScreenshotRustLib.instance.api.crateApiCopyPng(png: png);
@@ -85,8 +72,8 @@ Future<ScrollCapture> beginScroll({
   height: height,
 );
 
-/// Consumes the launch snapshot once. Unavailable or failed prefetches use the
-/// normal Dart capture path, including shader/software-cursor suspension.
+/// Consumes the launch snapshot with frozen output frames once.
+/// Returns None if the prefetch is unavailable or failed.
 Future<StartupCapture?> takeStartupCapture() =>
     ScreenshotRustLib.instance.api.crateApiTakeStartupCapture();
 
@@ -94,16 +81,23 @@ Future<StartupCapture?> takeStartupCapture() =>
 Future<void> clearStartupCapture() =>
     ScreenshotRustLib.instance.api.crateApiClearStartupCapture();
 
-Future<PixelBuffer> decodeRgba({required List<int> png}) =>
-    ScreenshotRustLib.instance.api.crateApiDecodeRgba(png: png);
-
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PixelBuffer>>
 abstract class PixelBuffer implements RustOpaqueInterface {
   void clear();
 
   int colorAt({required int x, required int y});
 
+  Future<Uint8List> cropPng({
+    required int x,
+    required int y,
+    required int width,
+    required int height,
+  });
+
   PixelEdges? edgesAround({required int x, required int y});
+
+  /// Shared memory with B, G, R, X rows of width * 4 bytes; valid until `clear`.
+  int? fd();
 
   int height();
 
@@ -127,6 +121,24 @@ abstract class ScrollCapture implements RustOpaqueInterface {
 
   /// Scrolls the selection once and stitches what it reveals.
   Future<ScrollUpdate> step();
+}
+
+class CapturedFrame {
+  final String name;
+  final PixelBuffer pixels;
+
+  const CapturedFrame({required this.name, required this.pixels});
+
+  @override
+  int get hashCode => name.hashCode ^ pixels.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CapturedFrame &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          pixels == other.pixels;
 }
 
 /// A pixel rectangle; `right` and `bottom` are exclusive.
@@ -211,7 +223,7 @@ class StartupCapture {
   final String monitors;
   final String windows;
   final String cursor;
-  final List<StartupFrame> frames;
+  final List<CapturedFrame> frames;
 
   const StartupCapture({
     required this.monitors,
@@ -233,24 +245,6 @@ class StartupCapture {
           windows == other.windows &&
           cursor == other.cursor &&
           frames == other.frames;
-}
-
-class StartupFrame {
-  final String name;
-  final Uint8List png;
-
-  const StartupFrame({required this.name, required this.png});
-
-  @override
-  int get hashCode => name.hashCode ^ png.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is StartupFrame &&
-          runtimeType == other.runtimeType &&
-          name == other.name &&
-          png == other.png;
 }
 
 /// One recognized line. The lists hold one entry per character.

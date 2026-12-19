@@ -68,7 +68,7 @@ class _CaptureHostState extends State<CaptureHost>
   @override
   int? _panelView;
   Timer? _colorToastTimer;
-  Future<List<Uint8List>>? _freezing;
+  Future<List<rust.CapturedFrame>>? _freezing;
   static final Future<void> _backend = _initializeBackend();
   RandomAccessFile? _captureLock;
   @override
@@ -232,40 +232,32 @@ class _CaptureHostState extends State<CaptureHost>
       );
       final targets = captureCurrentScreen ? [activeMonitor] : monitors;
       final prefetched = {
-        for (final frame in snapshot?.frames ?? <rust.StartupFrame>[])
-          frame.name: frame.png,
+        for (final frame in snapshot?.frames ?? <rust.CapturedFrame>[])
+          frame.name: frame,
       };
       final freezing = _freezing =
           targets.every((monitor) => prefetched.containsKey(monitor.name))
           ? Future.value([
               for (final monitor in targets) prefetched[monitor.name]!,
             ])
-          : _freeze(targets);
-      final List<Uint8List> frames;
+          : rust.captureOutputs(
+              names: [for (final monitor in targets) monitor.name],
+            );
       try {
-        frames = await freezing;
+        for (final (index, frame) in (await freezing).indexed) {
+          frozen.add(
+            FrozenOutput(targets[index], null, null, pixelBuffer: frame.pixels),
+          );
+        }
       } finally {
         _freezing = null;
       }
       if (!_current(revision)) return;
       if (captureCurrentScreen) {
-        await _deliver(frames.single, activeMonitor, .copy);
+        final png = await frozen.single.cropPng();
+        if (_current(revision)) await _deliver(png, activeMonitor, .copy);
         return;
       }
-      final needsPixels = widget.initialMode.samples;
-      for (final (index, monitor) in monitors.indexed) {
-        final png = frames[index];
-        if (needsPixels) {
-          final pixelBuffer = await rust.decodeRgba(png: png);
-          frozen.add(
-            FrozenOutput(monitor, png, null, null, pixelBuffer: pixelBuffer),
-          );
-        } else {
-          final image = await _decodePng(png);
-          frozen.add(FrozenOutput(monitor, png, image, null));
-        }
-      }
-      if (!_current(revision)) return;
       final active = frozen.firstWhere(
         (output) => output.monitor == activeMonitor,
       );
@@ -287,6 +279,8 @@ class _CaptureHostState extends State<CaptureHost>
       }
       _session = session;
       handedOff = true;
+      // Realizing a view must not overlap with rendering another one; GTK and
+      // the raster thread share one GL context.
       for (final output in frozen) {
         final id = await openCaptureWindow('overlay', output: output.name);
         if (!_current(revision)) {
@@ -294,15 +288,11 @@ class _CaptureHostState extends State<CaptureHost>
           return;
         }
         _overlays[output.name] = id;
-        final native = await setFrozenBackground(id, output.png);
-        if (!native && output.image == null) {
-          output.image = await _decodePng(output.png);
-        }
-        if (native &&
-            (widget.initialMode.samples || widget.initialMode == .window)) {
-          // Color picker and ruler read PixelBuffer pixels; window mode only highlights rects.
-          output.releaseImage();
-        }
+      }
+      for (final output in frozen) {
+        final id = _overlays[output.name]!;
+        final native = await setFrozenBackground(id, output.pixelBuffer!);
+        if (!native) output.image = await _decodePng(await output.cropPng());
         if (!_current(revision)) return;
         _setView(
           id,
@@ -369,17 +359,6 @@ class _CaptureHostState extends State<CaptureHost>
     } catch (error) {
       debugPrint('Could not read color picker settings. ${_message(error)}');
       return null;
-    }
-  }
-
-  Future<List<Uint8List>> _freeze(List<CaptureMonitor> monitors) async {
-    final shader = await HyprlandCaptureRendering.suspend(hardwareCursor: true);
-    try {
-      return await Future.wait(
-        monitors.map((monitor) => rust.captureOutput(name: monitor.name)),
-      );
-    } finally {
-      await shader.restore();
     }
   }
 
@@ -648,16 +627,8 @@ class _CaptureHostState extends State<CaptureHost>
       final Uint8List png;
       if (window != null) {
         png = await rust.captureWindow(stableId: window.id);
-      } else if (rect == (Offset.zero & request.output.size)) {
-        png = request.output.png;
       } else {
-        png = await rust.cropPng(
-          png: request.output.png,
-          x: rect.left.toInt(),
-          y: rect.top.toInt(),
-          width: rect.width.toInt(),
-          height: rect.height.toInt(),
-        );
+        png = await request.output.cropPng(rect);
       }
       if (!_current(revision)) return;
       if (request.action == .scanQr) {

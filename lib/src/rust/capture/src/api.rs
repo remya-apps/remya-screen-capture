@@ -1,19 +1,16 @@
-use anyhow::Result;
+use anyhow::{Context, Result};
 use flutter_rust_bridge::frb;
 use std::sync::Mutex;
 
-use crate::{capture, edges::Pixels, files, qr, scroll::ScrollSession, text};
+use crate::{capture, edges::Pixels, files, frame::Frame, qr, scroll::ScrollSession, text};
 
-pub fn capture_output(name: String) -> Result<Vec<u8>> {
-    capture::output_png(&name)
+/// Captures the named outputs at once, without cursor and screen shader.
+pub fn capture_outputs(names: Vec<String>) -> Result<Vec<CapturedFrame>> {
+    capture::output_frames(names)
 }
 
 pub fn capture_window(stable_id: String) -> Result<Vec<u8>> {
     capture::window_png(&stable_id)
-}
-
-pub fn crop_png(png: Vec<u8>, x: u32, y: u32, width: u32, height: u32) -> Result<Vec<u8>> {
-    capture::crop_png(&png, [x, y, width, height])
 }
 
 pub fn copy_png(png: Vec<u8>) -> Result<()> {
@@ -124,8 +121,8 @@ pub enum ScrollStatus {
     NoMatch,
 }
 
-/// Consumes the launch snapshot once. Unavailable or failed prefetches use the
-/// normal Dart capture path, including shader/software-cursor suspension.
+/// Consumes the launch snapshot with frozen output frames once.
+/// Returns None if the prefetch is unavailable or failed.
 pub fn take_startup_capture() -> Option<StartupCapture> {
     crate::startup::take()
 }
@@ -139,12 +136,13 @@ pub struct StartupCapture {
     pub monitors: String,
     pub windows: String,
     pub cursor: String,
-    pub frames: Vec<StartupFrame>,
+    pub frames: Vec<CapturedFrame>,
 }
 
-pub struct StartupFrame {
+#[frb(non_opaque)]
+pub struct CapturedFrame {
     pub name: String,
-    pub png: Vec<u8>,
+    pub pixels: PixelBuffer,
 }
 
 /// A pixel rectangle; `right` and `bottom` are exclusive.
@@ -155,25 +153,38 @@ pub struct PixelEdges {
     pub bottom: u32,
 }
 
-/// RGBA8 pixel buffer decoded in Rust for instant color picking and deterministic release.
+/// Shared-memory frozen frame for color picking, cropping and deterministic release.
 #[frb(opaque)]
 pub struct PixelBuffer {
     width: u32,
     height: u32,
-    rgba: Mutex<Vec<u8>>,
-}
-
-pub fn decode_rgba(png: Vec<u8>) -> Result<PixelBuffer> {
-    let image = image::load_from_memory_with_format(&png, image::ImageFormat::Png)?.to_rgba8();
-    let (width, height) = image.dimensions();
-    Ok(PixelBuffer {
-        width,
-        height,
-        rgba: Mutex::new(image.into_raw()),
-    })
+    frame: Mutex<Option<Frame>>,
 }
 
 impl PixelBuffer {
+    pub(crate) fn new(frame: Frame) -> Self {
+        Self {
+            width: frame.width(),
+            height: frame.height(),
+            frame: Mutex::new(Some(frame)),
+        }
+    }
+
+    /// Shared memory with B, G, R, X rows of width * 4 bytes; valid until `clear`.
+    #[frb(sync)]
+    pub fn fd(&self) -> Option<i32> {
+        self.frame.lock().ok()?.as_ref().map(Frame::fd)
+    }
+
+    pub fn crop_png(&self, x: u32, y: u32, width: u32, height: u32) -> Result<Vec<u8>> {
+        let frame = self.frame.lock().ok();
+        frame
+            .as_deref()
+            .and_then(Option::as_ref)
+            .context("The captured image is no longer available")?
+            .crop_png([x, y, width, height])
+    }
+
     #[frb(sync)]
     pub fn width(&self) -> u32 {
         self.width
@@ -186,22 +197,17 @@ impl PixelBuffer {
 
     #[frb(sync)]
     pub fn color_at(&self, x: u32, y: u32) -> u32 {
-        if self.width == 0 || self.height == 0 {
-            return 0;
-        }
-        let Ok(rgba) = self.rgba.lock() else {
+        let Ok(frame) = self.frame.lock() else {
             return 0;
         };
-        if rgba.is_empty() {
+        let Some(frame) = frame.as_ref() else {
             return 0;
-        }
+        };
         let cx = x.min(self.width - 1);
         let cy = y.min(self.height - 1);
         let i = ((cy as usize) * (self.width as usize) + (cx as usize)) * 4;
-        if i + 3 >= rgba.len() {
-            return 0;
-        }
-        u32::from_be_bytes([rgba[i + 3], rgba[i], rgba[i + 1], rgba[i + 2]])
+        let pixels = frame.bytes();
+        u32::from_be_bytes([pixels[i + 3], pixels[i + 2], pixels[i + 1], pixels[i]])
     }
 
     #[frb(sync)]
@@ -234,14 +240,12 @@ impl PixelBuffer {
     }
 
     fn find_edges(&self, find: impl FnOnce(Pixels<'_>) -> [u32; 4]) -> Option<PixelEdges> {
-        let rgba = self.rgba.lock().ok()?;
-        if self.width == 0 || self.height == 0 || rgba.is_empty() {
-            return None;
-        }
+        let frame = self.frame.lock().ok()?;
+        let frame = frame.as_ref()?;
         let [left, top, right, bottom] = find(Pixels {
             width: self.width as usize,
             height: self.height as usize,
-            rgba: &rgba,
+            pixels: frame.bytes(),
         });
         Some(PixelEdges {
             left,
@@ -253,8 +257,8 @@ impl PixelBuffer {
 
     #[frb(sync)]
     pub fn clear(&self) {
-        if let Ok(mut rgba) = self.rgba.lock() {
-            *rgba = Vec::new();
+        if let Ok(mut frame) = self.frame.lock() {
+            *frame = None;
         }
     }
 }
@@ -262,27 +266,19 @@ impl PixelBuffer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use image::{ImageEncoder, codecs::png::PngEncoder};
 
     #[test]
-    fn pixel_buffer_decodes_clamps_and_clears() {
-        let mut encoded = Vec::new();
-        let encoder = PngEncoder::new(&mut encoded);
-        let raw = [
-            10, 20, 30, 255, // (0, 0)
-            40, 50, 60, 128, // (1, 0)
-            70, 80, 90, 255, // (0, 1)
-            100, 110, 120, 200, // (1, 1)
-        ];
-        encoder
-            .write_image(&raw, 2, 2, image::ExtendedColorType::Rgba8)
-            .expect("encode png");
-        let buffer = decode_rgba(encoded).expect("decode png");
+    fn pixel_buffer_clamps_and_clears() -> Result<()> {
+        let mut ppm = b"P6\n2 2\n255\n".to_vec();
+        ppm.extend_from_slice(&[10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120]);
+        let buffer = PixelBuffer::new(Frame::from_ppm(&ppm)?);
+        assert!(buffer.fd().is_some());
+        assert!(buffer.crop_png(0, 0, 1, 1).is_ok());
         assert_eq!(buffer.width(), 2);
         assert_eq!(buffer.height(), 2);
         assert_eq!(buffer.color_at(0, 0), 0xFF0A141E);
-        assert_eq!(buffer.color_at(1, 0), 0x8028323C);
-        assert_eq!(buffer.color_at(99, 99), 0xC8646E78);
+        assert_eq!(buffer.color_at(1, 0), 0xFF28323C);
+        assert_eq!(buffer.color_at(99, 99), 0xFF646E78);
         assert!(matches!(
             buffer.edges_around(99, 99),
             Some(PixelEdges {
@@ -303,8 +299,14 @@ mod tests {
         ));
         assert!(buffer.snap_edges(99, 0, 100, 2, 1).is_none());
         buffer.clear();
+        assert!(buffer.fd().is_none());
+        assert_eq!(
+            buffer.crop_png(0, 0, 1, 1).unwrap_err().to_string(),
+            "The captured image is no longer available"
+        );
         assert_eq!(buffer.color_at(0, 0), 0);
         assert!(buffer.edges_around(0, 0).is_none());
         assert!(buffer.snap_edges(0, 0, 2, 2, 1).is_none());
+        Ok(())
     }
 }

@@ -694,6 +694,7 @@ dependencies = [
  "qrcode",
  "remya_ocr",
  "rqrr",
+ "rustix",
  "serde_json",
  "tempfile",
  "wayland-client",

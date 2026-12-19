@@ -5,17 +5,17 @@ const EDGE: u8 = 6;
 pub(crate) struct Pixels<'a> {
     pub width: usize,
     pub height: usize,
-    pub rgba: &'a [u8],
+    pub pixels: &'a [u8],
 }
 
 impl Pixels<'_> {
     fn contrast(&self, a: (usize, usize), b: (usize, usize)) -> u8 {
         let a = (a.1 * self.width + a.0) * 4;
         let b = (b.1 * self.width + b.0) * 4;
-        self.rgba[a]
-            .abs_diff(self.rgba[b])
-            .max(self.rgba[a + 1].abs_diff(self.rgba[b + 1]))
-            .max(self.rgba[a + 2].abs_diff(self.rgba[b + 2]))
+        self.pixels[a]
+            .abs_diff(self.pixels[b])
+            .max(self.pixels[a + 1].abs_diff(self.pixels[b + 1]))
+            .max(self.pixels[a + 2].abs_diff(self.pixels[b + 2]))
     }
 
     pub(crate) fn around(&self, x: usize, y: usize) -> [u32; 4] {
@@ -95,7 +95,7 @@ mod tests {
         value: impl Fn(usize, usize) -> u8,
         check: impl FnOnce(Pixels<'_>),
     ) {
-        let rgba = (0..width * height)
+        let pixels = (0..width * height)
             .flat_map(|i| {
                 let v = value(i % width, i / width);
                 [0, v, 0, i as u8]
@@ -104,7 +104,7 @@ mod tests {
         check(Pixels {
             width,
             height,
-            rgba: &rgba,
+            pixels: &pixels,
         });
     }
 

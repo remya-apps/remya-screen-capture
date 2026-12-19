@@ -814,7 +814,6 @@ Future<({CaptureSession session, FrozenOutput output})> _pumpSingleOverlay(
             height: (700 * scale).round(),
             scale: scale,
           ),
-          Uint8List(0),
           null,
           null,
           pixelBuffer: _CardPixels(
@@ -856,12 +855,7 @@ FrozenOutput _frozen(CaptureMonitor output) {
   final image = picture.toImageSync(width, height);
   picture.dispose();
   addTearDown(image.dispose);
-  return FrozenOutput(
-    output,
-    Uint8List(0),
-    image,
-    ByteData(width * height * 4),
-  );
+  return FrozenOutput(output, image, ByteData(width * height * 4));
 }
 
 /// Finds a 100 × 150 space around any pixel and snaps areas by 3 pixels.

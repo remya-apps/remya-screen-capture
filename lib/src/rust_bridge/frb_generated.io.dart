@@ -76,10 +76,16 @@ abstract class ScreenshotRustLibApiImplPlatform
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  int dco_decode_box_autoadd_i_32(dynamic raw);
+
+  @protected
   PixelEdges dco_decode_box_autoadd_pixel_edges(dynamic raw);
 
   @protected
   StartupCapture dco_decode_box_autoadd_startup_capture(dynamic raw);
+
+  @protected
+  CapturedFrame dco_decode_captured_frame(dynamic raw);
 
   @protected
   double dco_decode_f_32(dynamic raw);
@@ -91,6 +97,9 @@ abstract class ScreenshotRustLibApiImplPlatform
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<CapturedFrame> dco_decode_list_captured_frame(dynamic raw);
+
+  @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
 
   @protected
@@ -100,13 +109,13 @@ abstract class ScreenshotRustLibApiImplPlatform
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
-  List<StartupFrame> dco_decode_list_startup_frame(dynamic raw);
-
-  @protected
   List<TextLine> dco_decode_list_text_line(dynamic raw);
 
   @protected
   List<TextRegion> dco_decode_list_text_region(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
 
   @protected
   PixelEdges? dco_decode_opt_box_autoadd_pixel_edges(dynamic raw);
@@ -125,9 +134,6 @@ abstract class ScreenshotRustLibApiImplPlatform
 
   @protected
   StartupCapture dco_decode_startup_capture(dynamic raw);
-
-  @protected
-  StartupFrame dco_decode_startup_frame(dynamic raw);
 
   @protected
   TextLine dco_decode_text_line(dynamic raw);
@@ -193,12 +199,18 @@ abstract class ScreenshotRustLibApiImplPlatform
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
   PixelEdges sse_decode_box_autoadd_pixel_edges(SseDeserializer deserializer);
 
   @protected
   StartupCapture sse_decode_box_autoadd_startup_capture(
     SseDeserializer deserializer,
   );
+
+  @protected
+  CapturedFrame sse_decode_captured_frame(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
@@ -210,6 +222,11 @@ abstract class ScreenshotRustLibApiImplPlatform
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<CapturedFrame> sse_decode_list_captured_frame(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
 
   @protected
@@ -219,15 +236,13 @@ abstract class ScreenshotRustLibApiImplPlatform
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
-  List<StartupFrame> sse_decode_list_startup_frame(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   List<TextLine> sse_decode_list_text_line(SseDeserializer deserializer);
 
   @protected
   List<TextRegion> sse_decode_list_text_region(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
   PixelEdges? sse_decode_opt_box_autoadd_pixel_edges(
@@ -250,9 +265,6 @@ abstract class ScreenshotRustLibApiImplPlatform
 
   @protected
   StartupCapture sse_decode_startup_capture(SseDeserializer deserializer);
-
-  @protected
-  StartupFrame sse_decode_startup_frame(SseDeserializer deserializer);
 
   @protected
   TextLine sse_decode_text_line(SseDeserializer deserializer);
@@ -327,6 +339,9 @@ abstract class ScreenshotRustLibApiImplPlatform
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_pixel_edges(
     PixelEdges self,
     SseSerializer serializer,
@@ -339,6 +354,9 @@ abstract class ScreenshotRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_captured_frame(CapturedFrame self, SseSerializer serializer);
+
+  @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
@@ -346,6 +364,12 @@ abstract class ScreenshotRustLibApiImplPlatform
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_captured_frame(
+    List<CapturedFrame> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_prim_f_32_strict(
@@ -363,12 +387,6 @@ abstract class ScreenshotRustLibApiImplPlatform
   );
 
   @protected
-  void sse_encode_list_startup_frame(
-    List<StartupFrame> self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_list_text_line(List<TextLine> self, SseSerializer serializer);
 
   @protected
@@ -376,6 +394,9 @@ abstract class ScreenshotRustLibApiImplPlatform
     List<TextRegion> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_pixel_edges(
@@ -403,9 +424,6 @@ abstract class ScreenshotRustLibApiImplPlatform
     StartupCapture self,
     SseSerializer serializer,
   );
-
-  @protected
-  void sse_encode_startup_frame(StartupFrame self, SseSerializer serializer);
 
   @protected
   void sse_encode_text_line(TextLine self, SseSerializer serializer);

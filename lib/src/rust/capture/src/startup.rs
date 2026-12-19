@@ -1,12 +1,10 @@
-use anyhow::{Context, Result, ensure};
-use std::process::Command;
+use anyhow::{Context, Result};
 use std::sync::Mutex;
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
 
-use crate::api::{StartupCapture, StartupFrame};
+use crate::{api::StartupCapture, capture, rendering::hyprctl};
 
-static PREFETCH: Mutex<Option<JoinHandle<Result<Option<StartupCapture>>>>> = Mutex::new(None);
+static PREFETCH: Mutex<Option<JoinHandle<Result<StartupCapture>>>> = Mutex::new(None);
 
 // Called before GTK/Flutter startup; the runner already holds the capture lock.
 #[unsafe(no_mangle)]
@@ -20,7 +18,7 @@ pub extern "C" fn remya_prefetch_capture() {
 pub(crate) fn take() -> Option<StartupCapture> {
     let pending = PREFETCH.lock().ok()?.take()?;
     match pending.join() {
-        Ok(Ok(snapshot)) => snapshot,
+        Ok(Ok(snapshot)) => Some(snapshot),
         _ => None,
     }
 }
@@ -29,52 +27,19 @@ pub(crate) fn clear() {
     drop(PREFETCH.lock().ok().and_then(|mut guard| guard.take()));
 }
 
-fn hyprctl(arguments: &[&str]) -> Result<String> {
-    let mut command = Command::new("hyprctl");
-    command.args(arguments);
-    let output = crate::process::capture(command, Duration::from_secs(3))
-        .context("Could not run hyprctl")?;
-    ensure!(output.status.success(), "Could not read Hyprland state");
-    Ok(String::from_utf8(output.stdout)?)
-}
-
-fn capture() -> Result<Option<StartupCapture>> {
+fn capture() -> Result<StartupCapture> {
     thread::scope(|scope| {
         let monitors = scope.spawn(|| hyprctl(&["-j", "monitors"]));
         let windows = scope.spawn(|| hyprctl(&["-j", "clients"]));
         let cursor = scope.spawn(|| hyprctl(&["-j", "cursorpos"]));
-        // shortcut: shader/software-cursor changes use the existing guarded
-        // Dart path; move that suspension here if this configuration needs prefetch.
-        let safe = hyprctl(&[
-            "repl",
-            "return hl.get_config('decoration.screen_shader') == '' and hl.get_config('cursor.no_hardware_cursors') == 0 and 'safe' or 'fallback'",
-        ])?;
-        if safe.trim() != "safe" {
-            return Ok(None);
-        }
         let monitors = monitors.join().unwrap()?;
-        let names = output_names(&monitors)?;
-        let frames = names
-            .into_iter()
-            .map(|name| {
-                scope.spawn(move || {
-                    Ok(StartupFrame {
-                        png: crate::capture::output_png(&name)?,
-                        name,
-                    })
-                })
-            })
-            .collect::<Vec<_>>();
-        let frames = frames
-            .into_iter()
-            .map(|frame| frame.join().unwrap())
-            .collect::<Result<_>>()?;
-        Ok(Some(StartupCapture {
+        let frames = capture::output_frames(output_names(&monitors)?)?;
+        Ok(StartupCapture {
             monitors,
             windows: windows.join().unwrap()?,
             cursor: cursor.join().unwrap()?,
             frames,
-        }))
+        })
     })
 }
 
@@ -98,23 +63,27 @@ fn output_names(monitors: &str) -> Result<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        api::{CapturedFrame, PixelBuffer},
+        frame::Frame,
+    };
 
     #[test]
     fn consumes_snapshot_once_and_falls_back_after_failure() {
         *PREFETCH.lock().unwrap() = Some(thread::spawn(|| {
-            Ok(Some(StartupCapture {
+            Ok(StartupCapture {
                 monitors: "monitors".into(),
                 windows: "windows".into(),
                 cursor: "cursor".into(),
-                frames: vec![StartupFrame {
+                frames: vec![CapturedFrame {
                     name: "DP-1".into(),
-                    png: vec![1, 2, 3],
+                    pixels: PixelBuffer::new(Frame::from_ppm(b"P6\n1 1\n255\n\x01\x02\x03")?),
                 }],
-            }))
+            })
         }));
         let snapshot = take().unwrap();
         assert_eq!(snapshot.frames[0].name, "DP-1");
-        assert_eq!(snapshot.frames[0].png, [1, 2, 3]);
+        assert_eq!(snapshot.frames[0].pixels.color_at(0, 0), 0xff010203);
         assert!(take().is_none());
         *PREFETCH.lock().unwrap() = Some(thread::spawn(|| anyhow::bail!("capture failed")));
         assert!(take().is_none());

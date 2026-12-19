@@ -73,7 +73,7 @@ class ScreenshotRustLib
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -2105076268;
+  int get rustContentHash => -586126493;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -93,11 +93,21 @@ abstract class ScreenshotRustLibApi extends BaseApi {
     required int y,
   });
 
+  Future<Uint8List> crateApiPixelBufferCropPng({
+    required PixelBuffer that,
+    required int x,
+    required int y,
+    required int width,
+    required int height,
+  });
+
   PixelEdges? crateApiPixelBufferEdgesAround({
     required PixelBuffer that,
     required int x,
     required int y,
   });
+
+  int? crateApiPixelBufferFd({required PixelBuffer that});
 
   int crateApiPixelBufferHeight({required PixelBuffer that});
 
@@ -126,7 +136,9 @@ abstract class ScreenshotRustLibApi extends BaseApi {
     required int height,
   });
 
-  Future<Uint8List> crateApiCaptureOutput({required String name});
+  Future<List<CapturedFrame>> crateApiCaptureOutputs({
+    required List<String> names,
+  });
 
   Future<Uint8List> crateApiCaptureWindow({required String stableId});
 
@@ -135,16 +147,6 @@ abstract class ScreenshotRustLibApi extends BaseApi {
   Future<void> crateApiCopyPng({required List<int> png});
 
   Future<void> crateApiCopyText({required String text});
-
-  Future<Uint8List> crateApiCropPng({
-    required List<int> png,
-    required int x,
-    required int y,
-    required int width,
-    required int height,
-  });
-
-  Future<PixelBuffer> crateApiDecodeRgba({required List<int> png});
 
   Future<List<TextRegion>> crateApiDetectText({
     required List<int> png,
@@ -257,6 +259,49 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   );
 
   @override
+  Future<Uint8List> crateApiPixelBufferCropPng({
+    required PixelBuffer that,
+    required int x,
+    required int y,
+    required int width,
+    required int height,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPixelBuffer(
+            that,
+            serializer,
+          );
+          sse_encode_u_32(x, serializer);
+          sse_encode_u_32(y, serializer);
+          sse_encode_u_32(width, serializer);
+          sse_encode_u_32(height, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 3,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPixelBufferCropPngConstMeta,
+        argValues: [that, x, y, width, height],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPixelBufferCropPngConstMeta => const TaskConstMeta(
+    debugName: "PixelBuffer_crop_png",
+    argNames: ["that", "x", "y", "width", "height"],
+  );
+
+  @override
   PixelEdges? crateApiPixelBufferEdgesAround({
     required PixelBuffer that,
     required int x,
@@ -272,7 +317,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           );
           sse_encode_u_32(x, serializer);
           sse_encode_u_32(y, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_pixel_edges,
@@ -292,6 +337,32 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
       );
 
   @override
+  int? crateApiPixelBufferFd({required PixelBuffer that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPixelBuffer(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_i_32,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiPixelBufferFdConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPixelBufferFdConstMeta =>
+      const TaskConstMeta(debugName: "PixelBuffer_fd", argNames: ["that"]);
+
+  @override
   int crateApiPixelBufferHeight({required PixelBuffer that}) {
     return handler.executeSync(
       SyncTask(
@@ -301,7 +372,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_u_32,
@@ -339,7 +410,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           sse_encode_u_32(right, serializer);
           sse_encode_u_32(bottom, serializer);
           sse_encode_u_32(reach, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_pixel_edges,
@@ -368,7 +439,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_u_32,
@@ -397,7 +468,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 9,
             port: port_,
           );
         },
@@ -433,7 +504,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 10,
             port: port_,
           );
         },
@@ -466,7 +537,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 11,
             port: port_,
           );
         },
@@ -504,7 +575,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 12,
             port: port_,
           );
         },
@@ -526,32 +597,34 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   );
 
   @override
-  Future<Uint8List> crateApiCaptureOutput({required String name}) {
+  Future<List<CapturedFrame>> crateApiCaptureOutputs({
+    required List<String> names,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(name, serializer);
+          sse_encode_list_String(names, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 13,
             port: port_,
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeSuccessData: sse_decode_list_captured_frame,
           decodeErrorData: sse_decode_AnyhowException,
         ),
-        constMeta: kCrateApiCaptureOutputConstMeta,
-        argValues: [name],
+        constMeta: kCrateApiCaptureOutputsConstMeta,
+        argValues: [names],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiCaptureOutputConstMeta =>
-      const TaskConstMeta(debugName: "capture_output", argNames: ["name"]);
+  TaskConstMeta get kCrateApiCaptureOutputsConstMeta =>
+      const TaskConstMeta(debugName: "capture_outputs", argNames: ["names"]);
 
   @override
   Future<Uint8List> crateApiCaptureWindow({required String stableId}) {
@@ -563,7 +636,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 14,
             port: port_,
           );
         },
@@ -590,7 +663,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 15,
             port: port_,
           );
         },
@@ -618,7 +691,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 16,
             port: port_,
           );
         },
@@ -646,7 +719,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 17,
             port: port_,
           );
         },
@@ -663,75 +736,6 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
 
   TaskConstMeta get kCrateApiCopyTextConstMeta =>
       const TaskConstMeta(debugName: "copy_text", argNames: ["text"]);
-
-  @override
-  Future<Uint8List> crateApiCropPng({
-    required List<int> png,
-    required int x,
-    required int y,
-    required int width,
-    required int height,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_list_prim_u_8_loose(png, serializer);
-          sse_encode_u_32(x, serializer);
-          sse_encode_u_32(y, serializer);
-          sse_encode_u_32(width, serializer);
-          sse_encode_u_32(height, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 16,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_prim_u_8_strict,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-        constMeta: kCrateApiCropPngConstMeta,
-        argValues: [png, x, y, width, height],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiCropPngConstMeta => const TaskConstMeta(
-    debugName: "crop_png",
-    argNames: ["png", "x", "y", "width", "height"],
-  );
-
-  @override
-  Future<PixelBuffer> crateApiDecodeRgba({required List<int> png}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_list_prim_u_8_loose(png, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 17,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData:
-              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPixelBuffer,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-        constMeta: kCrateApiDecodeRgbaConstMeta,
-        argValues: [png],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiDecodeRgbaConstMeta =>
-      const TaskConstMeta(debugName: "decode_rgba", argNames: ["png"]);
 
   @override
   Future<List<TextRegion>> crateApiDetectText({
@@ -985,6 +989,12 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   }
 
   @protected
+  int dco_decode_box_autoadd_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
   PixelEdges dco_decode_box_autoadd_pixel_edges(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_pixel_edges(raw);
@@ -994,6 +1004,21 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   StartupCapture dco_decode_box_autoadd_startup_capture(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_startup_capture(raw);
+  }
+
+  @protected
+  CapturedFrame dco_decode_captured_frame(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return CapturedFrame(
+      name: dco_decode_String(arr[0]),
+      pixels:
+          dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPixelBuffer(
+            arr[1],
+          ),
+    );
   }
 
   @protected
@@ -1015,6 +1040,12 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   }
 
   @protected
+  List<CapturedFrame> dco_decode_list_captured_frame(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_captured_frame).toList();
+  }
+
+  @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Float32List;
@@ -1033,12 +1064,6 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   }
 
   @protected
-  List<StartupFrame> dco_decode_list_startup_frame(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_startup_frame).toList();
-  }
-
-  @protected
   List<TextLine> dco_decode_list_text_line(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_text_line).toList();
@@ -1048,6 +1073,12 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   List<TextRegion> dco_decode_list_text_region(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_text_region).toList();
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_i_32(raw);
   }
 
   @protected
@@ -1107,19 +1138,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
       monitors: dco_decode_String(arr[0]),
       windows: dco_decode_String(arr[1]),
       cursor: dco_decode_String(arr[2]),
-      frames: dco_decode_list_startup_frame(arr[3]),
-    );
-  }
-
-  @protected
-  StartupFrame dco_decode_startup_frame(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return StartupFrame(
-      name: dco_decode_String(arr[0]),
-      png: dco_decode_list_prim_u_8_strict(arr[1]),
+      frames: dco_decode_list_captured_frame(arr[3]),
     );
   }
 
@@ -1268,6 +1287,12 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   }
 
   @protected
+  int sse_decode_box_autoadd_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_i_32(deserializer));
+  }
+
+  @protected
   PixelEdges sse_decode_box_autoadd_pixel_edges(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_pixel_edges(deserializer));
@@ -1279,6 +1304,17 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_startup_capture(deserializer));
+  }
+
+  @protected
+  CapturedFrame sse_decode_captured_frame(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_pixels =
+        sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPixelBuffer(
+          deserializer,
+        );
+    return CapturedFrame(name: var_name, pixels: var_pixels);
   }
 
   @protected
@@ -1306,6 +1342,20 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   }
 
   @protected
+  List<CapturedFrame> sse_decode_list_captured_frame(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <CapturedFrame>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_captured_frame(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
@@ -1324,20 +1374,6 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
-  }
-
-  @protected
-  List<StartupFrame> sse_decode_list_startup_frame(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <StartupFrame>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_startup_frame(deserializer));
-    }
-    return ans_;
   }
 
   @protected
@@ -1362,6 +1398,17 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
       ans_.add(sse_decode_text_region(deserializer));
     }
     return ans_;
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_i_32(deserializer));
+    } else {
+      return null;
+    }
   }
 
   @protected
@@ -1435,21 +1482,13 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
     var var_monitors = sse_decode_String(deserializer);
     var var_windows = sse_decode_String(deserializer);
     var var_cursor = sse_decode_String(deserializer);
-    var var_frames = sse_decode_list_startup_frame(deserializer);
+    var var_frames = sse_decode_list_captured_frame(deserializer);
     return StartupCapture(
       monitors: var_monitors,
       windows: var_windows,
       cursor: var_cursor,
       frames: var_frames,
     );
-  }
-
-  @protected
-  StartupFrame sse_decode_startup_frame(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_name = sse_decode_String(deserializer);
-    var var_png = sse_decode_list_prim_u_8_strict(deserializer);
-    return StartupFrame(name: var_name, png: var_png);
   }
 
   @protected
@@ -1600,6 +1639,12 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_pixel_edges(
     PixelEdges self,
     SseSerializer serializer,
@@ -1615,6 +1660,16 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_startup_capture(self, serializer);
+  }
+
+  @protected
+  void sse_encode_captured_frame(CapturedFrame self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPixelBuffer(
+      self.pixels,
+      serializer,
+    );
   }
 
   @protected
@@ -1635,6 +1690,18 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_captured_frame(
+    List<CapturedFrame> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_captured_frame(item, serializer);
     }
   }
 
@@ -1671,18 +1738,6 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   }
 
   @protected
-  void sse_encode_list_startup_frame(
-    List<StartupFrame> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_startup_frame(item, serializer);
-    }
-  }
-
-  @protected
   void sse_encode_list_text_line(
     List<TextLine> self,
     SseSerializer serializer,
@@ -1703,6 +1758,16 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_text_region(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_i_32(self, serializer);
     }
   }
 
@@ -1766,14 +1831,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
     sse_encode_String(self.monitors, serializer);
     sse_encode_String(self.windows, serializer);
     sse_encode_String(self.cursor, serializer);
-    sse_encode_list_startup_frame(self.frames, serializer);
-  }
-
-  @protected
-  void sse_encode_startup_frame(StartupFrame self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.name, serializer);
-    sse_encode_list_prim_u_8_strict(self.png, serializer);
+    sse_encode_list_captured_frame(self.frames, serializer);
   }
 
   @protected
@@ -1851,10 +1909,26 @@ class PixelBufferImpl extends RustOpaque implements PixelBuffer {
       .api
       .crateApiPixelBufferColorAt(that: this, x: x, y: y);
 
+  Future<Uint8List> cropPng({
+    required int x,
+    required int y,
+    required int width,
+    required int height,
+  }) => ScreenshotRustLib.instance.api.crateApiPixelBufferCropPng(
+    that: this,
+    x: x,
+    y: y,
+    width: width,
+    height: height,
+  );
+
   PixelEdges? edgesAround({required int x, required int y}) => ScreenshotRustLib
       .instance
       .api
       .crateApiPixelBufferEdgesAround(that: this, x: x, y: y);
+
+  /// Shared memory with B, G, R, X rows of width * 4 bytes; valid until `clear`.
+  int? fd() => ScreenshotRustLib.instance.api.crateApiPixelBufferFd(that: this);
 
   int height() =>
       ScreenshotRustLib.instance.api.crateApiPixelBufferHeight(that: this);

@@ -89,7 +89,6 @@ Future<FrozenOutput> sampleFrozenOutput(
       'activeWorkspace': {'id': 1},
       'specialWorkspace': <String, Object?>{},
     }),
-    Uint8List(0),
     image,
     pixels,
   );

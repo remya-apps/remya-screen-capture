@@ -50,7 +50,6 @@ const toolbarModes = [
 class FrozenOutput {
   FrozenOutput(
     this.monitor,
-    this.png,
     this.image,
     this.pixels, {
     this.pixelBuffer,
@@ -67,7 +66,8 @@ class FrozenOutput {
                : monitor.bounds.size);
 
   final CaptureMonitor monitor;
-  final Uint8List png;
+
+  /// Set only when the compositor cannot show [pixelBuffer] itself.
   ui.Image? image;
   ByteData? pixels;
   rust.PixelBuffer? pixelBuffer;
@@ -78,18 +78,25 @@ class FrozenOutput {
 
   String get name => monitor.name;
 
-  void releaseImage() {
-    image?.dispose();
-    image = null;
-  }
-
   void dispose() {
     focus.dispose();
-    releaseImage();
+    image?.dispose();
+    image = null;
     pixels = null;
     pixelBuffer?.clear();
     pixelBuffer?.dispose();
     pixelBuffer = null;
+  }
+
+  /// The pixels in [rect], or the whole picture.
+  Future<Uint8List> cropPng([Rect? rect]) {
+    final area = rect ?? Offset.zero & size;
+    return pixelBuffer!.cropPng(
+      x: area.left.toInt(),
+      y: area.top.toInt(),
+      width: area.width.toInt(),
+      height: area.height.toInt(),
+    );
   }
 
   Offset clampPixel(Offset position) => Offset(
