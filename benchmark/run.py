@@ -17,7 +17,7 @@ APP = App(
     close=("wtype", "-k", "Escape"),
     every_output=True,
 )
-LIMITS = {"on_demand": 1500, "resident": 1050, "memory": 130, "cpu": 1}
+LIMITS = {"on_demand": 500, "resident": 500, "memory": 100, "cpu": 1}
 SUMMARY = (
     "The region overlay opens in {resident} ms with fast startup, which keeps {memory} MiB resident at "
     "{cpu}% of one CPU core while idle, or in {on_demand} ms on demand "
