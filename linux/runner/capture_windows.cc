@@ -3,6 +3,9 @@
 #include <flutter_linux/flutter_linux.h>
 #include <gdk/gdkwayland.h>
 #include <gtk-layer-shell.h>
+#include <link.h>
+#include <sys/mman.h>
+#include <unistd.h>
 #include <wayland-client.h>
 
 #include <cstdlib>
@@ -16,6 +19,7 @@
 
 #include "capture_command.h"
 #include "capture_plugins.h"
+#include "egl_support.h"
 #include "frozen_background.h"
 #include "my_application.h"
 #include "pointer-constraints-client-protocol.h"
@@ -212,6 +216,7 @@ class CaptureWindows {
     g_autoptr(FlDartProject) project = fl_dart_project_new();
     if (resident_) fl_dart_project_set_enable_impeller(project, FALSE);
     fl_dart_project_set_dart_entrypoint_arguments(project, arguments);
+    if (resident_) load_compositor_egl_driver(display_);
     bootstrap_ = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     g_object_ref_sink(bootstrap_);
     gtk_window_set_default_size(GTK_WINDOW(bootstrap_), 1, 1);
@@ -310,9 +315,11 @@ class CaptureWindows {
         show_after_first_frame = true;
         gtk_widget_show(GTK_WIDGET(view));
         gtk_widget_realize(GTK_WIDGET(view));
+        release_gl_context();
         return;
       }
       gtk_widget_show_all(window);
+      release_gl_context();
       // GTK's first map resets the Wayland region during realization.
       if (is_layer()) apply_input_region();
       update_background();
@@ -849,6 +856,26 @@ class CaptureWindows {
     }
   }
 
+  // Unmaps library code and constants until they are used again. Most of them
+  // are needed only to start up or to draw a capture. Segments that are never
+  // writable hold no private changes, so they reload from the page cache.
+  static void drop_library_pages() {
+    dl_iterate_phdr(
+        +[](dl_phdr_info* info, size_t, void*) -> int {
+          const uintptr_t page = sysconf(_SC_PAGESIZE);
+          for (int i = 0; i < info->dlpi_phnum; ++i) {
+            const auto& segment = info->dlpi_phdr[i];
+            if (segment.p_type != PT_LOAD || (segment.p_flags & PF_W)) continue;
+            const uintptr_t address = info->dlpi_addr + segment.p_vaddr;
+            const uintptr_t start = address & ~(page - 1);
+            madvise(reinterpret_cast<void*>(start),
+                    address + segment.p_memsz - start, MADV_DONTNEED);
+          }
+          return 0;
+        },
+        nullptr);
+  }
+
   void schedule_memory_trim() {
 #ifdef __GLIBC__
     malloc_trim(0);
@@ -859,6 +886,7 @@ class CaptureWindows {
           auto* self = static_cast<CaptureWindows*>(data);
           self->trim_timer_ = 0;
           malloc_trim(0);
+          drop_library_pages();
           return G_SOURCE_REMOVE;
         },
         this);

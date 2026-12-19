@@ -3,6 +3,7 @@ project(runner LANGUAGES C CXX)
 
 pkg_check_modules(LAYER_SHELL REQUIRED IMPORTED_TARGET gtk-layer-shell-0>=0.6)
 pkg_check_modules(WAYLAND REQUIRED IMPORTED_TARGET wayland-client)
+pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
 pkg_check_modules(GMODULE REQUIRED IMPORTED_TARGET gmodule-2.0)
 pkg_get_variable(WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
 find_program(WAYLAND_SCANNER wayland-scanner)
@@ -22,6 +23,7 @@ function(generate_wayland_protocol name xml)
   set(WAYLAND_PROTOCOL_SOURCES ${WAYLAND_PROTOCOL_SOURCES} "${header}" "${source}" PARENT_SCOPE)
 endfunction()
 generate_wayland_protocol(xdg-output "${WAYLAND_PROTOCOLS_DIR}/unstable/xdg-output/xdg-output-unstable-v1.xml")
+generate_wayland_protocol(linux-dmabuf "${WAYLAND_PROTOCOLS_DIR}/stable/linux-dmabuf/linux-dmabuf-v1.xml")
 generate_wayland_protocol(viewporter "${WAYLAND_PROTOCOLS_DIR}/stable/viewporter/viewporter.xml")
 generate_wayland_protocol(pointer-constraints "${WAYLAND_PROTOCOLS_DIR}/unstable/pointer-constraints/pointer-constraints-unstable-v1.xml")
 
@@ -34,6 +36,7 @@ add_executable(${BINARY_NAME}
   "main.cc"
   "my_application.cc"
   "capture_windows.cc"
+  "egl_support.cc"
   "frozen_background.cc"
   ${WAYLAND_PROTOCOL_SOURCES}
   "capture_plugins.cc"
@@ -50,6 +53,6 @@ add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::LAYER_SHELL PkgConfig::WAYLAND)
-target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GMODULE)
+target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::EPOXY PkgConfig::GMODULE)
 
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
