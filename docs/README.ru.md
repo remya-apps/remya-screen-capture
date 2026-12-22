@@ -44,17 +44,17 @@ yay -S remya-screen-capture
 
 ### 1b. NixOS x86_64 через flake
 
-Добавьте flake выпуска во входы flake NixOS. Модуль включает Remya Core `0.5.0`.
+Добавьте flake выпуска во входы flake NixOS. Модуль включает Remya Core `0.6.0`.
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.6.0/remya-screen-capture-0.6.0-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.7.0/remya-screen-capture-0.7.0-nix-x86_64.tar.gz";
 ```
 
 Добавьте `inputs.remya-screen-capture.nixosModules.default` в список `modules` системы и пересоберите её.
 
 ### 1c. Ручная установка Arch Linux из архива выпуска (x86_64)
 
-Сначала установите [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) или новее. Скачайте архив выпуска Linux x86_64 и `SHA256SUMS` со страницы [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.6.0), проверьте контрольную сумму и запустите `tool/install.py`.
+Сначала установите [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) или новее. Скачайте архив выпуска Linux x86_64 и `SHA256SUMS` со страницы [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.7.0), проверьте контрольную сумму и запустите `tool/install.py`.
 
 Перед обновлением завершите запись и закройте Screen Capture. Если быстрый запуск работает, остановите его командой `systemctl --user stop top.remya.screen_capture.gui.service`. Установщик снова запускает службу в активном графическом сеансе.
 
@@ -63,8 +63,8 @@ inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-s
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Распаковать и установить
-tar --zstd -xf remya_screen_capture-0.6.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.6.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.7.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.7.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -200,9 +200,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ## ⚡ Производительность
 
-**v0.6.0**: При быстром запуске оверлей области открывается за 966 ms и в простое держит 101 MiB при 0.0% одного ядра CPU, либо за 1352 ms по запросу (медиана 10 открытий на 3 дисплеях, Intel Core Ultra 7 255H).
-
-Назначение, метод и этот результат: [Замер](https://apps.remya.top/ru/docs/screen-capture/benchmark).
+**v0.7.0**: При быстром запуске оверлей области открывается за 528 ms и в простое держит 64 MiB при 0.1% одного ядра CPU, либо за 591 ms по запросу (медиана 10 открытий на 3 дисплеях, Intel Core Ultra 7 255H).
 
 ## ⌨️ Разработка
 
@@ -211,7 +209,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 - [Разработка](https://apps.remya.top/ru/docs/screen-capture/development): стек, структура репозитория, перегенерация моста и проверки
 - [Конфигурация и внутреннее устройство](https://apps.remya.top/ru/docs/screen-capture/internals): настройки, конвейер и зависимости
 - [Командная строка](https://apps.remya.top/ru/docs/screen-capture/cli): подкоманды и флаги
-- [Замер](https://apps.remya.top/ru/docs/screen-capture/benchmark): запуск оверлея, память и CPU для v0.6.0
+- [Замер](https://apps.remya.top/ru/docs/screen-capture/benchmark): запуск оверлея, память и CPU
 
 ## 📜 Лицензия
 

@@ -44,17 +44,17 @@ yay -S remya-screen-capture
 
 ### 1b. NixOS x86_64 mediante flake
 
-Añade el flake de la versión a las entradas del flake de NixOS. El módulo incluye Remya Core `0.5.0`.
+Añade el flake de la versión a las entradas del flake de NixOS. El módulo incluye Remya Core `0.6.0`.
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.6.0/remya-screen-capture-0.6.0-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.7.0/remya-screen-capture-0.7.0-nix-x86_64.tar.gz";
 ```
 
 Añade `inputs.remya-screen-capture.nixosModules.default` a la lista `modules` del sistema y vuelve a construir.
 
 ### 1c. Instalación manual de Arch Linux desde el archivo de la versión (x86_64)
 
-Instala primero [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) o posterior. Descarga el archivo de la versión para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.6.0), verifica la suma de comprobación y ejecuta `tool/install.py`.
+Instala primero [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) o posterior. Descarga el archivo de la versión para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.7.0), verifica la suma de comprobación y ejecuta `tool/install.py`.
 
 Antes de actualizar, termina cualquier grabación y cierra Screen Capture. Si el arranque rápido está en marcha, detenlo con `systemctl --user stop top.remya.screen_capture.gui.service`. El instalador vuelve a iniciar el servicio en una sesión gráfica activa.
 
@@ -63,8 +63,8 @@ Antes de actualizar, termina cualquier grabación y cierra Screen Capture. Si el
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extraer e instalar
-tar --zstd -xf remya_screen_capture-0.6.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.6.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.7.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.7.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -200,9 +200,7 @@ Cubre los patrones de nombre de los archivos de captura, los valores predetermin
 
 ## ⚡ Rendimiento
 
-**v0.6.0**: Con el arranque rápido, la superposición de región se abre en 966 ms y mantiene 101 MiB residentes al 0.0% de un núcleo de CPU en reposo, o en 1352 ms bajo demanda (mediana de 10 aperturas en 3 pantallas, Intel Core Ultra 7 255H).
-
-Propósito, método y este resultado: [Evaluación](https://apps.remya.top/es/docs/screen-capture/benchmark).
+**v0.7.0**: Con el arranque rápido, la superposición de región se abre en 528 ms y mantiene 64 MiB residentes al 0.1% de un núcleo de CPU en reposo, o en 591 ms bajo demanda (mediana de 10 aperturas en 3 pantallas, Intel Core Ultra 7 255H).
 
 ## ⌨️ Desarrollo
 
@@ -211,7 +209,7 @@ La pila, la preparación y las comprobaciones están en la documentación:
 - [Desarrollo](https://apps.remya.top/es/docs/screen-capture/development): pila, diseño del repositorio, regeneración del puente y comprobaciones
 - [Configuración e internos](https://apps.remya.top/es/docs/screen-capture/internals): preferencias, canal y dependencias
 - [Línea de comandos](https://apps.remya.top/es/docs/screen-capture/cli): subcomandos y opciones
-- [Evaluación](https://apps.remya.top/es/docs/screen-capture/benchmark): arranque de la capa, memoria y CPU de la v0.6.0
+- [Evaluación](https://apps.remya.top/es/docs/screen-capture/benchmark): arranque de la capa, memoria y CPU
 
 ## 📜 Licencia
 

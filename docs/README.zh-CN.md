@@ -44,17 +44,17 @@ yay -S remya-screen-capture
 
 ### 1b. 通过 flake 安装 NixOS（x86_64）
 
-将发布版 flake 加入 NixOS flake 输入。该模块包含 Remya Core `0.5.0`。
+将发布版 flake 加入 NixOS flake 输入。该模块包含 Remya Core `0.6.0`。
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.6.0/remya-screen-capture-0.6.0-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.7.0/remya-screen-capture-0.7.0-nix-x86_64.tar.gz";
 ```
 
 将 `inputs.remya-screen-capture.nixosModules.default` 加入系统的 `modules` 列表并重新构建。
 
 ### 1c. 从发布归档手动安装 Arch Linux（x86_64）
 
-请先安装 [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) 或更高版本。从 [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.6.0) 下载 Linux x86_64 发布归档和 `SHA256SUMS`，验证校验和，然后运行 `tool/install.py`。
+请先安装 [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) 或更高版本。从 [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.7.0) 下载 Linux x86_64 发布归档和 `SHA256SUMS`，验证校验和，然后运行 `tool/install.py`。
 
 升级前请结束正在进行的录制并关闭 Screen Capture。如果快速启动正在运行，请用 `systemctl --user stop top.remya.screen_capture.gui.service` 停止它。安装程序会在活动的图形会话中重新启动该服务。
 
@@ -63,8 +63,8 @@ inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-s
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解压并安装
-tar --zstd -xf remya_screen_capture-0.6.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.6.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.7.0-linux-x86_64.tar.zst
+cd remya_screen_capture-0.7.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -200,9 +200,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ## ⚡ 性能
 
-**v0.6.0**：快速启动时，区域选区浮层在 966 ms 内打开，并在空闲时驻留 101 MiB、占用单核 CPU 的 0.0%；按需打开则为 1352 ms（10 次打开的中位数，共 3 台显示器，Intel Core Ultra 7 255H）。
-
-目的、方法和这次的结果： [性能测试](https://apps.remya.top/zh-CN/docs/screen-capture/benchmark).
+**v0.7.0**：快速启动时，区域选区浮层在 528 ms 内打开，并在空闲时驻留 64 MiB、占用单核 CPU 的 0.1%；按需打开则为 591 ms（10 次打开的中位数，共 3 台显示器，Intel Core Ultra 7 255H）。
 
 ## ⌨️ 开发
 
@@ -211,7 +209,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 - [开发](https://apps.remya.top/zh-CN/docs/screen-capture/development): 技术栈、仓库结构、桥接再生与检查
 - [配置与内部机制](https://apps.remya.top/zh-CN/docs/screen-capture/internals): 偏好、管线与依赖
 - [命令行](https://apps.remya.top/zh-CN/docs/screen-capture/cli): 子命令与参数
-- [性能测试](https://apps.remya.top/zh-CN/docs/screen-capture/benchmark): v0.6.0 的覆盖层启动、内存与 CPU
+- [性能测试](https://apps.remya.top/zh-CN/docs/screen-capture/benchmark): 覆盖层启动、内存与 CPU
 
 ## 📜 许可证
 

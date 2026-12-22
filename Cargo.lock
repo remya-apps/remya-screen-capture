@@ -686,7 +686,7 @@ dependencies = [
 
 [[package]]
 name = "remya_capture"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "flutter_rust_bridge",
@@ -703,7 +703,7 @@ dependencies = [
 
 [[package]]
 name = "remya_ocr"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "image",
@@ -713,7 +713,7 @@ dependencies = [
 
 [[package]]
 name = "remya_screen_capture_core"
-version = "0.6.0"
+version = "0.7.0"
 
 [[package]]
 name = "rqrr"
