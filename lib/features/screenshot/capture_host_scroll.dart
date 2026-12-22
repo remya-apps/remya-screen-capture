@@ -138,11 +138,18 @@ mixin _ScrollCapture on State<CaptureHost> {
         await Future<void>.delayed(const Duration(milliseconds: 100));
         continue;
       }
-      if (scroll.message == _paused) {
-        _showScroll(session, message: _automatic);
-      }
       final rust.ScrollUpdate update;
       try {
+        if (scroll.message == _paused) {
+          await run.capture!.acceptPointer();
+          // Hear of moves made before that; the next step notices later ones.
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+          if (!live()) return;
+          if (session.scrollPaused) continue;
+          if (session.scroll!.message == _paused) {
+            _showScroll(session, message: _automatic);
+          }
+        }
         await _aim(run, session);
         if (!live()) return;
         // The user may have acted while the input region changed.
@@ -189,6 +196,9 @@ mixin _ScrollCapture on State<CaptureHost> {
           );
           unawaited(_finishScrolling());
           return;
+        case .pointerMoved:
+          // The overlay hears of it later, or not at all for small moves.
+          if (!session.scrollPaused) session.trackScrollPointer(inUse: false);
         case _ when changed:
           break;
         case .idle:

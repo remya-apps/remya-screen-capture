@@ -87,9 +87,11 @@ impl VirtualPointer {
         let rest = if x + REST < width { x + REST } else { x - REST };
         self.pointer.motion_absolute(time, rest, y, width, height);
         self.pointer.frame();
+        // Wait until the cursor is there, so that its position can be read.
         self.connection
-            .flush()
-            .context("Could not send the scroll to the compositor")
+            .roundtrip()
+            .context("Could not send the scroll to the compositor")?;
+        Ok(())
     }
 }
 

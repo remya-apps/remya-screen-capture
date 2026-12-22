@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use crate::api::{ScrollStatus, ScrollUpdate};
 use crate::capture::{crop, encode_png, encode_rgba_png, scroll_frame};
+use crate::rendering::hyprctl;
 use pointer::VirtualPointer;
 use stitch::{Fold, Stitch};
 
@@ -38,6 +39,11 @@ pub(crate) struct ScrollSession {
     /// Consecutive steps without movement, and without a usable frame.
     stalled: u32,
     missed: u32,
+    /// Where the cursor was left. It is elsewhere once the user moves it,
+    /// which is known here before the overlay hears of it.
+    rest: Option<String>,
+    /// A scroll to take back, put off because the user moved the cursor.
+    rewind: Option<([u32; 2], i32)>,
     /// The last frame seen while the user scrolls.
     observed: Option<RgbaImage>,
 }
@@ -64,6 +70,8 @@ impl ScrollSession {
             frames: 1,
             stalled: 0,
             missed: 0,
+            rest: None,
+            rewind: None,
             observed: None,
         })
     }
@@ -74,13 +82,22 @@ impl ScrollSession {
     }
 
     /// Scrolls once at `at`, in output pixels, and appends the newly exposed
-    /// content. [`ScrollStatus::Unchanged`] asks for another step.
+    /// content. [`ScrollStatus::Unchanged`] asks for another step. Leaves the
+    /// cursor alone if the user has moved it.
     pub(crate) fn step(&mut self, at: [u32; 2]) -> Result<ScrollUpdate> {
         let [x, y, width, height] = self.rect;
         ensure!(
             (x..x + width).contains(&at[0]) && (y..y + height).contains(&at[1]),
             "The scroll position is outside the selection"
         );
+        if self.cursor_moved()? {
+            return self.update(ScrollStatus::PointerMoved);
+        }
+        if let Some((at, notches)) = self.rewind.take() {
+            self.scroll(at, notches)?;
+            settled(&self.output, self.rect, self.output_size)?;
+            return self.update(ScrollStatus::Unchanged);
+        }
         self.scroll(at, self.notches)?;
         let frame = settled(&self.output, self.rect, self.output_size)?;
         let expected = self
@@ -109,8 +126,12 @@ impl ScrollSession {
             Fold::Behind => {}
             Fold::NoMatch => {
                 // Return to the last stitched position and try a smaller step.
-                self.scroll(at, -self.notches)?;
-                settled(&self.output, self.rect, self.output_size)?;
+                if self.cursor_moved()? {
+                    self.rewind = Some((at, -self.notches));
+                } else {
+                    self.scroll(at, -self.notches)?;
+                    settled(&self.output, self.rect, self.output_size)?;
+                }
                 self.notches = (self.notches / 2).max(1);
             }
         }
@@ -126,6 +147,8 @@ impl ScrollSession {
     /// Waits briefly for the user to scroll and appends what that exposes.
     /// Frames are used while the content still moves: each one is a valid view.
     pub(crate) fn observe(&mut self) -> Result<ScrollUpdate> {
+        // The user moves both the cursor and the content from here on.
+        (self.rest, self.rewind) = (None, None);
         let deadline = Instant::now() + OBSERVE_FOR;
         loop {
             let frame = grab(&self.output, self.rect, self.output_size)?;
@@ -155,9 +178,23 @@ impl ScrollSession {
         encode_rgba_png(width, height, self.stitch.pixels())
     }
 
-    fn scroll(&self, [x, y]: [u32; 2], notches: i32) -> Result<()> {
+    fn scroll(&mut self, [x, y]: [u32; 2], notches: i32) -> Result<()> {
         let (width, height) = self.output_size;
-        self.pointer.scroll([x, y, width, height], notches)
+        self.pointer.scroll([x, y, width, height], notches)?;
+        self.accept_cursor()
+    }
+
+    /// Lets the next step take the cursor from where the user left it.
+    pub(crate) fn accept_cursor(&mut self) -> Result<()> {
+        self.rest = Some(hyprctl(&["cursorpos"])?);
+        Ok(())
+    }
+
+    fn cursor_moved(&self) -> Result<bool> {
+        Ok(match &self.rest {
+            Some(rest) => hyprctl(&["cursorpos"])? != *rest,
+            None => false,
+        })
     }
 
     fn update(&self, status: ScrollStatus) -> Result<ScrollUpdate> {

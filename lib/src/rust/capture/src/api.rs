@@ -91,6 +91,11 @@ impl ScrollCapture {
         self.session()?.step([x, y])
     }
 
+    /// Lets steps move the pointer again after the user has moved it.
+    pub fn accept_pointer(&self) -> Result<()> {
+        self.session()?.accept_cursor()
+    }
+
     /// Stitches what the user reveals by scrolling, waiting briefly for it.
     pub fn observe(&self) -> Result<ScrollUpdate> {
         self.session()?.observe()
@@ -128,6 +133,8 @@ pub enum ScrollStatus {
     NoMatch,
     /// Nothing new was found; keep going.
     Unchanged,
+    /// The user moved the pointer, so nothing was scrolled.
+    PointerMoved,
     /// Nothing changed on screen while observing.
     Idle,
 }

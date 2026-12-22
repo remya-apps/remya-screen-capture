@@ -21,11 +21,11 @@
   },
   "lib/src/rust/capture/src/frb_generated.rs": {
     "reason": "Generated flutter_rust_bridge Rust glue",
-    "sha256": "a7ec3228b18d59d563ec0147acf4c7f8ab0023ee14b65ee37dd768c58d4ccb50"
+    "sha256": "0706d7abf6aff6ce5c16ddca5b446864435821f8a9e83dc9fc036631d45e0360"
   },
   "lib/src/rust_bridge/frb_generated.dart": {
     "reason": "Generated flutter_rust_bridge Dart glue",
-    "sha256": "0191fb247e8267c06cba65dc6abff3b9baf76f9e8bf54076f7de32ff9d282835"
+    "sha256": "7ad5105bda77f6bcf984b34976c8c3dfc33c67b3da0cc806641723d9f30bd362"
   },
   "test/image_editor_test.dart": {
     "reason": "Editor interaction tests share one image fixture and gesture helpers.",

@@ -73,7 +73,7 @@ class ScreenshotRustLib
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -444681956;
+  int get rustContentHash => -406539340;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -121,6 +121,10 @@ abstract class ScreenshotRustLibApi extends BaseApi {
   });
 
   int crateApiPixelBufferWidth({required PixelBuffer that});
+
+  Future<void> crateApiScrollCaptureAcceptPointer({
+    required ScrollCapture that,
+  });
 
   Future<Uint8List> crateApiScrollCaptureFinish({required ScrollCapture that});
 
@@ -464,7 +468,9 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
       const TaskConstMeta(debugName: "PixelBuffer_width", argNames: ["that"]);
 
   @override
-  Future<Uint8List> crateApiScrollCaptureFinish({required ScrollCapture that}) {
+  Future<void> crateApiScrollCaptureAcceptPointer({
+    required ScrollCapture that,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -477,6 +483,40 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
             generalizedFrbRustBinding,
             serializer,
             funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiScrollCaptureAcceptPointerConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiScrollCaptureAcceptPointerConstMeta =>
+      const TaskConstMeta(
+        debugName: "ScrollCapture_accept_pointer",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<Uint8List> crateApiScrollCaptureFinish({required ScrollCapture that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerScrollCapture(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
             port: port_,
           );
         },
@@ -512,7 +552,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 11,
             port: port_,
           );
         },
@@ -548,7 +588,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 12,
             port: port_,
           );
         },
@@ -585,7 +625,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 13,
             port: port_,
           );
         },
@@ -625,7 +665,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 14,
             port: port_,
           );
         },
@@ -658,7 +698,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 15,
             port: port_,
           );
         },
@@ -686,7 +726,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 16,
             port: port_,
           );
         },
@@ -713,7 +753,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 17,
             port: port_,
           );
         },
@@ -741,7 +781,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 18,
             port: port_,
           );
         },
@@ -769,7 +809,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 19,
             port: port_,
           );
         },
@@ -801,7 +841,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 20,
             port: port_,
           );
         },
@@ -837,7 +877,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 21,
             port: port_,
           );
         },
@@ -875,7 +915,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 22,
             port: port_,
           );
         },
@@ -905,7 +945,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 23,
             port: port_,
           );
         },
@@ -932,7 +972,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 24,
             port: port_,
           );
         },
@@ -2056,6 +2096,10 @@ class ScrollCaptureImpl extends RustOpaque implements ScrollCapture {
         .api
         .rust_arc_decrement_strong_count_ScrollCapturePtr,
   );
+
+  /// Lets steps move the pointer again after the user has moved it.
+  Future<void> acceptPointer() => ScreenshotRustLib.instance.api
+      .crateApiScrollCaptureAcceptPointer(that: this);
 
   Future<Uint8List> finish() =>
       ScreenshotRustLib.instance.api.crateApiScrollCaptureFinish(that: this);

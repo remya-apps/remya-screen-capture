@@ -114,6 +114,9 @@ abstract class PixelBuffer implements RustOpaqueInterface {
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ScrollCapture>>
 abstract class ScrollCapture implements RustOpaqueInterface {
+  /// Lets steps move the pointer again after the user has moved it.
+  Future<void> acceptPointer();
+
   Future<Uint8List> finish();
 
   /// Stitches what the user reveals by scrolling, waiting briefly for it.
@@ -189,6 +192,9 @@ enum ScrollStatus {
 
   /// Nothing new was found; keep going.
   unchanged,
+
+  /// The user moved the pointer, so nothing was scrolled.
+  pointerMoved,
 
   /// Nothing changed on screen while observing.
   idle,
