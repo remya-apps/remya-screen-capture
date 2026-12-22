@@ -101,7 +101,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
   <img src="../showcase/images/image-editor.svg" alt="Anmerkungseditor von Remy'a Screen Capture" width="100%">
 </p>
 
-- **Aufnahme für alle Situationen**: Bereichsauswahl, Fensteraufnahme, direkter Screenshot des aktuellen Bildschirms und automatische vertikale Scroll-Aufnahme mit Zusammenfügen über `zwlr_virtual_pointer_v1`.
+- **Aufnahme für alle Situationen**: Bereichsauswahl, Fensteraufnahme, direkter Screenshot des aktuellen Bildschirms und automatische oder manuelle vertikale Scroll-Aufnahme mit Zusammenfügen über `zwlr_virtual_pointer_v1`.
 - **Eingebauter Anmerkungseditor**: Stift, Textmarker, Mosaikunschärfe, Spotlights, abgerundete Rechtecke, Pfeile, Schrittzähler, Text mit Live-Schriftvorschau, Zuschnitt mit Seitenverhältnis, Rückgängig/Wiederholen und eine Pipette im Editor.
 - **Offline-Texterkennung und QR-Decodierung**: Lokale PP-OCRv6-Textextraktion in bis zu 50 Sprachen und sofortige QR-Decodierung mit Link-Aktionen.
 - **Bildschirmaufnahme und Videoeditor**: GPU-beschleunigte Aufnahme mit Live-Anmerkungen auf dem Bildschirm, framegenauer Zuschnitt und Export in mehreren Formaten.
@@ -116,7 +116,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
     <td width="45%" align="center"><img src="../showcase/images/capture-modes.svg" alt="Modusleiste der Aufnahmeüberlagerung" width="100%"></td>
     <td>
       <ul>
-        <li><strong>Bereich</strong>: Freie oder verhältnisgesperrte Bereichsauswahl mit pixelgenauer Tastaturverschiebung, Kopieren in die Zwischenablage, Anmerkungseditor und automatischer Scroll-Aufnahme</li>
+        <li><strong>Bereich</strong>: Freie oder verhältnisgesperrte Bereichsauswahl mit pixelgenauer Tastaturverschiebung, Kopieren in die Zwischenablage, Anmerkungseditor und automatischer oder manueller Scroll-Aufnahme</li>
         <li><strong>Fenster</strong>: Sofortige Erkennung von Hyprland-Fenstern und Aufnahme in einem Schritt über mehrere Monitore</li>
         <li><strong>Text</strong>: Direkte Bereichs- oder Fensterauswahl für die Offline-OCR-Extraktion</li>
         <li><strong>QR-Code</strong>: Direktes Scannen eines Bereichs oder Fensters mit automatischem Kopieren in die Zwischenablage und Erkennen von Weblinks</li>

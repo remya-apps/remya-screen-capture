@@ -33,6 +33,7 @@ import 'float_window_rule.dart';
 import 'qr_result.dart';
 import 'screenshot_name.dart';
 
+part 'capture_host_scroll.dart';
 part 'capture_host_text.dart';
 
 class CaptureHost extends StatefulWidget {
@@ -58,7 +59,7 @@ class CaptureHost extends StatefulWidget {
 }
 
 class _CaptureHostState extends State<CaptureHost>
-    with WidgetsBindingObserver, _TextCapture {
+    with WidgetsBindingObserver, _TextCapture, _ScrollCapture {
   final _widgets = <int, Widget>{};
   final _overlays = <String, int>{};
   final _closeRequests = ValueNotifier(0);
@@ -73,7 +74,6 @@ class _CaptureHostState extends State<CaptureHost>
   RandomAccessFile? _captureLock;
   @override
   CaptureSession? _session;
-  _ScrollRun? _scrollRun;
   int? _editorView;
   @override
   int? _resultView;
@@ -309,6 +309,8 @@ class _CaptureHostState extends State<CaptureHost>
             onScroll: () => unawaited(_startScrolling()),
             onBack: () => unawaited(_back()),
             onDone: () => unawaited(_finishScrolling()),
+            onScrollMode: _switchScrollMode,
+            onScrollAt: _scrollAt,
             onDownloadModel: _downloadModel,
             onTextSettings: () => unawaited(_openTextSettings()),
           ),
@@ -652,183 +654,6 @@ class _CaptureHostState extends State<CaptureHost>
       ? _message(error)
       : 'Could not capture the window. Select a window and try again. ${_message(error)}';
 
-  Future<void> _startScrolling() async {
-    final session = _session;
-    final rect = session?.selection;
-    if (session == null || rect == null || session.busy || _scrollRun != null) {
-      return;
-    }
-    final revision = _revision;
-    final output = session.active;
-    final panel = placeScrollPanel(
-      output.monitor,
-      scaleRect(rect, output.size, output.monitor.bounds.size),
-      session.outputs.map((output) => output.monitor),
-    );
-    if (panel == null) {
-      session.setBusy(
-        false,
-        error:
-            'Make the selection smaller to leave room for the scrolling panel.',
-      );
-      return;
-    }
-    if (rect.height < 81) {
-      session.setBusy(
-        false,
-        error: 'Select at least 81 pixels of scrollable content.',
-      );
-      return;
-    }
-    session.setBusy(true);
-    final _ScrollRun run;
-    try {
-      // Live frames must match the content: no screen shader, no cursor.
-      run = _ScrollRun(
-        await HyprlandCaptureRendering.suspend(hardwareCursor: true),
-      );
-    } catch (error) {
-      if (_current(revision)) session.setBusy(false, error: _message(error));
-      return;
-    }
-    if (!_current(revision)) {
-      await run.rendering.restore();
-      return;
-    }
-    _scrollRun = run;
-    session.setScroll((
-      panel: panel,
-      frames: 0,
-      width: rect.width.toInt(),
-      height: rect.height.toInt(),
-      png: null,
-      message: 'Starting…',
-      ready: false,
-    ));
-    try {
-      await _configureInput(session);
-      // Let the overlay replace the frozen screenshot before the first frame.
-      await WidgetsBinding.instance.endOfFrame;
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      if (!_current(revision) || _scrollRun != run) return;
-      final capture = await rust.beginScroll(
-        output: output.name,
-        x: rect.left.toInt(),
-        y: rect.top.toInt(),
-        width: rect.width.toInt(),
-        height: rect.height.toInt(),
-      );
-      if (!_current(revision) || _scrollRun != run) {
-        capture.dispose();
-        return;
-      }
-      run.capture = capture;
-      _showScroll(session, await capture.seed(), _scrollingMessage);
-      session.setBusy(false);
-      run.loop = _runScroll(run, session);
-    } catch (error) {
-      if (!_current(revision) || _scrollRun != run) return;
-      _stopScroll();
-      session.setScroll(null);
-      session.setBusy(false, error: _message(error));
-      await _configureInput(session);
-    }
-  }
-
-  static const _scrollingMessage =
-      'Scrolling automatically. Select Done to stop early.';
-
-  Future<void> _runScroll(_ScrollRun run, CaptureSession session) async {
-    while (_scrollRun == run && !run.finishing) {
-      final rust.ScrollUpdate update;
-      try {
-        update = await run.capture!.step();
-      } catch (error) {
-        if (_scrollRun == run && !run.finishing) {
-          _showScroll(
-            session,
-            null,
-            'Scrolling stopped. ${_message(error)} Select Done to keep the captured part.',
-            stopped: true,
-          );
-        }
-        return;
-      }
-      if (_scrollRun != run || run.finishing) return;
-      switch (update.status) {
-        case .appended:
-          _showScroll(session, update, _scrollingMessage);
-        case .end || .full:
-          _showScroll(
-            session,
-            update,
-            update.status == .end
-                ? 'Reached the end of the content.'
-                : 'Reached the maximum image size.',
-            stopped: true,
-          );
-          unawaited(_finishScrolling());
-          return;
-        case .noMatch:
-          _showScroll(
-            session,
-            update,
-            'Could not line up the scrolled content. Select Done to keep the captured part.',
-            stopped: true,
-          );
-          return;
-      }
-    }
-  }
-
-  void _showScroll(
-    CaptureSession session,
-    rust.ScrollUpdate? update,
-    String message, {
-    bool stopped = false,
-  }) {
-    final previous = session.scroll;
-    if (previous == null) return;
-    session.setScroll((
-      panel: previous.panel,
-      frames: update?.frames ?? previous.frames,
-      width: update?.width ?? previous.width,
-      height: update?.height ?? previous.height,
-      png: update?.preview ?? previous.png,
-      message: message,
-      ready: stopped,
-    ));
-  }
-
-  Future<void> _finishScrolling() async {
-    final run = _scrollRun;
-    final session = _session;
-    final capture = run?.capture;
-    if (run == null || capture == null || session == null || run.finishing) {
-      return;
-    }
-    final revision = _revision;
-    run.finishing = true;
-    session.setBusy(true);
-    try {
-      // Stop after the scroll step in flight, keeping what it stitched.
-      await run.loop;
-      final png = await capture.finish();
-      if (_current(revision)) {
-        await _deliver(png, session.active.monitor, .copy);
-      }
-    } catch (error) {
-      if (!_current(revision)) return;
-      if (_session == session && session.scroll != null) {
-        run.finishing = false;
-        session.setBusy(false);
-        _showScroll(session, null, _message(error), stopped: true);
-      } else {
-        await _showError(_message(error));
-      }
-    }
-  }
-
   Future<void> _back() async {
     final session = _session;
     if (session == null || _scrollRun?.finishing == true) return;
@@ -854,15 +679,6 @@ class _CaptureHostState extends State<CaptureHost>
     }
   }
 
-  void _stopScroll() {
-    final run = _scrollRun;
-    _scrollRun = null;
-    if (run == null) return;
-    run.finishing = true;
-    run.capture?.dispose();
-    unawaited(run.rendering.restore().catchError((Object _) {}));
-  }
-
   void _syncOverlayInput() {
     final session = _session;
     if (session == null || session.scroll != null) return;
@@ -886,8 +702,11 @@ class _CaptureHostState extends State<CaptureHost>
     if (id != null) unawaited(changeCaptureWindow('confinePointer', id));
   }
 
+  @override
   Future<void> _configureInput(CaptureSession session) {
-    final panel = session.scroll?.panel;
+    final scroll = session.scroll;
+    final panel = scroll?.panel;
+    final source = session.active;
     final target = panel?.output ?? session.active.name;
     _keyboardView = _overlays[target];
     final overlays = Map.of(_overlays);
@@ -900,14 +719,27 @@ class _CaptureHostState extends State<CaptureHost>
       for (final entry in ordered) {
         if (_session != session ||
             session.scroll?.panel != panel ||
+            session.scroll?.manual != scroll?.manual ||
+            session.scroll?.anchor != scroll?.anchor ||
             _keyboardView != overlays[target]) {
           return;
         }
-        final rects = panel == null
-            ? null
-            : panel.output == entry.key
-            ? [panel.rect]
-            : <Rect>[];
+        final List<Rect>? rects;
+        if (scroll == null) {
+          rects = null;
+        } else if (scroll.manual) {
+          rects = [if (scroll.panel.output == entry.key) scroll.panel.rect];
+        } else {
+          // Take all input, so the user cannot disturb the content. Only the
+          // wheel gets through, at the point where it turns.
+          final bounds = source.monitor.bounds.size;
+          rects = source.name == entry.key
+              ? rectsAround(
+                  bounds,
+                  scalePoint(scroll.anchor, source.size, bounds),
+                )
+              : null;
+        }
         try {
           await setCaptureInput(
             entry.value,
@@ -968,6 +800,7 @@ class _CaptureHostState extends State<CaptureHost>
     }
   }
 
+  @override
   Future<void> _deliver(
     Uint8List png,
     CaptureMonitor monitor,
@@ -1310,15 +1143,6 @@ class _CaptureHostState extends State<CaptureHost>
           : child,
     );
   }
-}
-
-class _ScrollRun {
-  _ScrollRun(this.rendering);
-
-  final HyprlandCaptureRendering rendering;
-  rust.ScrollCapture? capture;
-  Future<void> loop = Future.value();
-  bool finishing = false;
 }
 
 Future<ui.Image> _decodePng(Uint8List png) async {

@@ -101,7 +101,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
   <img src="../showcase/images/image-editor.svg" alt="Remy'a Screen Capture 标注编辑器" width="100%">
 </p>
 
-- **全场景捕获**：区域选择、窗口捕获、当前屏幕直截，以及基于 `zwlr_virtual_pointer_v1` 拼接的自动垂直滚动捕获。
+- **全场景捕获**：区域选择、窗口捕获、当前屏幕直截，以及基于 `zwlr_virtual_pointer_v1` 拼接的自动或手动垂直滚动捕获。
 - **内置标注编辑器**：画笔、荧光笔、马赛克模糊、聚光、圆角矩形、箭头、步骤计数、带实时字体预览的文字、按比例裁剪、撤销/重做，以及编辑器内吸管。
 - **离线文字识别与二维码解码**：本地 PP-OCRv6 提取最多 50 种语言的文字，并即时解码二维码、提供链接操作。
 - **屏幕录制与视频编辑器**：GPU 加速录制，支持录制中的屏幕标注、逐帧精确修剪和多格式导出。
@@ -116,7 +116,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
     <td width="45%" align="center"><img src="../showcase/images/capture-modes.svg" alt="捕获浮层模式栏" width="100%"></td>
     <td>
       <ul>
-        <li><strong>区域</strong>：自由或锁定比例的区域选择，支持键盘像素级微调、复制到剪贴板、标注编辑器，以及自动滚动捕获</li>
+        <li><strong>区域</strong>：自由或锁定比例的区域选择，支持键盘像素级微调、复制到剪贴板、标注编辑器，以及自动或手动滚动捕获</li>
         <li><strong>窗口</strong>：即时识别 Hyprland 窗口，并跨显示器一步完成捕获</li>
         <li><strong>文字</strong>：直接选择区域或窗口，进行离线 OCR 提取</li>
         <li><strong>二维码</strong>：直接对区域或窗口扫描二维码，自动复制到剪贴板并识别网页链接</li>

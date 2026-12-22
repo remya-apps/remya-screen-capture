@@ -16,6 +16,7 @@ const BINS: usize = 32;
 const BIN_CAP: u16 = 32;
 const ACCEPT_COST: f32 = 4.0;
 const MIN_EVIDENCE: usize = 8;
+const CONTENT_COST: u16 = 8;
 const RANK_ROWS: usize = 192;
 
 type Signature = [u8; BINS];
@@ -24,6 +25,8 @@ type Signature = [u8; BINS];
 pub(crate) enum Fold {
     Appended(u32),
     Unchanged,
+    /// The content is scrolled back from the last stitched frame.
+    Behind,
     NoMatch,
     Full,
 }
@@ -61,6 +64,16 @@ impl Stitch {
     /// Places `frame` below the previous frame. `expected` is the shift the
     /// caller predicts, used only to break ties on repetitive content.
     pub(crate) fn push(&mut self, frame: &[u8], expected: Option<u32>) -> Fold {
+        self.fold(frame, expected, false)
+    }
+
+    /// Like [`Self::push`] for a frame the user may have scrolled either way.
+    /// Repetitive content that fits both ways is not appended.
+    pub(crate) fn observe(&mut self, frame: &[u8]) -> Fold {
+        self.fold(frame, None, true)
+    }
+
+    fn fold(&mut self, frame: &[u8], expected: Option<u32>, either_way: bool) -> Fold {
         let row = self.row_bytes();
         let h = self.height as usize;
         debug_assert_eq!(frame.len(), row * h);
@@ -80,7 +93,36 @@ impl Stitch {
         let (top, bottom) = (top.min(cap), bottom.min(cap));
 
         let rows = signatures(frame, self.width, self.height);
-        let Some(dy) = best_shift(&self.last_rows, &rows, top, h - bottom, expected) else {
+        let end = h - bottom;
+        let forward = ranked_shifts(&self.last_rows, &rows, top, end);
+        let backward = ranked_shifts(&rows, &self.last_rows, top, end);
+        // A moved hover highlight leaves most rows in place, but the rows
+        // above and below it look pinned and are left out of the ranking.
+        let best = |ranked: &[(usize, f32)], previous: &[Signature], next: &[Signature]| {
+            ranked
+                .first()
+                .filter(|&&(dy, _)| dy > 0)
+                .map_or(0, |&(dy, _)| matching_rows(previous, next, top, end, dy).0)
+        };
+        let (still, total) = matching_rows(&self.last_rows, &rows, top, end, 0);
+        if still >= MIN_EVIDENCE
+            && still * 4 > total
+            && still > best(&forward, &self.last_rows, &rows)
+            && still > best(&backward, &rows, &self.last_rows)
+        {
+            self.remember(frame, rows);
+            return Fold::Unchanged;
+        }
+        if let Some(&(back, cost)) = backward.first()
+            && back > 0
+            && cost <= ACCEPT_COST
+            && forward
+                .first()
+                .is_none_or(|&(_, other)| cost < other || either_way && cost == other)
+        {
+            return Fold::Behind;
+        }
+        let Some(dy) = best_shift(&forward, expected) else {
             return Fold::NoMatch;
         };
         if dy == 0 {
@@ -157,6 +199,31 @@ fn row_cost(a: &Signature, b: &Signature) -> u16 {
         .sum()
 }
 
+/// Rows with content in `start..end` of `next` that reappear in `previous` at
+/// the shift `dy`, and all such rows.
+fn matching_rows(
+    previous: &[Signature],
+    next: &[Signature],
+    start: usize,
+    end: usize,
+    dy: usize,
+) -> (usize, usize) {
+    let mut counts = (0, 0);
+    for y in (start + 1..end).filter(|&y| has_content(next, y)) {
+        counts.1 += 1;
+        if y + dy < end && row_cost(&next[y], &previous[y + dy]) < CONTENT_COST {
+            counts.0 += 1;
+        }
+    }
+    counts
+}
+
+/// Only rows that differ from the row above can tell offsets apart; blank
+/// runs would otherwise match at every shift.
+fn has_content(rows: &[Signature], y: usize) -> bool {
+    row_cost(&rows[y], &rows[y - 1]) >= CONTENT_COST
+}
+
 /// Mean per-bin cost of matching `next[y]` against `previous[y + dy]` over
 /// `evidence` rows that fit inside `end`, or `None` without enough evidence.
 fn shift_cost(
@@ -177,25 +244,20 @@ fn shift_cost(
     (count >= MIN_EVIDENCE).then(|| total as f32 / (count / stride) as f32 / BINS as f32)
 }
 
-/// The downward shift of `next` relative to `previous` within rows
-/// `start..end`, or `None` when no shift is clearly better than the rest.
-fn best_shift(
+/// The likeliest downward shifts of `next` relative to `previous` within rows
+/// `start..end` with their costs, best first.
+fn ranked_shifts(
     previous: &[Signature],
     next: &[Signature],
     start: usize,
     end: usize,
-    expected: Option<u32>,
-) -> Option<usize> {
+) -> Vec<(usize, f32)> {
     let band = end.saturating_sub(start);
     let min_overlap = (band / 8).max(24);
     if band <= min_overlap {
-        return None;
+        return Vec::new();
     }
-    // Only rows that differ from the row above can tell offsets apart; blank
-    // runs would otherwise match at every shift.
-    let evidence: Vec<usize> = (start + 1..end)
-        .filter(|&y| row_cost(&next[y], &next[y - 1]) >= 8)
-        .collect();
+    let evidence: Vec<usize> = (start + 1..end).filter(|&y| has_content(next, y)).collect();
     let stride = (evidence.len() / RANK_ROWS).max(1);
     let ranked: Vec<(usize, f32)> = (0..=band - min_overlap)
         .filter_map(|dy| Some((dy, shift_cost(previous, next, &evidence, end, dy, stride)?)))
@@ -220,7 +282,12 @@ fn best_shift(
         .filter_map(|(dy, _)| Some((dy, shift_cost(previous, next, &evidence, end, dy, 1)?)))
         .collect();
     verified.sort_by(|a, b| a.1.total_cmp(&b.1));
+    verified
+}
 
+/// The best of `verified`, or `None` when no shift is clearly better than the
+/// rest.
+fn best_shift(verified: &[(usize, f32)], expected: Option<u32>) -> Option<usize> {
     let &(best, cost) = verified.first()?;
     if cost > ACCEPT_COST {
         return None;
@@ -346,6 +413,23 @@ mod tests {
     }
 
     #[test]
+    fn ignores_a_moving_hover_highlight() {
+        let page = page(900, 13);
+        let hover = |y: u32, line: u32| {
+            let mut pixels = rows(&page, y, H);
+            let at = (line * W * 4) as usize;
+            for value in &mut pixels[at..at + (14 * W * 4) as usize] {
+                *value = value.saturating_sub(15);
+            }
+            pixels
+        };
+        let mut stitch = Stitch::new(W, H, hover(0, 70), 20_000);
+        assert_eq!(stitch.push(&hover(0, 98), Some(90)), Fold::Unchanged);
+        assert_eq!(stitch.observe(&hover(0, 84)), Fold::Unchanged);
+        assert_eq!(stitch.push(&hover(90, 98), Some(90)), Fold::Appended(90));
+    }
+
+    #[test]
     fn refuses_frames_without_evidence() {
         let blank = vec![250; (W * H * 4) as usize];
         let mut stitch = Stitch::new(W, H, blank.clone(), 20_000);
@@ -379,6 +463,41 @@ mod tests {
             stitch.push(&rows(&repeated, 45, H), Some(50)),
             Fold::Appended(45)
         );
+    }
+
+    #[test]
+    fn observes_scrolling_back_and_resumes() {
+        let page = page(900, 21);
+        let mut stitch = Stitch::new(W, H, rows(&page, 0, H), 20_000);
+        let mut at = |y: u32| stitch.observe(&rows(&page, y, H));
+        assert_eq!(at(90), Fold::Appended(90));
+        assert_eq!(at(40), Fold::Behind);
+        assert_eq!(at(150), Fold::Appended(60));
+        // Too far to overlap: the last frame stays the reference.
+        assert_eq!(at(600), Fold::NoMatch);
+        assert_eq!(at(230), Fold::Appended(80));
+        assert!(stitch.pixels() == rows(&page, 0, 230 + H).as_slice());
+    }
+
+    #[test]
+    fn recognizes_content_scrolled_back_between_steps() {
+        let page = page(900, 21);
+        let mut stitch = Stitch::new(W, H, rows(&page, 300, H), 20_000);
+        assert_eq!(stitch.push(&rows(&page, 240, H), Some(90)), Fold::Behind);
+        assert_eq!(
+            stitch.push(&rows(&page, 330, H), Some(90)),
+            Fold::Appended(30)
+        );
+    }
+
+    #[test]
+    fn never_appends_repetitive_content_scrolled_back() {
+        let tile = page(130, 9);
+        let repeated: Vec<u8> = (0..6).flat_map(|_| tile.clone()).collect();
+        let mut stitch = Stitch::new(W, H, rows(&repeated, 130, H), 20_000);
+        // 30 rows back looks the same as 100 rows forward.
+        assert_eq!(stitch.observe(&rows(&repeated, 100, H)), Fold::Behind);
+        assert_eq!(stitch.dimensions(), (W, H));
     }
 
     #[test]

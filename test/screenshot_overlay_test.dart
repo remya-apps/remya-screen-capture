@@ -197,6 +197,80 @@ void main() {
     },
   );
 
+  test('scrolling input covers the output except for the wheel position', () {
+    const size = Size(100, 80);
+    for (final point in const [
+      Offset(40.6, 30.2),
+      Offset.zero,
+      Offset(99, 79),
+    ]) {
+      final rects = rectsAround(size, point);
+      final open = [
+        for (var y = 0; y < 80; y++)
+          for (var x = 0; x < 100; x++)
+            if (!rects.any((rect) => rect.contains(Offset(x + .5, y + .5))))
+              Offset(x + .0, y + .0),
+      ];
+      expect(
+        open,
+        contains(Offset(point.dx.floorToDouble(), point.dy.floorToDouble())),
+      );
+      expect(open, hasLength(point == const Offset(40.6, 30.2) ? 9 : 4));
+    }
+  });
+
+  testWidgets('scrolling pauses for the pointer and follows clicks', (
+    tester,
+  ) async {
+    final anchors = <Offset>[];
+    var switches = 0;
+    final (:session, :output) = await _pumpSingleOverlay(
+      tester,
+      onScrollMode: () => switches++,
+      onScrollAt: anchors.add,
+    );
+    session.setSelection(const Rect.fromLTRB(600, 300, 900, 600));
+    ScrollPreview scroll({required bool manual}) => (
+      panel: (output: output.name, rect: const Rect.fromLTWH(8, 8, 300, 500)),
+      anchor: const Offset(750, 450),
+      manual: manual,
+      frames: 1,
+      width: 300,
+      height: 300,
+      png: null,
+      message: '',
+      ready: false,
+    );
+    session.setScroll(scroll(manual: false));
+    await tester.pump();
+    expect(session.scrollPaused, isFalse);
+
+    final view = tester.getSize(find.byType(CaptureOverlay));
+    final target = scalePoint(const Offset(800, 500), output.size, view);
+    final mouse = await tester.createGesture(kind: .mouse);
+    await mouse.addPointer(
+      location: scalePoint(const Offset(760, 450), output.size, view),
+    );
+    // Resting where the app leaves the pointer is not the user moving it.
+    await mouse.moveTo(scalePoint(const Offset(766, 450), output.size, view));
+    expect(session.scrollPaused, isFalse);
+    await mouse.moveTo(target);
+    expect(session.scrollPaused, isTrue);
+    expect(anchors, isEmpty);
+    await mouse.down(target);
+    await mouse.up();
+    expect((anchors.single - const Offset(800, 500)).distance, lessThan(2));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+    expect(switches, 1);
+    session.setScroll(scroll(manual: true));
+    await tester.pump();
+    expect(session.scrollPaused, isFalse);
+    expect(find.text('Scroll automatically'), findsOneWidget);
+    await tester.tap(find.text('Scroll automatically'));
+    expect(switches, 2);
+  });
+
   testWidgets(
     'hover updates region hints and pixel readout at pointer and edges',
     (tester) async {
@@ -437,6 +511,8 @@ void main() {
     );
     session.setScroll((
       panel: (output: output.name, rect: const Rect.fromLTWH(8, 8, 300, 500)),
+      anchor: const Offset(510, 880),
+      manual: false,
       frames: 0,
       width: 0,
       height: 0,
@@ -560,6 +636,8 @@ void main() {
                     onPickColor: (_, {required keepPicking}) {},
                     onColorHistory: () {},
                     onScroll: () {},
+                    onScrollMode: () {},
+                    onScrollAt: (_) {},
                     onBack: () {},
                     onDone: () {},
                     onDownloadModel: () {},
@@ -607,6 +685,8 @@ void main() {
                         picks.add((color, keepPicking)),
                     onColorHistory: () => historyOpens++,
                     onScroll: () {},
+                    onScrollMode: () {},
+                    onScrollAt: (_) {},
                     onBack: session.clearSelection,
                     onDone: () {},
                     onDownloadModel: () {},
@@ -801,6 +881,8 @@ Future<({CaptureSession session, FrozenOutput output})> _pumpSingleOverlay(
   ValueChanged<Measurement>? onCopyMeasurement,
   CaptureMode mode = .region,
   double scale = 1.5,
+  VoidCallback? onScrollMode,
+  ValueChanged<Offset>? onScrollAt,
   VoidCallback? onDownloadModel,
 }) async {
   tester.view.physicalSize = const Size(960, 700);
@@ -836,6 +918,8 @@ Future<({CaptureSession session, FrozenOutput output})> _pumpSingleOverlay(
             fail('Screenshot mode should never pick a color'),
         onColorHistory: () {},
         onScroll: () {},
+        onScrollMode: onScrollMode ?? () {},
+        onScrollAt: onScrollAt ?? (_) {},
         onBack: session.clearSelection,
         onDone: () {},
         onDownloadModel: onDownloadModel ?? () {},

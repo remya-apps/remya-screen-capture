@@ -116,11 +116,15 @@ abstract class PixelBuffer implements RustOpaqueInterface {
 abstract class ScrollCapture implements RustOpaqueInterface {
   Future<Uint8List> finish();
 
+  /// Stitches what the user reveals by scrolling, waiting briefly for it.
+  Future<ScrollUpdate> observe();
+
   /// The selection as captured before scrolling.
   Future<ScrollUpdate> seed();
 
-  /// Scrolls the selection once and stitches what it reveals.
-  Future<ScrollUpdate> step();
+  /// Scrolls once at an output pixel inside the selection and stitches what
+  /// that reveals.
+  Future<ScrollUpdate> step({required int x, required int y});
 }
 
 class CapturedFrame {
@@ -182,20 +186,28 @@ enum ScrollStatus {
 
   /// The scrolled content could not be aligned with the capture.
   noMatch,
+
+  /// Nothing new was found; keep going.
+  unchanged,
+
+  /// Nothing changed on screen while observing.
+  idle,
 }
 
 class ScrollUpdate {
   final int frames;
   final int width;
   final int height;
-  final Uint8List preview;
+
+  /// Set when new content was stitched.
+  final Uint8List? preview;
   final ScrollStatus status;
 
   const ScrollUpdate({
     required this.frames,
     required this.width,
     required this.height,
-    required this.preview,
+    this.preview,
     required this.status,
   });
 

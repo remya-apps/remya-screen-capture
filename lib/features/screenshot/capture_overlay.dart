@@ -28,6 +28,8 @@ class CaptureOverlay extends StatefulWidget {
     required this.onCopyMeasurement,
     required this.onColorHistory,
     required this.onScroll,
+    required this.onScrollMode,
+    required this.onScrollAt,
     required this.onBack,
     required this.onDone,
     required this.onDownloadModel,
@@ -43,6 +45,12 @@ class CaptureOverlay extends StatefulWidget {
   final ValueChanged<Measurement> onCopyMeasurement;
   final VoidCallback onColorHistory;
   final VoidCallback onScroll;
+
+  /// Switches between automatic scrolling and scrolling by hand.
+  final VoidCallback onScrollMode;
+
+  /// Moves automatic scrolling to a pixel of the output.
+  final ValueChanged<Offset> onScrollAt;
   final VoidCallback onBack;
   final VoidCallback onDone;
   final VoidCallback onDownloadModel;
@@ -163,6 +171,14 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
         }
       }
       return .ignored;
+    }
+    if (session.scroll != null &&
+        const SingleActivator(
+          .keyM,
+          includeRepeats: false,
+        ).accepts(event, keyboard)) {
+      widget.onScrollMode();
+      return .handled;
     }
     if (key == LogicalKeyboardKey.enter &&
         (_focus.hasPrimaryFocus || session.scroll != null)) {
@@ -315,10 +331,55 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
                       outline: colors.primary,
                       window: windowRect != null,
                       scrolling: scroll != null,
+                      anchor: !active || scroll == null || scroll.manual
+                          ? null
+                          : scalePoint(scroll.anchor, output.size, size),
                     ),
                   ),
                 ),
               ),
+              if (scroll != null && !scroll.manual)
+                Positioned.fill(
+                  child: Listener(
+                    behavior: .opaque,
+                    onPointerHover: (event) {
+                      // The app rests the pointer next to the anchor.
+                      final anchor = scalePoint(
+                        scroll.anchor,
+                        output.size,
+                        size,
+                      );
+                      if (!active ||
+                          (event.localPosition - anchor).distance > 20) {
+                        session.trackScrollPointer(inUse: false);
+                      }
+                    },
+                    onPointerSignal: (_) =>
+                        session.trackScrollPointer(inUse: false),
+                    onPointerDown: (event) {
+                      session.trackScrollPointer(inUse: true);
+                      if (selection != null &&
+                          event.buttons == kPrimaryMouseButton &&
+                          selection.contains(event.localPosition)) {
+                        final pixel = scalePoint(
+                          event.localPosition,
+                          size,
+                          output.size,
+                        );
+                        widget.onScrollAt(
+                          Offset(
+                            pixel.dx.floorToDouble(),
+                            pixel.dy.floorToDouble(),
+                          ),
+                        );
+                      }
+                    },
+                    onPointerUp: (_) =>
+                        session.trackScrollPointer(inUse: false),
+                    onPointerCancel: (_) =>
+                        session.trackScrollPointer(inUse: false),
+                  ),
+                ),
               if (scroll == null)
                 Positioned.fill(
                   child: MouseRegion(
@@ -552,11 +613,19 @@ class _CaptureOverlayState extends State<CaptureOverlay> {
               if (scroll != null && panelRect != null)
                 Positioned.fromRect(
                   rect: panelRect,
-                  child: _ScrollingPanel(
-                    scroll: scroll,
-                    onBack: widget.onBack,
-                    onDone: widget.onDone,
-                    busy: session.busy,
+                  child: Listener(
+                    onPointerHover: (event) {
+                      if (!scroll.manual && event.delta != .zero) {
+                        session.trackScrollPointer(inUse: true);
+                      }
+                    },
+                    child: _ScrollingPanel(
+                      scroll: scroll,
+                      onBack: widget.onBack,
+                      onDone: widget.onDone,
+                      onMode: widget.onScrollMode,
+                      busy: session.busy,
+                    ),
                   ),
                 ),
               if (active && message != null && scroll == null)
@@ -1178,6 +1247,7 @@ class _OverlayPaint extends CustomPainter {
     required this.outline,
     required this.window,
     required this.scrolling,
+    required this.anchor,
   });
 
   final Rect? hole;
@@ -1185,6 +1255,9 @@ class _OverlayPaint extends CustomPainter {
   final Color outline;
   final bool window;
   final bool scrolling;
+
+  /// Where the wheel turns. Marked outside the hole, which gets captured.
+  final Offset? anchor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1218,6 +1291,22 @@ class _OverlayPaint extends CustomPainter {
         }
       }
     }
+    if ((rect, anchor) case (final rect?, final anchor?)) {
+      final paint = Paint()..color = outline;
+      final edge = rect.inflate(4);
+      for (final (tip, out) in [
+        (Offset(anchor.dx, edge.top), const Offset(0, -8)),
+        (Offset(anchor.dx, edge.bottom), const Offset(0, 8)),
+        (Offset(edge.left, anchor.dy), const Offset(-8, 0)),
+        (Offset(edge.right, anchor.dy), const Offset(8, 0)),
+      ]) {
+        final side = Offset(out.dy, out.dx) * .75;
+        canvas.drawPath(
+          Path()..addPolygon([tip, tip + out + side, tip + out - side], true),
+          paint,
+        );
+      }
+    }
     final at = pointer;
     if (at != null) {
       final paint = Paint()
@@ -1234,7 +1323,8 @@ class _OverlayPaint extends CustomPainter {
       old.pointer != pointer ||
       old.outline != outline ||
       old.window != window ||
-      old.scrolling != scrolling;
+      old.scrolling != scrolling ||
+      old.anchor != anchor;
 }
 
 class _ScrollingPanel extends StatelessWidget {
@@ -1242,12 +1332,14 @@ class _ScrollingPanel extends StatelessWidget {
     required this.scroll,
     required this.onBack,
     required this.onDone,
+    required this.onMode,
     required this.busy,
   });
 
   final ScrollPreview scroll;
   final VoidCallback onBack;
   final VoidCallback onDone;
+  final VoidCallback onMode;
   final bool busy;
 
   @override
@@ -1300,6 +1392,12 @@ class _ScrollingPanel extends StatelessWidget {
               ),
             ),
             LinearProgressIndicator(value: scroll.ready ? 1 : null),
+            CaptureButton(
+              label: scroll.manual ? 'Scroll automatically' : 'Scroll by hand',
+              icon: const CaptureIcon(.scrollCapture),
+              variant: .text,
+              onPressed: busy ? null : onMode,
+            ),
             Wrap(
               alignment: .end,
               spacing: 4,
@@ -1320,6 +1418,7 @@ class _ScrollingPanel extends StatelessWidget {
               spacing: 8,
               children: [
                 CaptureHint('Enter', 'Done'),
+                CaptureHint('M', 'Switch mode'),
                 CaptureHint('Esc', 'Back'),
               ],
             ),

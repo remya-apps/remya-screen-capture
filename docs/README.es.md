@@ -101,7 +101,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
   <img src="../showcase/images/image-editor.svg" alt="Editor de anotaciones de Remy'a Screen Capture" width="100%">
 </p>
 
-- **Captura para todo tipo de escenas**: selección de región, captura de ventana, captura directa de la pantalla actual y captura vertical automática con desplazamiento, unida mediante `zwlr_virtual_pointer_v1`.
+- **Captura para todo tipo de escenas**: selección de región, captura de ventana, captura directa de la pantalla actual y captura vertical automática o manual con desplazamiento, unida mediante `zwlr_virtual_pointer_v1`.
 - **Editor de anotaciones integrado**: lápiz, resaltador, desenfoque de mosaico, focos, rectángulos redondeados, flechas, contadores de pasos, texto con vista previa de la fuente en vivo, recorte con relación de aspecto, deshacer/rehacer y un cuentagotas dentro del editor.
 - **Reconocimiento de texto sin conexión y decodificación de QR**: extracción local de texto con PP-OCRv6 en hasta 50 idiomas y decodificación instantánea de códigos QR con acciones de enlace.
 - **Grabación de pantalla y editor de vídeo**: grabación acelerada por GPU con anotaciones en pantalla en vivo, recorte con precisión de fotograma y exportación en varios formatos.
@@ -116,7 +116,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
     <td width="45%" align="center"><img src="../showcase/images/capture-modes.svg" alt="Barra de modos de la superposición de captura" width="100%"></td>
     <td>
       <ul>
-        <li><strong>Región</strong>: selección libre o con relación bloqueada, ajuste píxel a píxel con el teclado, copia al portapapeles, editor de anotaciones y captura automática con desplazamiento</li>
+        <li><strong>Región</strong>: selección libre o con relación bloqueada, ajuste píxel a píxel con el teclado, copia al portapapeles, editor de anotaciones y captura automática o manual con desplazamiento</li>
         <li><strong>Ventana</strong>: detección instantánea de ventanas de Hyprland y captura en un paso entre monitores</li>
         <li><strong>Texto</strong>: selección directa de una región o ventana para la extracción OCR sin conexión</li>
         <li><strong>Código QR</strong>: escaneo directo de una región o ventana, con copia automática al portapapeles y detección de enlaces web</li>

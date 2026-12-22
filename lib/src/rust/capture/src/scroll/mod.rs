@@ -1,5 +1,5 @@
-//! Auto-scrolling capture: turn the wheel over the selection, wait for the
-//! content to settle, capture it and stitch it below what came before.
+//! Scrolling capture: turn the wheel over the selection, or watch the user
+//! scroll it, and stitch each newly exposed part below what came before.
 
 mod pointer;
 mod stitch;
@@ -19,10 +19,12 @@ const MAX_HEIGHT: u32 = 20_000;
 const PREVIEW_WIDTH: u32 = 320;
 const PREVIEW_HEIGHT: u32 = 640;
 const MAX_NOTCHES: i32 = 10;
-/// Wheel attempts per step before giving up on a frame that does not fit.
-const ATTEMPTS: u32 = 4;
+/// Consecutive steps without a fitting frame before giving up.
+const ATTEMPTS: u32 = 6;
 /// Consecutive scrolls without movement that mean the end was reached.
 const END_AFTER: u32 = 2;
+/// How long one observation waits for the user to scroll.
+const OBSERVE_FOR: Duration = Duration::from_millis(500);
 
 pub(crate) struct ScrollSession {
     output: String,
@@ -33,7 +35,11 @@ pub(crate) struct ScrollSession {
     notches: i32,
     pixels_per_notch: Option<f32>,
     frames: u32,
-    stopped: Option<ScrollStatus>,
+    /// Consecutive steps without movement, and without a usable frame.
+    stalled: u32,
+    missed: u32,
+    /// The last frame seen while the user scrolls.
+    observed: Option<RgbaImage>,
 }
 
 impl ScrollSession {
@@ -56,7 +62,9 @@ impl ScrollSession {
             notches: 1,
             pixels_per_notch: None,
             frames: 1,
-            stopped: None,
+            stalled: 0,
+            missed: 0,
+            observed: None,
         })
     }
 
@@ -65,44 +73,81 @@ impl ScrollSession {
         self.update(ScrollStatus::Appended)
     }
 
-    /// Scrolls once and appends the newly exposed content.
-    pub(crate) fn step(&mut self) -> Result<ScrollUpdate> {
-        if let Some(status) = self.stopped {
-            return self.update(status);
-        }
-        let mut unchanged = 0;
-        for _ in 0..ATTEMPTS {
-            self.scroll(self.notches)?;
-            let frame = settled(&self.output, self.rect, self.output_size)?;
-            let expected = self
-                .pixels_per_notch
-                .map(|pixels| (pixels * self.notches as f32).round() as u32);
-            match self.stitch.push(frame.as_raw(), expected) {
-                Fold::Appended(dy) => {
-                    self.frames += 1;
-                    let pixels = dy as f32 / self.notches as f32;
-                    self.pixels_per_notch = Some(pixels);
-                    // Aim for half a selection per step: plenty of overlap.
-                    self.notches =
-                        ((self.rect[3] as f32 * 0.5 / pixels) as i32).clamp(1, MAX_NOTCHES);
-                    return self.update(ScrollStatus::Appended);
+    /// Scrolls once at `at`, in output pixels, and appends the newly exposed
+    /// content. [`ScrollStatus::Unchanged`] asks for another step.
+    pub(crate) fn step(&mut self, at: [u32; 2]) -> Result<ScrollUpdate> {
+        let [x, y, width, height] = self.rect;
+        ensure!(
+            (x..x + width).contains(&at[0]) && (y..y + height).contains(&at[1]),
+            "The scroll position is outside the selection"
+        );
+        self.scroll(at, self.notches)?;
+        let frame = settled(&self.output, self.rect, self.output_size)?;
+        let expected = self
+            .pixels_per_notch
+            .map(|pixels| (pixels * self.notches as f32).round() as u32);
+        match self.stitch.push(frame.as_raw(), expected) {
+            Fold::Appended(dy) => {
+                self.frames += 1;
+                (self.stalled, self.missed) = (0, 0);
+                let pixels = dy as f32 / self.notches as f32;
+                self.pixels_per_notch = Some(pixels);
+                // Aim for half a selection per step: plenty of overlap.
+                self.notches = ((self.rect[3] as f32 * 0.5 / pixels) as i32).clamp(1, MAX_NOTCHES);
+                return self.update(ScrollStatus::Appended);
+            }
+            Fold::Full => return self.update(ScrollStatus::Full),
+            Fold::Unchanged => {
+                self.stalled += 1;
+                if self.stalled >= END_AFTER {
+                    (self.stalled, self.missed) = (0, 0);
+                    return self.update(ScrollStatus::End);
                 }
-                Fold::Unchanged => {
-                    unchanged += 1;
-                    if unchanged >= END_AFTER {
-                        return self.stop(ScrollStatus::End);
-                    }
-                }
-                Fold::Full => return self.stop(ScrollStatus::Full),
-                Fold::NoMatch => {
-                    // Return to the last stitched position and try a smaller step.
-                    self.scroll(-self.notches)?;
-                    settled(&self.output, self.rect, self.output_size)?;
-                    self.notches = (self.notches / 2).max(1);
-                }
+                return self.update(ScrollStatus::Unchanged);
+            }
+            // The user scrolled back between steps: catch up.
+            Fold::Behind => {}
+            Fold::NoMatch => {
+                // Return to the last stitched position and try a smaller step.
+                self.scroll(at, -self.notches)?;
+                settled(&self.output, self.rect, self.output_size)?;
+                self.notches = (self.notches / 2).max(1);
             }
         }
-        self.update(ScrollStatus::NoMatch)
+        self.stalled = 0;
+        self.missed += 1;
+        if self.missed >= ATTEMPTS {
+            self.missed = 0;
+            return self.update(ScrollStatus::NoMatch);
+        }
+        self.update(ScrollStatus::Unchanged)
+    }
+
+    /// Waits briefly for the user to scroll and appends what that exposes.
+    /// Frames are used while the content still moves: each one is a valid view.
+    pub(crate) fn observe(&mut self) -> Result<ScrollUpdate> {
+        let deadline = Instant::now() + OBSERVE_FOR;
+        loop {
+            let frame = grab(&self.output, self.rect, self.output_size)?;
+            if self.observed.as_ref() != Some(&frame) {
+                let fold = self.stitch.observe(frame.as_raw());
+                self.observed = Some(frame);
+                let status = match fold {
+                    Fold::Appended(_) => {
+                        self.frames += 1;
+                        ScrollStatus::Appended
+                    }
+                    Fold::Unchanged | Fold::Behind => ScrollStatus::Unchanged,
+                    Fold::NoMatch => ScrollStatus::NoMatch,
+                    Fold::Full => ScrollStatus::Full,
+                };
+                return self.update(status);
+            }
+            if Instant::now() >= deadline {
+                return self.update(ScrollStatus::Idle);
+            }
+            sleep(Duration::from_millis(30));
+        }
     }
 
     pub(crate) fn finish(&self) -> Result<Vec<u8>> {
@@ -110,49 +155,45 @@ impl ScrollSession {
         encode_rgba_png(width, height, self.stitch.pixels())
     }
 
-    fn scroll(&self, notches: i32) -> Result<()> {
-        let [x, y, width, height] = self.rect;
-        let (output_width, output_height) = self.output_size;
-        self.pointer.scroll(
-            [x + width / 2, y + height / 2, output_width, output_height],
-            notches,
-        )
-    }
-
-    fn stop(&mut self, status: ScrollStatus) -> Result<ScrollUpdate> {
-        self.stopped = Some(status);
-        self.update(status)
+    fn scroll(&self, [x, y]: [u32; 2], notches: i32) -> Result<()> {
+        let (width, height) = self.output_size;
+        self.pointer.scroll([x, y, width, height], notches)
     }
 
     fn update(&self, status: ScrollStatus) -> Result<ScrollUpdate> {
         let (width, height) = self.stitch.dimensions();
+        // Only an append changes the picture.
+        let preview = matches!(status, ScrollStatus::Appended)
+            .then(|| encode_png(&self.stitch.preview(PREVIEW_WIDTH, PREVIEW_HEIGHT)))
+            .transpose()?;
         Ok(ScrollUpdate {
             frames: self.frames,
             width,
             height,
-            preview: encode_png(&self.stitch.preview(PREVIEW_WIDTH, PREVIEW_HEIGHT))?,
+            preview,
             status,
         })
     }
 }
 
+fn grab(output: &str, rect: [u32; 4], size: (u32, u32)) -> Result<RgbaImage> {
+    let source = scroll_frame(output)?;
+    ensure!(
+        source.dimensions() == size,
+        "The display size changed during scrolling capture"
+    );
+    crop(&source, rect).context("Could not crop the scrolling frame")
+}
+
 /// Captures the selection once it stops changing, so smooth-scroll
 /// animations and repaints have finished.
 fn settled(output: &str, rect: [u32; 4], size: (u32, u32)) -> Result<RgbaImage> {
-    let grab = || -> Result<RgbaImage> {
-        let source = scroll_frame(output)?;
-        ensure!(
-            source.dimensions() == size,
-            "The display size changed during scrolling capture"
-        );
-        crop(&source, rect).context("Could not crop the scrolling frame")
-    };
     sleep(Duration::from_millis(60));
     let deadline = Instant::now() + Duration::from_secs(1);
-    let mut previous = grab()?;
+    let mut previous = grab(output, rect, size)?;
     loop {
         sleep(Duration::from_millis(40));
-        let frame = grab()?;
+        let frame = grab(output, rect, size)?;
         if frame == previous || Instant::now() >= deadline {
             return Ok(frame);
         }

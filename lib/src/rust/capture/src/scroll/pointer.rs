@@ -16,6 +16,10 @@ use wayland_protocols_wlr::virtual_pointer::v1::client::{
 
 /// libinput reports 15 degrees, i.e. a value of 15, per wheel notch.
 const NOTCH: f64 = 15.0;
+/// Pixels between the wheel position and where the cursor rests afterwards:
+/// outside the overlay's input hole, but near enough that the overlay does not
+/// take it for the user moving.
+const REST: u32 = 16;
 
 pub(crate) struct VirtualPointer {
     connection: Connection,
@@ -69,7 +73,8 @@ impl VirtualPointer {
     }
 
     /// Moves the cursor to `(x, y)` within an output of `width` × `height`
-    /// pixels, then turns the wheel by `notches` (positive scrolls down).
+    /// pixels, turns the wheel by `notches` (positive scrolls down) and moves
+    /// off again, so the content gets no hover or input from the user.
     pub(crate) fn scroll(&self, [x, y, width, height]: [u32; 4], notches: i32) -> Result<()> {
         ensure!(notches != 0, "Nothing to scroll");
         let time = self.clock.elapsed().as_millis() as u32;
@@ -78,6 +83,9 @@ impl VirtualPointer {
         self.pointer.axis_source(AxisSource::Wheel);
         self.pointer
             .axis_discrete(time, Axis::VerticalScroll, NOTCH * notches as f64, notches);
+        self.pointer.frame();
+        let rest = if x + REST < width { x + REST } else { x - REST };
+        self.pointer.motion_absolute(time, rest, y, width, height);
         self.pointer.frame();
         self.connection
             .flush()

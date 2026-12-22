@@ -209,6 +209,12 @@ class TextModelNeeded extends TextExtraction {
 
 typedef ScrollPreview = ({
   PanelPlacement panel,
+
+  /// The output pixel where the wheel turns.
+  Offset anchor,
+
+  /// Whether the user scrolls instead of the app.
+  bool manual,
   int frames,
   int width,
   int height,
@@ -586,7 +592,30 @@ class CaptureSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether the user is using the pointer, which automatic scrolling shares.
+  bool get scrollPaused =>
+      _scrollPointerInUse ||
+      _sinceScrollPointer.isRunning &&
+          _sinceScrollPointer.elapsed < const Duration(milliseconds: 700);
+  final _sinceScrollPointer = Stopwatch();
+  bool _scrollPointerInUse = false;
+
+  /// Notes pointer input by the user; [inUse] while it holds a button or rests
+  /// on the scrolling panel.
+  void trackScrollPointer({required bool inUse}) {
+    _scrollPointerInUse = inUse;
+    _sinceScrollPointer
+      ..reset()
+      ..start();
+  }
+
   void setScroll(ScrollPreview? value) {
+    if (value == null || value.manual) {
+      _scrollPointerInUse = false;
+      _sinceScrollPointer
+        ..stop()
+        ..reset();
+    }
     scroll = value;
     notifyListeners();
   }

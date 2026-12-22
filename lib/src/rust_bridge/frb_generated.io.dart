@@ -124,6 +124,9 @@ abstract class ScreenshotRustLibApiImplPlatform
   StartupCapture? dco_decode_opt_box_autoadd_startup_capture(dynamic raw);
 
   @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
+
+  @protected
   PixelEdges dco_decode_pixel_edges(dynamic raw);
 
   @protected
@@ -253,6 +256,9 @@ abstract class ScreenshotRustLibApiImplPlatform
   StartupCapture? sse_decode_opt_box_autoadd_startup_capture(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
   PixelEdges sse_decode_pixel_edges(SseDeserializer deserializer);
@@ -407,6 +413,12 @@ abstract class ScreenshotRustLibApiImplPlatform
   @protected
   void sse_encode_opt_box_autoadd_startup_capture(
     StartupCapture? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_list_prim_u_8_strict(
+    Uint8List? self,
     SseSerializer serializer,
   );
 

@@ -73,7 +73,7 @@ class ScreenshotRustLib
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -586126493;
+  int get rustContentHash => -444681956;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -124,9 +124,17 @@ abstract class ScreenshotRustLibApi extends BaseApi {
 
   Future<Uint8List> crateApiScrollCaptureFinish({required ScrollCapture that});
 
+  Future<ScrollUpdate> crateApiScrollCaptureObserve({
+    required ScrollCapture that,
+  });
+
   Future<ScrollUpdate> crateApiScrollCaptureSeed({required ScrollCapture that});
 
-  Future<ScrollUpdate> crateApiScrollCaptureStep({required ScrollCapture that});
+  Future<ScrollUpdate> crateApiScrollCaptureStep({
+    required ScrollCapture that,
+    required int x,
+    required int y,
+  });
 
   Future<ScrollCapture> crateApiBeginScroll({
     required String output,
@@ -490,7 +498,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
       );
 
   @override
-  Future<ScrollUpdate> crateApiScrollCaptureSeed({
+  Future<ScrollUpdate> crateApiScrollCaptureObserve({
     required ScrollCapture that,
   }) {
     return handler.executeNormal(
@@ -512,18 +520,21 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           decodeSuccessData: sse_decode_scroll_update,
           decodeErrorData: sse_decode_AnyhowException,
         ),
-        constMeta: kCrateApiScrollCaptureSeedConstMeta,
+        constMeta: kCrateApiScrollCaptureObserveConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiScrollCaptureSeedConstMeta =>
-      const TaskConstMeta(debugName: "ScrollCapture_seed", argNames: ["that"]);
+  TaskConstMeta get kCrateApiScrollCaptureObserveConstMeta =>
+      const TaskConstMeta(
+        debugName: "ScrollCapture_observe",
+        argNames: ["that"],
+      );
 
   @override
-  Future<ScrollUpdate> crateApiScrollCaptureStep({
+  Future<ScrollUpdate> crateApiScrollCaptureSeed({
     required ScrollCapture that,
   }) {
     return handler.executeNormal(
@@ -545,15 +556,54 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           decodeSuccessData: sse_decode_scroll_update,
           decodeErrorData: sse_decode_AnyhowException,
         ),
-        constMeta: kCrateApiScrollCaptureStepConstMeta,
+        constMeta: kCrateApiScrollCaptureSeedConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiScrollCaptureStepConstMeta =>
-      const TaskConstMeta(debugName: "ScrollCapture_step", argNames: ["that"]);
+  TaskConstMeta get kCrateApiScrollCaptureSeedConstMeta =>
+      const TaskConstMeta(debugName: "ScrollCapture_seed", argNames: ["that"]);
+
+  @override
+  Future<ScrollUpdate> crateApiScrollCaptureStep({
+    required ScrollCapture that,
+    required int x,
+    required int y,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerScrollCapture(
+            that,
+            serializer,
+          );
+          sse_encode_u_32(x, serializer);
+          sse_encode_u_32(y, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_scroll_update,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiScrollCaptureStepConstMeta,
+        argValues: [that, x, y],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiScrollCaptureStepConstMeta => const TaskConstMeta(
+    debugName: "ScrollCapture_step",
+    argNames: ["that", "x", "y"],
+  );
 
   @override
   Future<ScrollCapture> crateApiBeginScroll({
@@ -575,7 +625,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 13,
             port: port_,
           );
         },
@@ -608,7 +658,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 14,
             port: port_,
           );
         },
@@ -636,7 +686,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 15,
             port: port_,
           );
         },
@@ -663,7 +713,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 16,
             port: port_,
           );
         },
@@ -691,7 +741,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 17,
             port: port_,
           );
         },
@@ -719,7 +769,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 18,
             port: port_,
           );
         },
@@ -751,7 +801,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 19,
             port: port_,
           );
         },
@@ -787,7 +837,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 20,
             port: port_,
           );
         },
@@ -825,7 +875,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 21,
             port: port_,
           );
         },
@@ -855,7 +905,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 22,
             port: port_,
           );
         },
@@ -882,7 +932,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 23,
             port: port_,
           );
         },
@@ -1094,6 +1144,12 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   }
 
   @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_list_prim_u_8_strict(raw);
+  }
+
+  @protected
   PixelEdges dco_decode_pixel_edges(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1123,7 +1179,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
       frames: dco_decode_u_32(arr[0]),
       width: dco_decode_u_32(arr[1]),
       height: dco_decode_u_32(arr[2]),
-      preview: dco_decode_list_prim_u_8_strict(arr[3]),
+      preview: dco_decode_opt_list_prim_u_8_strict(arr[3]),
       status: dco_decode_scroll_status(arr[4]),
     );
   }
@@ -1438,6 +1494,17 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   }
 
   @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_list_prim_u_8_strict(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   PixelEdges sse_decode_pixel_edges(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_left = sse_decode_u_32(deserializer);
@@ -1465,7 +1532,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
     var var_frames = sse_decode_u_32(deserializer);
     var var_width = sse_decode_u_32(deserializer);
     var var_height = sse_decode_u_32(deserializer);
-    var var_preview = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_preview = sse_decode_opt_list_prim_u_8_strict(deserializer);
     var var_status = sse_decode_scroll_status(deserializer);
     return ScrollUpdate(
       frames: var_frames,
@@ -1798,6 +1865,19 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_opt_list_prim_u_8_strict(
+    Uint8List? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_list_prim_u_8_strict(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_pixel_edges(PixelEdges self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.left, serializer);
@@ -1818,7 +1898,7 @@ class ScreenshotRustLibApiImpl extends ScreenshotRustLibApiImplPlatform
     sse_encode_u_32(self.frames, serializer);
     sse_encode_u_32(self.width, serializer);
     sse_encode_u_32(self.height, serializer);
-    sse_encode_list_prim_u_8_strict(self.preview, serializer);
+    sse_encode_opt_list_prim_u_8_strict(self.preview, serializer);
     sse_encode_scroll_status(self.status, serializer);
   }
 
@@ -1980,11 +2060,20 @@ class ScrollCaptureImpl extends RustOpaque implements ScrollCapture {
   Future<Uint8List> finish() =>
       ScreenshotRustLib.instance.api.crateApiScrollCaptureFinish(that: this);
 
+  /// Stitches what the user reveals by scrolling, waiting briefly for it.
+  Future<ScrollUpdate> observe() =>
+      ScreenshotRustLib.instance.api.crateApiScrollCaptureObserve(that: this);
+
   /// The selection as captured before scrolling.
   Future<ScrollUpdate> seed() =>
       ScreenshotRustLib.instance.api.crateApiScrollCaptureSeed(that: this);
 
-  /// Scrolls the selection once and stitches what it reveals.
-  Future<ScrollUpdate> step() =>
-      ScreenshotRustLib.instance.api.crateApiScrollCaptureStep(that: this);
+  /// Scrolls once at an output pixel inside the selection and stitches what
+  /// that reveals.
+  Future<ScrollUpdate> step({required int x, required int y}) =>
+      ScreenshotRustLib.instance.api.crateApiScrollCaptureStep(
+        that: this,
+        x: x,
+        y: y,
+      );
 }

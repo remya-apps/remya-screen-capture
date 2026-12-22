@@ -204,6 +204,28 @@ Rect pixelRect(Rect rect, Size bounds) {
   );
 }
 
+Offset scalePoint(Offset point, Size from, Size to) => Offset(
+  point.dx * to.width / from.width,
+  point.dy * to.height / from.height,
+);
+
+/// Covers [size] except for a 3 × 3 hole around [point].
+List<Rect> rectsAround(Size size, Offset point) {
+  final bounds = Offset.zero & size;
+  final hole = Rect.fromLTWH(
+    point.dx.floorToDouble() - 1,
+    point.dy.floorToDouble() - 1,
+    3,
+    3,
+  ).intersect(bounds);
+  return [
+    Rect.fromLTRB(0, 0, size.width, hole.top),
+    Rect.fromLTRB(0, hole.bottom, size.width, size.height),
+    Rect.fromLTRB(0, hole.top, hole.left, hole.bottom),
+    Rect.fromLTRB(hole.right, hole.top, size.width, hole.bottom),
+  ].where((rect) => !rect.isEmpty).toList();
+}
+
 typedef PanelPlacement = ({String output, Rect rect});
 
 PanelPlacement? placeScrollPanel(

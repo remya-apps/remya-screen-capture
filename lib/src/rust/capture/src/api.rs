@@ -85,9 +85,15 @@ impl ScrollCapture {
         self.session()?.seed()
     }
 
-    /// Scrolls the selection once and stitches what it reveals.
-    pub fn step(&self) -> Result<ScrollUpdate> {
-        self.session()?.step()
+    /// Scrolls once at an output pixel inside the selection and stitches what
+    /// that reveals.
+    pub fn step(&self, x: u32, y: u32) -> Result<ScrollUpdate> {
+        self.session()?.step([x, y])
+    }
+
+    /// Stitches what the user reveals by scrolling, waiting briefly for it.
+    pub fn observe(&self) -> Result<ScrollUpdate> {
+        self.session()?.observe()
     }
 
     pub fn finish(&self) -> Result<Vec<u8>> {
@@ -105,7 +111,8 @@ pub struct ScrollUpdate {
     pub frames: u32,
     pub width: u32,
     pub height: u32,
-    pub preview: Vec<u8>,
+    /// Set when new content was stitched.
+    pub preview: Option<Vec<u8>>,
     pub status: ScrollStatus,
 }
 
@@ -119,6 +126,10 @@ pub enum ScrollStatus {
     Full,
     /// The scrolled content could not be aligned with the capture.
     NoMatch,
+    /// Nothing new was found; keep going.
+    Unchanged,
+    /// Nothing changed on screen while observing.
+    Idle,
 }
 
 /// Consumes the launch snapshot with frozen output frames once.

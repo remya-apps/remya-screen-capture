@@ -101,7 +101,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
   <img src="showcase/images/image-editor.svg" alt="Remy'a Screen Capture annotation editor" width="100%">
 </p>
 
-- **Full-scenario capture**: Region selection, window capture, direct current-screen screenshots, and automatic vertical scrolling capture powered by `zwlr_virtual_pointer_v1` stitching.
+- **Full-scenario capture**: Region selection, window capture, direct current-screen screenshots, and automatic or manual vertical scrolling capture powered by `zwlr_virtual_pointer_v1` stitching.
 - **Built-in annotation editor**: Pen, highlighter, mosaic blur, spotlights, rounded rectangles, arrows, step counters, text with live font preview, aspect-ratio crop, undo/redo, and an in-editor eyedropper.
 - **Offline text recognition and QR decoding**: Local PP-OCRv6 text extraction in up to 50 languages and instant QR code decoding with link actions.
 - **Screen recording and video editor**: GPU-accelerated recording with live on-screen annotations, frame-accurate trimming, and multi-format export.
@@ -116,7 +116,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
     <td width="45%" align="center"><img src="showcase/images/capture-modes.svg" alt="Capture overlay mode bar" width="100%"></td>
     <td>
       <ul>
-        <li><strong>Region</strong>: Freehand or ratio-locked area selection with pixel-level keyboard nudging, clipboard copy, annotation editor, and automatic scrolling capture</li>
+        <li><strong>Region</strong>: Freehand or ratio-locked area selection with pixel-level keyboard nudging, clipboard copy, annotation editor, and automatic or manual scrolling capture</li>
         <li><strong>Window</strong>: Instant Hyprland window detection and one-step capture across monitors</li>
         <li><strong>Text</strong>: Direct region or window selection for offline OCR extraction</li>
         <li><strong>QR code</strong>: Direct region or window QR scanning with automatic clipboard copy and web link detection</li>

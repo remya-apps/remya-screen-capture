@@ -101,7 +101,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
   <img src="../showcase/images/image-editor.svg" alt="Remy'a Screen Capture 標註編輯器" width="100%">
 </p>
 
-- **全場景擷取**：區域選取、視窗擷取、目前螢幕直截，以及基於 `zwlr_virtual_pointer_v1` 拼接的自動垂直捲動擷取。
+- **全場景擷取**：區域選取、視窗擷取、目前螢幕直截，以及基於 `zwlr_virtual_pointer_v1` 拼接的自動或手動垂直捲動擷取。
 - **內建標註編輯器**：畫筆、螢光筆、馬賽克模糊、聚光、圓角矩形、箭頭、步驟計數、帶即時字型預覽的文字、按比例裁切、復原/重做，以及編輯器內滴管。
 - **離線文字辨識與 QR code 解碼**：本機 PP-OCRv6 擷取最多 50 種語言的文字，並即時解碼 QR code、提供連結操作。
 - **螢幕錄製與影片編輯器**：GPU 加速錄製，支援錄製中的螢幕標註、逐幀精確修剪和多格式匯出。
@@ -116,7 +116,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
     <td width="45%" align="center"><img src="../showcase/images/capture-modes.svg" alt="擷取浮層模式列" width="100%"></td>
     <td>
       <ul>
-        <li><strong>區域</strong>：自由或鎖定比例的區域選取，支援鍵盤像素級微調、複製到剪貼簿、標註編輯器，以及自動捲動擷取</li>
+        <li><strong>區域</strong>：自由或鎖定比例的區域選取，支援鍵盤像素級微調、複製到剪貼簿、標註編輯器，以及自動或手動捲動擷取</li>
         <li><strong>視窗</strong>：即時辨識 Hyprland 視窗，並跨顯示器一步完成擷取</li>
         <li><strong>文字</strong>：直接選取區域或視窗，進行離線 OCR 擷取</li>
         <li><strong>QR code</strong>：直接對區域或視窗掃描 QR code，自動複製到剪貼簿並辨識網頁連結</li>

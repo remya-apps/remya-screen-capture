@@ -9,11 +9,11 @@
   },
   "lib/features/screenshot/capture_host.dart": {
     "reason": "The screenshot host owns the capture session and native window lifecycles. Direct and interactive screenshots share startup, result delivery, error recovery, and cleanup.",
-    "sha256": "6ad0c7fbea231ffa4fa50b410e00c47fff277baee9245316fbea58d0ba2b6662"
+    "sha256": "6dc13b88404e1e22f7a21836410071aab9dd945b45faf570d23aae16c1eb99bc"
   },
   "lib/features/screenshot/capture_overlay.dart": {
     "reason": "The overlay and its private widgets share one layout and pointer coordinate system for drawing, measuring and editing the screenshot selection.",
-    "sha256": "ee70ee06dd630cf4325abcad5304563a2b58c63548a129dd810e8b1750918ee7"
+    "sha256": "c4aa6c4b4db56159560255f513dfbb5640df55ca088f35945282d3bfda6ed444"
   },
   "lib/features/video_editor/video_editor.dart": {
     "reason": "The editor owns the player, trim selection and export lifecycle shared with the existing timeline and export-panel parts.",
@@ -21,11 +21,11 @@
   },
   "lib/src/rust/capture/src/frb_generated.rs": {
     "reason": "Generated flutter_rust_bridge Rust glue",
-    "sha256": "dc5df06822791421685e27046d50640eba9204b6aa7d4896ea4cfaf0aa4cf24d"
+    "sha256": "a7ec3228b18d59d563ec0147acf4c7f8ab0023ee14b65ee37dd768c58d4ccb50"
   },
   "lib/src/rust_bridge/frb_generated.dart": {
     "reason": "Generated flutter_rust_bridge Dart glue",
-    "sha256": "68693f47e13e6d99d61e7bd48a8992b957c414de8c27ad5c8efa717c774b98b8"
+    "sha256": "0191fb247e8267c06cba65dc6abff3b9baf76f9e8bf54076f7de32ff9d282835"
   },
   "test/image_editor_test.dart": {
     "reason": "Editor interaction tests share one image fixture and gesture helpers.",
@@ -33,6 +33,6 @@
   },
   "test/screenshot_overlay_test.dart": {
     "reason": "The overlay tests for every capture mode share one frozen output and overlay harness.",
-    "sha256": "44e237e6e97b943a70aa87954ffe531c1620eb441c93e99d9506c6232c3da812"
+    "sha256": "55fda02edde47a69180a6b7aaa26f90e7903a4be3e7dccaff3a220b75c46fb72"
   }
 }
