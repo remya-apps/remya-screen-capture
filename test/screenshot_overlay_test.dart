@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_client/settings_contract.dart';
 import 'package:remya_screen_capture/features/capture_controls/capture_buttons.dart';
 import 'package:remya_screen_capture/features/capture_controls/capture_labels.dart';
 import 'package:remya_screen_capture/features/color_picker/color_data.dart';
@@ -13,6 +14,7 @@ import 'package:remya_screen_capture/features/screenshot/capture_geometry.dart';
 import 'package:remya_screen_capture/features/screenshot/capture_overlay.dart';
 import 'package:remya_screen_capture/features/screenshot/capture_session.dart';
 import 'package:remya_screen_capture/src/rust_bridge/api.dart' as rust;
+import 'package:remya_ui/remya_ui.dart';
 
 import 'test_helpers.dart';
 
@@ -58,6 +60,30 @@ CaptureWindow window(
 });
 
 void main() {
+  testWidgets(
+    'overlay shortcuts keep display fonts without generic fallbacks',
+    (tester) async {
+      const fonts = RemyaFonts(TypographyConfig(display: ['Inter', 'CJK']));
+      await _pumpSingleOverlay(
+        tester,
+        theme: ThemeData(
+          fontFamily: fonts.display.first,
+          fontFamilyFallback: fonts.display.skip(1).toList(),
+          extensions: const [fonts],
+        ),
+      );
+      final label = tester.element(find.text('Region'));
+      final style = DefaultTextStyle.of(label).style;
+      expect(style.fontFamily, 'Inter');
+      expect(style.fontFamilyFallback, ['CJK']);
+      final overlay = tester.element(find.byType(CaptureOverlay));
+      expect(
+        Theme.of(overlay).textTheme.bodyMedium!.fontFamilyFallback,
+        contains('sans-serif'),
+      );
+    },
+  );
+
   test(
     'launch metadata retains mixed scale and rotated monitor geometry',
     () async {
@@ -877,6 +903,7 @@ void main() {
 
 Future<({CaptureSession session, FrozenOutput output})> _pumpSingleOverlay(
   WidgetTester tester, {
+  ThemeData? theme,
   void Function(CaptureRequest)? onCapture,
   ValueChanged<Measurement>? onCopyMeasurement,
   CaptureMode mode = .region,
@@ -908,6 +935,7 @@ Future<({CaptureSession session, FrozenOutput output})> _pumpSingleOverlay(
   addTearDown(session.dispose);
   await tester.pumpWidget(
     MaterialApp(
+      theme: theme,
       home: CaptureOverlay(
         session: session,
         output: output,

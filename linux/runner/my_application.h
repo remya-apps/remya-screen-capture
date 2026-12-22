@@ -18,6 +18,9 @@ G_DECLARE_FINAL_TYPE(MyApplication,
  */
 MyApplication* my_application_new(bool background);
 
+// Acquires the cold-start capture lock before taking a snapshot.
+void prefetch_cold_capture();
+
 // Starts a fresh snapshot only after the caller has acquired the capture lock.
 void prefetch_capture_snapshot();
 

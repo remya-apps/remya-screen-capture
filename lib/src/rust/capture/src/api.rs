@@ -225,7 +225,7 @@ impl PixelBuffer {
         let cy = y.min(self.height - 1);
         let i = ((cy as usize) * (self.width as usize) + (cx as usize)) * 4;
         let pixels = frame.bytes();
-        u32::from_be_bytes([pixels[i + 3], pixels[i + 2], pixels[i + 1], pixels[i]])
+        u32::from_be_bytes([255, pixels[i + 2], pixels[i + 1], pixels[i]])
     }
 
     #[frb(sync)]

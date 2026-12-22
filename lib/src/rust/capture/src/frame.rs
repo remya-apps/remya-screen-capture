@@ -3,7 +3,7 @@ use image::codecs::png::{CompressionType, FilterType, PngEncoder};
 use image::{ExtendedColorType, ImageEncoder};
 use rustix::fs::{MemfdFlags, ftruncate, memfd_create};
 use rustix::mm::{MapFlags, ProtFlags, mmap, munmap};
-use std::os::fd::{AsRawFd, OwnedFd, RawFd};
+use std::os::fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd, RawFd};
 use std::ptr::{self, NonNull};
 use std::slice;
 
@@ -16,10 +16,16 @@ pub(crate) struct Frame {
     length: usize,
 }
 
-// SAFETY: The mapping is written only in from_ppm before the value is shared.
+// SAFETY: A frame owns its mapping. All writes finish before it is shared.
 unsafe impl Send for Frame {}
-// SAFETY: The mapping is written only in from_ppm before the value is shared.
+// SAFETY: Shared frames have read-only access to the mapping.
 unsafe impl Sync for Frame {}
+
+impl AsFd for Frame {
+    fn as_fd(&self) -> BorrowedFd<'_> {
+        self.file.as_fd()
+    }
+}
 
 impl Frame {
     pub(crate) fn from_ppm(ppm: &[u8]) -> Result<Self> {
@@ -43,12 +49,28 @@ impl Frame {
         let height = number()?;
         ensure!(number()? == 255, "Unsupported PPM maxval");
         let body = &body[1..];
+        ensure!(
+            width.checked_mul(height).and_then(|n| n.checked_mul(3))
+                == Some(body.len().try_into()?),
+            "Invalid PPM body length"
+        );
+        let mut frame = Self::allocate(width, height)?;
+        let (rgb, bgrx) = (
+            body.as_chunks::<3>().0,
+            frame.bytes_mut().as_chunks_mut::<4>().0,
+        );
+        for (&[r, g, b], pixel) in rgb.iter().zip(bgrx) {
+            *pixel = [b, g, r, 255];
+        }
+        Ok(frame)
+    }
+
+    pub(crate) fn allocate(width: u32, height: u32) -> Result<Self> {
         let length = width
             .checked_mul(height)
             .and_then(|count| count.checked_mul(4))
             .filter(|&length| length > 0 && length <= i32::MAX as u32)
-            .context("Invalid PPM dimensions")? as usize;
-        ensure!(body.len() == length / 4 * 3, "Invalid PPM body length");
+            .context("Invalid frame dimensions")? as usize;
 
         let file = memfd_create("remya-frozen-frame", MemfdFlags::CLOEXEC)?;
         ftruncate(&file, length as u64)?;
@@ -68,12 +90,6 @@ impl Frame {
             unsafe { munmap(mapping, length)? };
             anyhow::bail!("Could not map the frozen frame");
         };
-        // SAFETY: The mapping is valid for length bytes and has no other users yet.
-        let target = unsafe { slice::from_raw_parts_mut(pixels.as_ptr(), length) };
-        let (rgb, bgrx) = (body.as_chunks::<3>().0, target.as_chunks_mut::<4>().0);
-        for (&[r, g, b], pixel) in rgb.iter().zip(bgrx) {
-            *pixel = [b, g, r, 255];
-        }
         Ok(Self {
             width,
             height,
@@ -98,6 +114,11 @@ impl Frame {
     pub(crate) fn bytes(&self) -> &[u8] {
         // SAFETY: The initialized mapping is valid for length bytes until self is dropped.
         unsafe { slice::from_raw_parts(self.pixels.as_ptr(), self.length) }
+    }
+
+    pub(crate) fn bytes_mut(&mut self) -> &mut [u8] {
+        // SAFETY: The frame owns the full mapping and is exclusively borrowed.
+        unsafe { slice::from_raw_parts_mut(self.pixels.as_ptr(), self.length) }
     }
 
     pub(crate) fn crop_png(&self, [x, y, width, height]: [u32; 4]) -> Result<Vec<u8>> {

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_icon.dart';
@@ -675,6 +676,23 @@ class _ModeToolbarLayout extends SingleChildLayoutDelegate {
       position != oldDelegate.position;
 }
 
+// Fixed labels only. Skia resolves generic and emoji families even for ASCII.
+Widget _controlFonts(BuildContext context, Widget child) {
+  final theme = Theme.of(context);
+  final fonts = theme.extension<RemyaFonts>();
+  if (fonts == null) return child;
+  final fallback = fonts.config.display.skip(1).toList();
+  return Theme(
+    data: theme.copyWith(
+      textTheme: theme.textTheme.apply(fontFamilyFallback: fallback),
+    ),
+    child: DefaultTextStyle.merge(
+      style: TextStyle(fontFamilyFallback: fallback),
+      child: child,
+    ),
+  );
+}
+
 class _ModeToolbar extends StatelessWidget {
   const _ModeToolbar({
     required this.mode,
@@ -699,7 +717,9 @@ class _ModeToolbar extends StatelessWidget {
   final VoidCallback onDragEnd;
 
   @override
-  Widget build(BuildContext context) => MouseRegion(
+  Widget build(BuildContext context) => _controlFonts(context, _toolbar());
+
+  Widget _toolbar() => MouseRegion(
     cursor: SystemMouseCursors.grab,
     child: GestureDetector(
       behavior: .opaque,
@@ -1075,7 +1095,7 @@ class _Loupe extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final color = output.colorAt(pixel).toARGB32() & 0xffffff;
     final hex = color.toRadixString(16).padLeft(6, '0').toUpperCase();
-    return IgnorePointer(
+    final loupe = IgnorePointer(
       child: CustomMultiChildLayout(
         delegate: _LoupeLayout(pointer),
         children: [
@@ -1103,6 +1123,7 @@ class _Loupe extends StatelessWidget {
         ],
       ),
     );
+    return _controlFonts(context, loupe);
   }
 }
 

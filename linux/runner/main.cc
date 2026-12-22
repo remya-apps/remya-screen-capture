@@ -12,7 +12,7 @@
 #include "capture_windows.h"
 
 // The Dart lock uses fcntl too; locks are shared by threads in this process.
-static void prefetch_cold_capture() {
+void prefetch_cold_capture() {
   const char* runtime = g_getenv("XDG_RUNTIME_DIR");
   if (runtime == nullptr || !g_path_is_absolute(runtime)) return;
   g_autofree char* path = g_build_filename(runtime, APPLICATION_ID ".lock", nullptr);
@@ -86,12 +86,7 @@ int main(int argc, char** argv) {
     fprintf(stderr, "%s", help);
     return 64;
   }
-  if (!settings && !background) {
-    if (forward_resident_capture(command)) return 0;
-    if (!g_str_equal(command, "screen") && !g_str_equal(command, "record")) {
-      prefetch_cold_capture();
-    }
-  }
+  if (!settings && !background && forward_resident_capture(command)) return 0;
   // Dart receives the normalized command: [--background] or COMMAND [PAGE].
   g_autoptr(GPtrArray) arguments = g_ptr_array_new();
   g_ptr_array_add(arguments, argv[0]);

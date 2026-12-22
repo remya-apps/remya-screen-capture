@@ -1,8 +1,8 @@
+use rustix::event::{PollFd, PollFlags, poll};
 use std::{
     io::{self, Read, Write},
     os::{fd::OwnedFd, unix::net::UnixStream},
     process::{Command, Output, Stdio},
-    thread,
     time::{Duration, Instant},
 };
 
@@ -80,7 +80,16 @@ fn run(
                 });
             }
             if !progress {
-                thread::sleep(remaining.min(Duration::from_millis(5)));
+                // Wake as soon as another chunk arrives, even for frames larger than the socket.
+                let delay = remaining.min(Duration::from_millis(5));
+                let mut fd = output
+                    .as_ref()
+                    .map(|socket| PollFd::new(socket, PollFlags::IN));
+                if let Err(error) = poll(fd.as_mut_slice(), Some(&delay.try_into().unwrap()))
+                    && error != rustix::io::Errno::INTR
+                {
+                    return Err(error.into());
+                }
             }
         }
     })();

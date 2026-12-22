@@ -217,7 +217,12 @@ class CaptureWindows {
     // Skia shows the first frames sooner and keeps less memory than Impeller.
     fl_dart_project_set_enable_impeller(project, FALSE);
     fl_dart_project_set_dart_entrypoint_arguments(project, arguments);
-    if (resident_) load_compositor_egl_driver(display_);
+    const bool overlay = !resident_ && arguments && arguments[0] &&
+                         !g_str_equal(arguments[0], "screen") &&
+                         !g_str_equal(arguments[0], "record");
+    // Query the compositor before screencopy can block its Wayland event loop.
+    if (resident_ || overlay) load_compositor_egl_driver(display_);
+    if (overlay) prefetch_cold_capture();
     bootstrap_ = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     g_object_ref_sink(bootstrap_);
     gtk_window_set_default_size(GTK_WINDOW(bootstrap_), 1, 1);
@@ -459,7 +464,7 @@ class CaptureWindows {
       return;
     }
     if (g_str_equal(method, "outputs")) {
-      const auto names = get_named_outputs(display_);
+      const auto& names = named_outputs();
       if (names.empty()) {
         error(call, "outputs-unavailable",
               "No named Wayland outputs with layer-shell support.");
@@ -576,7 +581,7 @@ class CaptureWindows {
 
     GdkMonitor* monitor = nullptr;
     if (!editor && !color_panel && !text_panel) {
-      const auto names = get_named_outputs(display_);
+      const auto& names = named_outputs();
       const auto found = names.find(string_at(args, "output"));
       if (found == names.end()) {
         error(call, "output-unavailable",
@@ -795,6 +800,12 @@ class CaptureWindows {
     success(call);
   }
 
+  // Each overlay uses the same output names until GDK changes its monitor list.
+  const OutputNames& named_outputs() {
+    if (outputs_.empty()) outputs_ = get_named_outputs(display_);
+    return outputs_;
+  }
+
   void watch_monitor(GdkMonitor* monitor) {
     g_signal_connect(monitor, "notify::geometry", G_CALLBACK(monitor_changed),
                      this);
@@ -807,12 +818,14 @@ class CaptureWindows {
   static void monitor_added(GdkDisplay*, GdkMonitor* monitor, gpointer data) {
     auto* self = static_cast<CaptureWindows*>(data);
     self->watch_monitor(monitor);
+    self->outputs_.clear();
     self->emit("outputsChanged");
   }
 
   static void monitor_removed(GdkDisplay*, GdkMonitor* monitor, gpointer data) {
     auto* self = static_cast<CaptureWindows*>(data);
     g_signal_handlers_disconnect_by_data(monitor, self);
+    self->outputs_.clear();
     self->emit("outputsChanged");
   }
 
@@ -911,6 +924,7 @@ class CaptureWindows {
   GtkApplication* application_;
   GdkDisplay* display_;
   const bool resident_;
+  OutputNames outputs_;
   guint trim_timer_ = 0;
   GDBusConnection* bus_ = nullptr;
   guint resident_object_ = 0;

@@ -6,7 +6,7 @@ use crate::{api::StartupCapture, capture, rendering::hyprctl};
 
 static PREFETCH: Mutex<Option<JoinHandle<Result<StartupCapture>>>> = Mutex::new(None);
 
-// Called before GTK/Flutter startup; the runner already holds the capture lock.
+// The runner holds the capture lock before starting a snapshot.
 #[unsafe(no_mangle)]
 pub extern "C" fn remya_prefetch_capture() {
     let mut pending = PREFETCH.lock().unwrap();

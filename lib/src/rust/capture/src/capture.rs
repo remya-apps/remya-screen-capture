@@ -11,23 +11,35 @@ use std::time::Duration;
 use crate::{
     api::{CapturedFrame, PixelBuffer},
     frame::Frame,
-    rendering,
+    rendering, screencopy,
 };
 
-pub(crate) fn output_frame(name: &str) -> Result<Frame> {
-    ensure!(!name.is_empty(), "Select a display to capture");
-    Frame::from_ppm(&grim(["-t", "ppm", "-o", name, "-"])?)
+pub(crate) fn output_frames(names: Vec<String>) -> Result<Vec<CapturedFrame>> {
+    ensure!(
+        !names.is_empty() && names.iter().all(|name| !name.is_empty()),
+        "Select a display to capture"
+    );
+    rendering::suspended(|| {
+        capture_batch(names, screencopy::capture, |name| {
+            Frame::from_ppm(&grim(["-t", "ppm", "-o", name, "-"])?)
+        })
+    })
 }
 
-pub(crate) fn output_frames(names: Vec<String>) -> Result<Vec<CapturedFrame>> {
-    rendering::suspended(|| {
+fn capture_batch(
+    names: Vec<String>,
+    direct: fn(&[String]) -> Result<Vec<CapturedFrame>>,
+    fallback: fn(&str) -> Result<Frame>,
+) -> Result<Vec<CapturedFrame>> {
+    // Retry the entire desktop so frames from two different captures never mix.
+    direct(&names).or_else(|error| {
         thread::scope(|scope| {
             let frames = names
                 .into_iter()
                 .map(|name| {
                     scope.spawn(move || {
                         Ok(CapturedFrame {
-                            pixels: PixelBuffer::new(output_frame(&name)?),
+                            pixels: PixelBuffer::new(fallback(&name)?),
                             name,
                         })
                     })
@@ -36,8 +48,9 @@ pub(crate) fn output_frames(names: Vec<String>) -> Result<Vec<CapturedFrame>> {
             frames
                 .into_iter()
                 .map(|frame| frame.join().unwrap())
-                .collect()
+                .collect::<Result<Vec<_>>>()
         })
+        .map_err(|fallback| anyhow::anyhow!("{fallback} (Wayland screencopy: {error})"))
     })
 }
 
@@ -113,4 +126,31 @@ pub(crate) fn check_png(png: &[u8]) -> Result<()> {
         .into_dimensions()
         .context("The screenshot is not a valid PNG")?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retries_all_outputs_in_caller_order_if_one_is_unsupported() -> Result<()> {
+        let frames = capture_batch(
+            vec!["DP-2".into(), "DP-1".into()],
+            |names| {
+                assert_eq!(names, ["DP-2", "DP-1"]);
+                anyhow::bail!("Unsupported transform on DP-1")
+            },
+            |name| match name {
+                "DP-1" => Frame::from_ppm(b"P6\n1 1\n255\n\x01\x02\x03"),
+                "DP-2" => Frame::from_ppm(b"P6\n1 1\n255\n\x04\x05\x06"),
+                _ => unreachable!(),
+            },
+        )?;
+        assert_eq!(frames.len(), 2);
+        assert_eq!(frames[0].name, "DP-2");
+        assert_eq!(frames[0].pixels.color_at(0, 0), 0xff040506);
+        assert_eq!(frames[1].name, "DP-1");
+        assert_eq!(frames[1].pixels.color_at(0, 0), 0xff010203);
+        Ok(())
+    }
 }
