@@ -69,6 +69,7 @@ Future<void> main(List<String> args) async {
     if (await forwardRecordingShortcut(recordingShortcutPath())) exit(0);
   }
   WidgetsFlutterBinding.ensureInitialized();
+  if (entrypoint != .settings) setCaptureWindowEventHandler(null);
   final background = args.firstOrNull == '--background';
   final preferences = background ? AppPreferences(capturePreferencesId) : null;
   if (preferences != null) {

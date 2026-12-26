@@ -9,6 +9,26 @@ import 'src/rust_bridge/api.dart' show PixelBuffer;
 const captureWindows = MethodChannel('top.remya.screen_capture/windows');
 const captureSessions = MethodChannel('top.remya.screen_capture/sessions');
 
+typedef CaptureWindowEventHandler = Future<Object?> Function(MethodCall call);
+
+CaptureWindowEventHandler? _captureWindowEventHandler;
+
+/// Registers [handler] while keeping the underlying channel listener attached
+/// so idle native events are discarded instead of buffered for the next session.
+void setCaptureWindowEventHandler(CaptureWindowEventHandler? handler) {
+  _captureWindowEventHandler = handler;
+  captureWindows.setMethodCallHandler(_dispatchCaptureWindowEvent);
+}
+
+void clearCaptureWindowEventHandler(CaptureWindowEventHandler handler) {
+  if (_captureWindowEventHandler == handler) {
+    _captureWindowEventHandler = null;
+  }
+}
+
+Future<Object?> _dispatchCaptureWindowEvent(MethodCall call) =>
+    _captureWindowEventHandler?.call(call) ?? Future<Object?>.value();
+
 Future<int> openCaptureWindow(
   String role, {
   String? output,

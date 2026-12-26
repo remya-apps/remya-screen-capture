@@ -85,7 +85,7 @@ class _RecordingHostState extends State<RecordingHost>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    captureWindows.setMethodCallHandler(_nativeEvent);
+    setCaptureWindowEventHandler(_nativeEvent);
     for (final signal in [ProcessSignal.sigint, ProcessSignal.sigterm]) {
       _signals.add(signal.watch().listen((_) => _exitSignal()));
     }
@@ -98,7 +98,7 @@ class _RecordingHostState extends State<RecordingHost>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    captureWindows.setMethodCallHandler(null);
+    clearCaptureWindowEventHandler(_nativeEvent);
     for (final signal in _signals) {
       unawaited(signal.cancel());
     }

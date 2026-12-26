@@ -144,6 +144,26 @@ void main() {
       await setup.close();
     },
   );
+
+  testWidgets('ignores outputsChanged sent before the host mounts', (
+    tester,
+  ) async {
+    setCaptureWindowEventHandler(null);
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      captureWindows.name,
+      captureWindows.codec.encodeMethodCall(const MethodCall('outputsChanged')),
+      null,
+    );
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+
+    final setup = await _openSetup(tester, FakeAppPreferences());
+    final views = setup.calls
+        .where((call) => ['open', 'close', 'show'].contains(call.method))
+        .map((call) => call.method)
+        .toList();
+    expect(views, ['open', 'show']);
+    await setup.close();
+  });
 }
 
 CaptureButton _recordButton(WidgetTester tester) =>

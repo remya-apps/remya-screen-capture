@@ -97,7 +97,7 @@ class _CaptureHostState extends State<CaptureHost>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    captureWindows.setMethodCallHandler(_nativeEvent);
+    setCaptureWindowEventHandler(_nativeEvent);
     unawaited(_start());
   }
 
@@ -116,7 +116,7 @@ class _CaptureHostState extends State<CaptureHost>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    captureWindows.setMethodCallHandler(null);
+    clearCaptureWindowEventHandler(_nativeEvent);
     _closeRequests.dispose();
     _colorToastTimer?.cancel();
     _modelDownload?.cancel().ignore();

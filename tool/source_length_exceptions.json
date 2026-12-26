@@ -9,7 +9,7 @@
   },
   "lib/features/screenshot/capture_host.dart": {
     "reason": "The screenshot host owns the capture session and native window lifecycles. Direct and interactive screenshots share startup, result delivery, error recovery, and cleanup.",
-    "sha256": "6dc13b88404e1e22f7a21836410071aab9dd945b45faf570d23aae16c1eb99bc"
+    "sha256": "565320dd84f0e334e7a5adb96822eae269bf44477283eb6767c7cb5bbce4892f"
   },
   "lib/features/screenshot/capture_overlay.dart": {
     "reason": "The overlay and its private widgets share one layout and pointer coordinate system for drawing, measuring and editing the screenshot selection.",

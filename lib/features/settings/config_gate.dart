@@ -48,6 +48,7 @@ class _ConfigGateState extends State<ConfigGate> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    clearCaptureWindowEventHandler(_nativeEvent);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -62,7 +63,7 @@ class _ConfigGateState extends State<ConfigGate> with WidgetsBindingObserver {
     if (errors.isEmpty) return _continue();
     debugPrint('Screen Capture settings are invalid.\n${errors.join('\n')}');
     try {
-      captureWindows.setMethodCallHandler(_nativeEvent);
+      setCaptureWindowEventHandler(_nativeEvent);
       final id = _window ?? await openCaptureWindow('editor');
       if (!mounted) return;
       setState(() {
@@ -115,7 +116,7 @@ class _ConfigGateState extends State<ConfigGate> with WidgetsBindingObserver {
   Future<bool> _closeWindow() async {
     final id = _window;
     if (id == null) return false;
-    captureWindows.setMethodCallHandler(null);
+    clearCaptureWindowEventHandler(_nativeEvent);
     if (mounted) setState(() => _window = null);
     try {
       await changeCaptureWindow('close', id);

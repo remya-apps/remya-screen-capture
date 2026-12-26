@@ -447,6 +447,7 @@ class CaptureWindows {
       return;
     }
     if (resident_ && g_str_equal(method, "finishSession")) {
+      watching_outputs_ = false;
       for (auto& entry : windows_) {
         if (entry.second->active) entry.second->deactivate();
       }
@@ -459,11 +460,13 @@ class CaptureWindows {
       return;
     }
     if (resident_ && g_str_equal(method, "prefetch")) {
+      watching_outputs_ = true;
       prefetch_capture_snapshot();
       success(call);
       return;
     }
     if (g_str_equal(method, "outputs")) {
+      watching_outputs_ = true;
       const auto& names = named_outputs();
       if (names.empty()) {
         error(call, "outputs-unavailable",
@@ -819,18 +822,19 @@ class CaptureWindows {
     auto* self = static_cast<CaptureWindows*>(data);
     self->watch_monitor(monitor);
     self->outputs_.clear();
-    self->emit("outputsChanged");
+    if (self->watching_outputs_) self->emit("outputsChanged");
   }
 
   static void monitor_removed(GdkDisplay*, GdkMonitor* monitor, gpointer data) {
     auto* self = static_cast<CaptureWindows*>(data);
     g_signal_handlers_disconnect_by_data(monitor, self);
     self->outputs_.clear();
-    self->emit("outputsChanged");
+    if (self->watching_outputs_) self->emit("outputsChanged");
   }
 
   static void monitor_changed(GdkMonitor*, GParamSpec*, gpointer data) {
-    static_cast<CaptureWindows*>(data)->emit("outputsChanged");
+    auto* self = static_cast<CaptureWindows*>(data);
+    if (self->watching_outputs_) self->emit("outputsChanged");
   }
 
   static void editor_first_frame(FlView*, gpointer data) {
@@ -932,6 +936,7 @@ class CaptureWindows {
   FlEngine* engine_ = nullptr;
   FlMethodChannel* channel_ = nullptr;
   FlMethodChannel* sessions_ = nullptr;
+  bool watching_outputs_ = false;
   bool checked_pointer_constraints_ = false;
   PointerConstraints pointer_constraints_{nullptr,
                                           zwp_pointer_constraints_v1_destroy};
