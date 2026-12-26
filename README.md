@@ -47,14 +47,14 @@ yay -S remya-screen-capture
 Add the release flake to your NixOS flake inputs. The module includes Remya Core `0.6.0`.
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.7.0/remya-screen-capture-0.7.0-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.7.1/remya-screen-capture-0.7.1-nix-x86_64.tar.gz";
 ```
 
 Add `inputs.remya-screen-capture.nixosModules.default` to your system’s `modules` list and rebuild.
 
 ### 1c. Manual Arch Linux installation from the release archive (x86_64)
 
-First install [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) or later. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.7.0), verify the checksum, and run `tool/install.py`.
+First install [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) or later. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.7.1), verify the checksum, and run `tool/install.py`.
 
 Before upgrading, finish any recording and close Screen Capture. If Fast startup is running, stop it with `systemctl --user stop top.remya.screen_capture.gui.service`. The installer starts the service again in an active graphical session.
 
@@ -63,8 +63,8 @@ Before upgrading, finish any recording and close Screen Capture. If Fast startup
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extract and install
-tar --zstd -xf remya_screen_capture-0.7.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.7.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.7.1-linux-x86_64.tar.zst
+cd remya_screen_capture-0.7.1-linux-x86_64
 python tool/install.py
 ```
 
@@ -200,7 +200,7 @@ Covers screenshot filename patterns, recording defaults, color picker formats an
 
 ## ⚡ Performance
 
-**v0.7.0**: The region overlay opens in 528 ms with fast startup, which keeps 64 MiB resident at 0.1% of one CPU core while idle, or in 591 ms on demand (median of 10 opens across 3 displays, Intel Core Ultra 7 255H).
+**v0.7.1**: The region overlay opens in 194 ms with fast startup, which keeps 65 MiB resident at 0.1% of one CPU core while idle, or in 391 ms on demand (median of 10 opens across 3 displays, Intel Core Ultra 7 255H).
 
 ## ⌨️ Development
 

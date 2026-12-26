@@ -47,14 +47,14 @@ yay -S remya-screen-capture
 将发布版 flake 加入 NixOS flake 输入。该模块包含 Remya Core `0.6.0`。
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.7.0/remya-screen-capture-0.7.0-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.7.1/remya-screen-capture-0.7.1-nix-x86_64.tar.gz";
 ```
 
 将 `inputs.remya-screen-capture.nixosModules.default` 加入系统的 `modules` 列表并重新构建。
 
 ### 1c. 从发布归档手动安装 Arch Linux（x86_64）
 
-请先安装 [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) 或更高版本。从 [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.7.0) 下载 Linux x86_64 发布归档和 `SHA256SUMS`，验证校验和，然后运行 `tool/install.py`。
+请先安装 [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) 或更高版本。从 [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.7.1) 下载 Linux x86_64 发布归档和 `SHA256SUMS`，验证校验和，然后运行 `tool/install.py`。
 
 升级前请结束正在进行的录制并关闭 Screen Capture。如果快速启动正在运行，请用 `systemctl --user stop top.remya.screen_capture.gui.service` 停止它。安装程序会在活动的图形会话中重新启动该服务。
 
@@ -63,8 +63,8 @@ inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-s
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解压并安装
-tar --zstd -xf remya_screen_capture-0.7.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.7.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.7.1-linux-x86_64.tar.zst
+cd remya_screen_capture-0.7.1-linux-x86_64
 python tool/install.py
 ```
 
@@ -200,7 +200,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ## ⚡ 性能
 
-**v0.7.0**：快速启动时，区域选区浮层在 528 ms 内打开，并在空闲时驻留 64 MiB、占用单核 CPU 的 0.1%；按需打开则为 591 ms（10 次打开的中位数，共 3 台显示器，Intel Core Ultra 7 255H）。
+**v0.7.1**：快速启动时，区域选区浮层在 194 ms 内打开，并在空闲时驻留 65 MiB、占用单核 CPU 的 0.1%；按需打开则为 391 ms（10 次打开的中位数，共 3 台显示器，Intel Core Ultra 7 255H）。
 
 ## ⌨️ 开发
 

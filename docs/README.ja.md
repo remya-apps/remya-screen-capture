@@ -47,14 +47,14 @@ yay -S remya-screen-capture
 リリースの flake を NixOS flake の inputs に追加します。このモジュールには Remya Core `0.6.0` が含まれます。
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.7.0/remya-screen-capture-0.7.0-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.7.1/remya-screen-capture-0.7.1-nix-x86_64.tar.gz";
 ```
 
 `inputs.remya-screen-capture.nixosModules.default` をシステムの `modules` リストに加え、再ビルドします。
 
 ### 1c. リリースアーカイブから Arch Linux を手動インストール（x86_64）
 
-先に [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) 以降をインストールします。[Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.7.0) から Linux x86_64 のリリースアーカイブと `SHA256SUMS` をダウンロードし、チェックサムを確認してから `tool/install.py` を実行します。
+先に [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) 以降をインストールします。[Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.7.1) から Linux x86_64 のリリースアーカイブと `SHA256SUMS` をダウンロードし、チェックサムを確認してから `tool/install.py` を実行します。
 
 アップグレードする前に、進行中の録画を終えて Screen Capture を閉じてください。高速起動が動いている場合は `systemctl --user stop top.remya.screen_capture.gui.service` で停止します。インストーラーは、有効なグラフィカルセッションでサービスを再び起動します。
 
@@ -63,8 +63,8 @@ inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-s
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 展開してインストール
-tar --zstd -xf remya_screen_capture-0.7.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.7.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.7.1-linux-x86_64.tar.zst
+cd remya_screen_capture-0.7.1-linux-x86_64
 python tool/install.py
 ```
 
@@ -200,7 +200,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ## ⚡ パフォーマンス
 
-**v0.7.0**: 高速起動では領域オーバーレイが 528 ms で開き、アイドル時は 64 MiB を常駐させ CPU 1 コアの 0.1% を使います。必要時の起動では 591 ms です（ディスプレイ 3 台での 10 回オープンの中央値、Intel Core Ultra 7 255H）。
+**v0.7.1**: 高速起動では領域オーバーレイが 194 ms で開き、アイドル時は 65 MiB を常駐させ CPU 1 コアの 0.1% を使います。必要時の起動では 391 ms です（ディスプレイ 3 台での 10 回オープンの中央値、Intel Core Ultra 7 255H）。
 
 ## ⌨️ 開発
 

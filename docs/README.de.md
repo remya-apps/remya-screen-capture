@@ -47,14 +47,14 @@ yay -S remya-screen-capture
 Fügen Sie das Release-Flake zu den Inputs Ihres NixOS-Flakes hinzu. Das Modul enthält Remya Core `0.6.0`.
 
 ```nix
-inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.7.0/remya-screen-capture-0.7.0-nix-x86_64.tar.gz";
+inputs.remya-screen-capture.url = "tarball+https://github.com/remya-apps/remya-screen-capture/releases/download/v0.7.1/remya-screen-capture-0.7.1-nix-x86_64.tar.gz";
 ```
 
 Fügen Sie `inputs.remya-screen-capture.nixosModules.default` zur `modules`-Liste des Systems hinzu und bauen Sie neu.
 
 ### 1c. Manuelle Arch-Linux-Installation aus dem Release-Archiv (x86_64)
 
-Installieren Sie zuerst [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) oder neuer. Laden Sie das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.7.0) herunter, prüfen Sie die Prüfsumme und führen Sie `tool/install.py` aus.
+Installieren Sie zuerst [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) oder neuer. Laden Sie das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.7.1) herunter, prüfen Sie die Prüfsumme und führen Sie `tool/install.py` aus.
 
 Schließen Sie vor dem Upgrade laufende Aufnahmen und Screen Capture. Wenn der schnelle Start läuft, beenden Sie ihn mit `systemctl --user stop top.remya.screen_capture.gui.service`. Das Installationsprogramm startet den Dienst in einer aktiven grafischen Sitzung erneut.
 
@@ -63,8 +63,8 @@ Schließen Sie vor dem Upgrade laufende Aufnahmen und Screen Capture. Wenn der s
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Entpacken und installieren
-tar --zstd -xf remya_screen_capture-0.7.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.7.0-linux-x86_64
+tar --zstd -xf remya_screen_capture-0.7.1-linux-x86_64.tar.zst
+cd remya_screen_capture-0.7.1-linux-x86_64
 python tool/install.py
 ```
 
@@ -200,7 +200,7 @@ Umfasst Dateinamensmuster für Bildschirmfotos, Aufnahmevorgaben, Formate und Ve
 
 ## ⚡ Leistung
 
-**v0.7.0**: Mit schnellem Start öffnet sich die Bereichsüberlagerung in 528 ms und bleibt im Leerlauf mit 64 MiB bei 0.1% eines CPU-Kerns resident, oder in 591 ms auf Abruf (Median von 10 Öffnungen über 3 Bildschirme, Intel Core Ultra 7 255H).
+**v0.7.1**: Mit schnellem Start öffnet sich die Bereichsüberlagerung in 194 ms und bleibt im Leerlauf mit 65 MiB bei 0.1% eines CPU-Kerns resident, oder in 391 ms auf Abruf (Median von 10 Öffnungen über 3 Bildschirme, Intel Core Ultra 7 255H).
 
 ## ⌨️ Entwicklung
 
