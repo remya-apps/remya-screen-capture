@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../text_recognition/text_layout.dart';
 import '../text_recognition/text_models.dart';
 import '../text_recognition/text_preferences.dart';
@@ -162,17 +163,17 @@ class _TextSettingsPageState extends State<TextSettingsPage> {
       final installed = _installed ?? const {};
       return [
         SettingsGroup(
-          title: 'Result',
+          title: l10n.result,
           children: [
             SettingRow(
               id: 'text-action',
-              label: const SettingLabel('After recognition'),
+              label: SettingLabel(l10n.afterRecognition),
               control: SettingsChoice<TextAction>(
-                label: 'After recognition',
-                choices: const {
-                  .copyAndShow: 'Copy and show result',
-                  .copyOnly: 'Copy only',
-                  .openOnly: 'Open panel without copying',
+                label: l10n.afterRecognition,
+                choices: {
+                  .copyAndShow: l10n.copyAndShowResult,
+                  .copyOnly: l10n.copyOnly,
+                  .openOnly: l10n.openPanelWithoutCopying,
                 },
                 selected: preferences.action,
                 onSelected: choose('action'),
@@ -180,15 +181,14 @@ class _TextSettingsPageState extends State<TextSettingsPage> {
             ),
             SettingRow(
               id: 'text-layout',
-              label: const SettingLabel(
-                'Text layout',
-                description:
-                    'Auto uses Code for monospaced text and Lines otherwise',
+              label: SettingLabel(
+                l10n.textLayout,
+                description: l10n.autoUsesCodeForMonospacedTextAnd,
               ),
               control: SettingsChoice<TextLayout?>(
-                label: 'Text layout',
+                label: l10n.textLayout,
                 choices: {
-                  null: 'Auto',
+                  null: l10n.auto,
                   for (final layout in TextLayout.values) layout: layout.label,
                 },
                 selected: preferences.layout,
@@ -197,11 +197,9 @@ class _TextSettingsPageState extends State<TextSettingsPage> {
             ),
             SettingRow(
               id: 'text-restore-symbols',
-              label: const SettingLabel(
-                'Restore code symbols',
-                description:
-                    'Turn ligatures and full-width punctuation back into '
-                    'ASCII in Code layout',
+              label: SettingLabel(
+                l10n.restoreCodeSymbols,
+                description: l10n.turnLigaturesAndFullWidthPunctuationBack,
               ),
               control: Switch(
                 value: preferences.restoreSymbols,
@@ -211,10 +209,10 @@ class _TextSettingsPageState extends State<TextSettingsPage> {
           ],
         ),
         SettingsSection(
-          title: 'Models',
+          title: l10n.models,
           trailing: TextButton(
             onPressed: () => unawaited(_openFolder()),
-            child: const Text('Open folder'),
+            child: Text(l10n.openFolder),
           ),
           children: [
             if (_error case final error?)
@@ -224,12 +222,12 @@ class _TextSettingsPageState extends State<TextSettingsPage> {
               child: settingsRows([
                 SettingRow(
                   id: 'text-model',
-                  label: const SettingLabel(
-                    'Model',
-                    description: 'Used for every recognition',
+                  label: SettingLabel(
+                    l10n.model,
+                    description: l10n.usedForEveryRecognition,
                   ),
                   control: SettingsChoice<TextModel>(
-                    label: 'Model',
+                    label: l10n.model,
                     choices: {
                       for (final model in TextModel.values)
                         if (model == preferences.model ||
@@ -247,7 +245,7 @@ class _TextSettingsPageState extends State<TextSettingsPage> {
                       '${model.label} (${model.product})',
                       description:
                           '${model.size} (${model.languages})'
-                          '${installed.contains(model) ? ' (Installed)' : ''}',
+                          '${installed.contains(model) ? ' (${l10n.installed})' : ''}',
                     ),
                     control: model == _downloading
                         ? _DownloadProgress(
@@ -257,13 +255,13 @@ class _TextSettingsPageState extends State<TextSettingsPage> {
                           )
                         : installed.contains(model)
                         ? SettingsButton(
-                            label: 'Remove',
+                            label: l10n.remove,
                             onPressed: write == null || _removing
                                 ? null
                                 : () => unawaited(_remove(model)),
                           )
                         : SettingsButton(
-                            label: 'Download',
+                            label: l10n.download,
                             onPressed:
                                 _installed == null ||
                                     _downloading != null ||
@@ -275,10 +273,9 @@ class _TextSettingsPageState extends State<TextSettingsPage> {
                   ),
                 SettingRow(
                   id: 'text-source',
-                  label: const SettingLabel(
-                    'Download source',
-                    description:
-                        'Switches to the other source when one is unreachable',
+                  label: SettingLabel(
+                    l10n.downloadSource,
+                    description: l10n.switchesToTheOtherSourceWhenOne,
                   ),
                   control: SettingsSegmentedButton<ModelSource>.choices(
                     choices: {
@@ -319,14 +316,14 @@ class _DownloadProgress extends StatelessWidget {
         child: CircularProgressIndicator(
           value: progress,
           strokeWidth: 3,
-          semanticsLabel: 'Downloading ${model.label}',
+          semanticsLabel: l10n.downloading(label: model.label),
         ),
       ),
       Text(
         '${(progress * 100).floor()}%',
         style: const TextStyle(fontFeatures: [.tabularFigures()]),
       ),
-      SettingsButton(label: 'Cancel', onPressed: onCancel),
+      SettingsButton(label: l10n.cancel, onPressed: onCancel),
     ],
   );
 }

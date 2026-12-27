@@ -7,6 +7,7 @@ import 'package:remya_client/remya_client.dart';
 
 import '../../capture_windows.dart';
 import '../../hyprland_capture_rendering.dart';
+import '../../l10n/l10n.dart';
 import '../capture_controls/capture_buttons.dart';
 import '../screenshot/capture_geometry.dart';
 import '../video_editor/video_editor.dart';
@@ -196,7 +197,9 @@ class _RecordingHostState extends State<RecordingHost>
       }
     } catch (error) {
       if (mounted && _phase == .opening) {
-        await _showError('Could not prepare recording. ${_describe(error)}');
+        await _showError(
+          l10n.couldNotPrepareRecording(describe: _describe(error)),
+        );
       }
     }
   }
@@ -266,9 +269,7 @@ class _RecordingHostState extends State<RecordingHost>
       if (!_acceptOptions(read)) return;
       setState(() {
         _options = const RecordingOptions(systemAudio: false, cursor: false);
-        _optionsError =
-            'Could not load recording settings. '
-            'Changes apply to this recording only.';
+        _optionsError = l10n.couldNotLoadRecordingSettingsChangesApply;
       });
       debugPrint('Reading recording settings: ${_describe(error)}');
     }
@@ -297,7 +298,7 @@ class _RecordingHostState extends State<RecordingHost>
     switch (call.method) {
       case 'outputsChanged':
         _layoutRevision++;
-        const message = 'The display layout changed during capture.';
+        final message = l10n.theDisplayLayoutChangedDuringCapture;
         switch (_phase) {
           case .recording:
             _interruption = message;
@@ -320,7 +321,7 @@ class _RecordingHostState extends State<RecordingHost>
       case 'closed':
         final id = (call.arguments as Map)['id'];
         if (_phase == .recording && _hudViews.containsValue(id)) {
-          _interruption = 'A recording control window closed unexpectedly.';
+          _interruption = l10n.aRecordingControlWindowClosedUnexpectedly;
           unawaited(_stop());
         }
     }
@@ -424,7 +425,9 @@ class _RecordingHostState extends State<RecordingHost>
         }
       } catch (error) {
         setState(() {
-          _message = 'Could not save recording settings. ${_describe(error)}';
+          _message = l10n.couldNotSaveRecordingSettings(
+            describe: _describe(error),
+          );
         });
         debugPrint(_message);
       }
@@ -472,11 +475,12 @@ class _RecordingHostState extends State<RecordingHost>
       recovered = error.recording;
     } catch (error) {
       if (_run != null) {
-        _interruption =
-            'Recording controls could not open. ${_describe(error)}';
+        _interruption = l10n.recordingControlsCouldNotOpen(
+          describe: _describe(error),
+        );
         unawaited(_stop());
       } else if (!cancel.isCompleted) {
-        _message = 'Could not start recording. ${_describe(error)}';
+        _message = l10n.couldNotStartRecording(describe: _describe(error));
       }
     } finally {
       _cancelStart = null;
@@ -588,8 +592,10 @@ class _RecordingHostState extends State<RecordingHost>
         await _showEditor(result, warning.isEmpty ? null : warning);
       } catch (error) {
         await _showError(
-          'Could not open the video editor. ${_describe(error)}\n'
-          'Original saved to ${result.path}',
+          l10n.couldNotOpenTheVideoEditor(
+            error: _describe(error),
+            path: result.path,
+          ),
         );
       }
     } else {
@@ -640,14 +646,14 @@ class _RecordingHostState extends State<RecordingHost>
                       spacing: 8,
                       children: [
                         CaptureButton(
-                          label: 'Retry',
+                          label: l10n.retry,
                           onPressed: () {
                             _showingError = false;
                             unawaited(_prepare());
                           },
                         ),
                         CaptureButton(
-                          label: 'Close',
+                          label: l10n.close,
                           variant: .text,
                           onPressed: () => unawaited(_quit()),
                         ),
@@ -699,7 +705,7 @@ class _RecordingHostState extends State<RecordingHost>
       await shader?.restore();
       return null;
     } catch (error) {
-      return 'Could not restore the screen shader. ${_describe(error)}';
+      return l10n.couldNotRestoreTheScreenShader(describe: _describe(error));
     }
   }
 

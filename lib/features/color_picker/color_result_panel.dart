@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_icon.dart';
 import '../capture_controls/capture_labels.dart';
@@ -238,11 +239,11 @@ class _ColorResultPanelState extends State<ColorResultPanel> {
             spacing: 16,
             children: [
               _Header(
-                title: draft == null ? 'Picked color' : 'Adjust color',
+                title: draft == null ? l10n.pickedColor : l10n.adjustColor,
                 subtitle: draft == null
                     ? '${_coordinates(_picked)}  ·  ${_picked.output}  ·  '
                           '${TimeOfDay.fromDateTime(_picked.time).format(context)}'
-                    : 'Adjusting · HSL · live preview',
+                    : l10n.adjustingHslLivePreview,
                 onClose: _busy ? null : widget.onClose,
                 onSettings: _busy || draft != null
                     ? null
@@ -276,9 +277,11 @@ class _ColorResultPanelState extends State<ColorResultPanel> {
                             value: _value(_preferences.defaultFormat, _color),
                             original: draft == null ? null : _picked.color,
                             badge: draft != null
-                                ? 'was ${_value(.hex, _picked.color)}'
+                                ? l10n.wasValue(
+                                    value: _value(.hex, _picked.color),
+                                  )
                                 : _clipboardColor == _color && _copied != null
-                                ? '${_copied!.label} copied'
+                                ? l10n.formatCopied(format: _copied!.label)
                                 : null,
                           ),
                           if (draft != null)
@@ -335,7 +338,7 @@ class _ColorResultPanelState extends State<ColorResultPanel> {
                 spacing: 8,
                 children: [
                   CaptureButton(
-                    label: draft == null ? 'Adjust' : 'Reset',
+                    label: draft == null ? l10n.adjust : l10n.reset,
                     variant: .text,
                     icon: CaptureIcon(draft == null ? .tune : .undo),
                     onPressed: _busy
@@ -346,7 +349,7 @@ class _ColorResultPanelState extends State<ColorResultPanel> {
                   ),
                   const Spacer(),
                   CaptureButton(
-                    label: draft == null ? 'Pick again' : 'Cancel',
+                    label: draft == null ? l10n.pickAgain : l10n.cancel,
                     variant: draft == null ? .tonal : .text,
                     icon: CaptureIcon(draft == null ? .colorize : .close),
                     onPressed: _busy
@@ -356,7 +359,7 @@ class _ColorResultPanelState extends State<ColorResultPanel> {
                         : () => _toggleAdjust(false),
                   ),
                   CaptureButton(
-                    label: draft == null ? 'Done' : 'Apply',
+                    label: draft == null ? l10n.done : l10n.apply,
                     icon: const CaptureIcon(.check),
                     onPressed: _busy
                         ? null
@@ -385,20 +388,20 @@ class _ColorResultPanelState extends State<ColorResultPanel> {
                 _Hints(
                   draft == null
                       ? [
-                          ('1–${formats.length}', 'Copy'),
-                          ('↑↓', 'Select'),
-                          ('Enter', 'Copy & close'),
-                          ('Space', 'Pick again'),
-                          ('A', 'Adjust'),
-                          ('Esc', 'Close'),
+                          ('1–${formats.length}', l10n.copy),
+                          ('↑↓', l10n.select),
+                          ('Enter', l10n.copyClose),
+                          ('Space', l10n.pickAgain),
+                          ('A', l10n.adjust),
+                          ('Esc', l10n.close),
                         ]
-                      : const [
-                          ('Tab', 'Next slider'),
+                      : [
+                          ('Tab', l10n.nextSlider),
                           ('←→', '±1'),
                           ('Shift ←→', '±10'),
-                          ('0–9', 'Type value'),
-                          ('Enter', 'Apply & copy'),
-                          ('Esc', 'Back'),
+                          ('0–9', l10n.typeValue),
+                          ('Enter', l10n.applyCopy),
+                          ('Esc', l10n.back),
                         ],
                 ),
             ],
@@ -475,12 +478,12 @@ class _Header extends StatelessWidget {
         if (onSettings != null)
           CaptureIconButton(
             icon: .settings,
-            label: 'Color picker settings',
+            label: l10n.colorPickerSettings,
             onPressed: onSettings,
           ),
         CaptureIconButton(
           icon: .close,
-          label: 'Close color picker',
+          label: l10n.closeColorPicker,
           onPressed: onClose,
         ),
       ],
@@ -564,7 +567,7 @@ class _HistoryRailState extends State<_HistoryRail> {
       onFocusChange: (focused) => setState(() => _focused = focused),
       onKeyEvent: _key,
       child: Semantics(
-        label: 'Color history',
+        label: l10n.colorHistory,
         child: Container(
           width: 52,
           decoration: BoxDecoration(
@@ -743,7 +746,7 @@ class _Hero extends StatelessWidget {
               spacing: 8,
               children: [
                 Text(
-                  'Contrast',
+                  l10n.contrast,
                   style: TextStyle(fontSize: 12, color: foreground),
                 ),
                 _ContrastTag(color: color, background: Colors.white),
@@ -772,10 +775,12 @@ class _ContrastTag extends StatelessWidget {
         ? 'AAA'
         : ratio >= 4.5
         ? 'AA'
-        : 'Fail';
+        : l10n.fail;
     final value = '${ratio.toStringAsFixed(2)} : 1  $rating';
     return Semantics(
-      label: 'Contrast against ${white ? 'white' : 'black'}, $value',
+      label: white
+          ? l10n.contrastAgainstWhite(value: value)
+          : l10n.contrastAgainstBlack(value: value),
       excludeSemantics: true,
       child: Container(
         decoration: BoxDecoration(
@@ -832,8 +837,8 @@ class _Shade extends StatelessWidget {
     final foreground = _foreground(color);
     final selected = step == 0;
     final label = selected
-        ? 'Current lightness'
-        : 'Lightness ${step > 0 ? '+' : '−'}${step.abs()}';
+        ? l10n.currentLightness
+        : l10n.lightnessOffset(offset: '${step > 0 ? '+' : '−'}${step.abs()}');
     return Semantics(
       label: label,
       selected: selected,
@@ -897,7 +902,7 @@ class _FormatRow extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      label: 'Copy ${format.label}, $value',
+      label: l10n.copyFormatValue(format: format.label, value: value),
       child: Material(
         color: selected ? colors.secondaryContainer : Colors.transparent,
         borderRadius: .circular(22),
@@ -931,8 +936,8 @@ class _FormatRow extends StatelessWidget {
                   ),
                   Tooltip(
                     message: copied
-                        ? '${format.label} copied'
-                        : 'Copy ${format.label}',
+                        ? l10n.formatCopied(format: format.label)
+                        : l10n.copyFormat(format: format.label),
                     child: CaptureIcon(copied ? .check : .copy),
                   ),
                 ],
@@ -1027,14 +1032,17 @@ class ColorCopyToast extends StatelessWidget {
                   crossAxisAlignment: .start,
                   children: [
                     Text(
-                      'Copied $value',
+                      l10n.copied(value: value),
                       style: theme.textTheme.labelLarge,
                       maxLines: 1,
                       overflow: .ellipsis,
                     ),
                     Text(
-                      '${format.label} · ${_coordinates(picked)}'
-                      '${preferences.historySize > 0 ? ' · added to history' : ''}',
+                      [
+                        format.label,
+                        _coordinates(picked),
+                        if (preferences.historySize > 0) l10n.addedToHistory,
+                      ].join(' · '),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -1046,14 +1054,14 @@ class ColorCopyToast extends StatelessWidget {
               ),
             ),
             CaptureButton(
-              label: 'Details',
+              label: l10n.details,
               variant: .text,
               icon: const CaptureIcon(.tune),
               onPressed: onDetails,
             ),
             CaptureIconButton(
               icon: .close,
-              label: 'Dismiss',
+              label: l10n.dismiss,
               onPressed: onClose,
             ),
           ],

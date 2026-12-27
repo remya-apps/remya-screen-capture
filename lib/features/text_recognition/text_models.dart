@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../../l10n/l10n.dart';
 import '../../process_command.dart';
 
 enum ModelSource {
@@ -16,7 +17,7 @@ typedef ModelFile = ({String part, String revision, int bytes, String sha256});
 
 /// PP-OCRv6 models as published by PaddlePaddle under Apache-2.0.
 enum TextModel {
-  tiny('Fast', '49 languages, no Japanese', [
+  tiny([
     (
       part: 'det',
       revision: '2ba1506c0380b8f0b03dd142459aac66d4421f6c',
@@ -32,7 +33,7 @@ enum TextModel {
           '9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6',
     ),
   ]),
-  small('Balanced', '50 languages', [
+  small([
     (
       part: 'det',
       revision: '28fe5895c24fd108c19eb3e8479f4ab385fbfc62',
@@ -48,7 +49,7 @@ enum TextModel {
           '5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634',
     ),
   ]),
-  medium('Accurate', '50 languages, slower', [
+  medium([
     (
       part: 'det',
       revision: '61323801669c338b7891481ec7bac61ce31b576a',
@@ -65,11 +66,21 @@ enum TextModel {
     ),
   ]);
 
-  const TextModel(this.label, this.languages, this.files);
+  const TextModel(this.files);
 
-  final String label;
-  final String languages;
   final List<ModelFile> files;
+
+  String get label => switch (this) {
+    .tiny => l10n.fast,
+    .small => l10n.balanced,
+    .medium => l10n.accurate,
+  };
+
+  String get languages => switch (this) {
+    .tiny => l10n.n49LanguagesNoJapanese,
+    .small => l10n.n50Languages,
+    .medium => l10n.n50LanguagesSlower,
+  };
 
   String get product => 'PP-OCRv6 $name';
   int get bytes => files.fold(0, (total, file) => total + file.bytes);

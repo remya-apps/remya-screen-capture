@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/settings_contract.dart';
 import 'package:remya_ui/preview_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../src/rust_bridge/api.dart' show TextLine;
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_icon.dart';
@@ -273,13 +274,13 @@ class _TextReviewPanelState extends State<TextReviewPanel> {
                 spacing: 14,
                 runSpacing: 4,
                 children: [
-                  const CaptureHint('Ctrl+Enter', 'Copy & close'),
-                  const CaptureHint('Ctrl+C', 'Copy selection or all'),
-                  const CaptureHint('Ctrl+1–3', 'Layout'),
-                  const CaptureHint('F8', 'Next uncertain'),
+                  CaptureHint('Ctrl+Enter', l10n.copyClose),
+                  CaptureHint('Ctrl+C', l10n.copySelectionOrAll),
+                  CaptureHint('Ctrl+1–3', l10n.layout),
+                  CaptureHint('F8', l10n.nextUncertain),
                   if (widget.models.length > 1)
-                    const CaptureHint('Ctrl+M', 'Model'),
-                  const CaptureHint('Esc', 'Close'),
+                    CaptureHint('Ctrl+M', l10n.model),
+                  CaptureHint('Esc', l10n.close),
                 ],
               ),
             ],
@@ -321,14 +322,12 @@ class _TextReviewPanelState extends State<TextReviewPanel> {
                     crossAxisAlignment: .start,
                     children: [
                       Text(
-                        'Extracted text',
+                        l10n.extractedText,
                         style: theme.textTheme.titleMedium,
                         overflow: .ellipsis,
                       ),
                       Text(
-                        '${_lines.length} '
-                        '${_lines.length == 1 ? 'line' : 'lines'}'
-                        ' · ${_model.product}',
+                        '${l10n.lineCount(count: _lines.length)} · ${_model.product}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -348,12 +347,12 @@ class _TextReviewPanelState extends State<TextReviewPanel> {
         ),
         CaptureIconButton(
           icon: .settings,
-          label: 'Text recognition settings',
+          label: l10n.textRecognitionSettings,
           onPressed: _busy ? null : () => _run(widget.onOpenSettings),
         ),
         CaptureIconButton(
           icon: .close,
-          label: 'Close',
+          label: l10n.close,
           shortcut: 'Esc',
           onPressed: widget.onClose,
         ),
@@ -412,14 +411,14 @@ class _TextReviewPanelState extends State<TextReviewPanel> {
           final count = _text.uncertain.length;
           if (count == 0) return const SizedBox.shrink();
           return Tooltip(
-            message: 'Characters the model was not sure about',
+            message: l10n.charactersTheModelWasNotSureAbout,
             child: ActionChip(
               avatar: Icon(
                 Icons.warning_rounded,
                 size: 18,
                 color: colors.tertiary,
               ),
-              label: Text('$count uncertain'),
+              label: Text(l10n.uncertainCount(count: count)),
               onPressed: () => _selectUncertain(1),
             ),
           );
@@ -427,7 +426,7 @@ class _TextReviewPanelState extends State<TextReviewPanel> {
       ),
       if (widget.models.length > 1)
         CaptureDropdown<TextModel>(
-          label: 'Recognition model',
+          label: l10n.recognitionModel,
           options: {for (final model in widget.models) model: model.product},
           value: _model,
           onChanged: _changeModel,
@@ -436,13 +435,13 @@ class _TextReviewPanelState extends State<TextReviewPanel> {
         const SizedBox.square(dimension: 18, child: LoadingIndicator()),
       const Spacer(),
       CaptureButton(
-        label: _copied ? 'Copied' : 'Copy',
+        label: _copied ? l10n.copied2 : l10n.copy,
         icon: CaptureIcon(_copied ? .check : .copy),
         variant: .tonal,
         onPressed: _busy ? null : _copy,
       ),
       CaptureButton(
-        label: 'Copy & close',
+        label: l10n.copyClose,
         icon: const CaptureIcon(.check),
         onPressed: _busy ? null : () => _copy(close: true),
       ),

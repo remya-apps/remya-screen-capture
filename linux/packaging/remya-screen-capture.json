@@ -32,6 +32,15 @@
       "keywords": ["startup", "fast", "background"]
     },
     {
+      "id": "language",
+      "title": "Language",
+      "keywords": [
+        "translation",
+        "locale",
+        "interface language"
+      ]
+    },
+    {
       "id": "material-theme",
       "title": "Material theme",
       "keywords": []

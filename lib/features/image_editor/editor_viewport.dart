@@ -120,8 +120,8 @@ class _CanvasScrollbarState extends State<_CanvasScrollbar> {
 
         return Semantics(
           label: horizontal
-              ? 'Horizontal image scroll'
-              : 'Vertical image scroll',
+              ? l10n.horizontalImageScroll
+              : l10n.verticalImageScroll,
           value: percentage(widget.offset),
           increasedValue: percentage(widget.offset + step),
           decreasedValue: percentage(widget.offset - step),

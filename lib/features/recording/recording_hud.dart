@@ -10,6 +10,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_color_picker.dart';
 import '../capture_controls/capture_icon.dart';
@@ -29,15 +30,15 @@ const _panelGap = 8.0;
 const _dockDistance = 14.0;
 const _edgeTrigger = 4.0;
 const _recordingOutline = Color(0xfff2b8b5);
-const _markerPresets = {
-  'Red': Color(0xfff44336),
-  'Orange': Color(0xffff9800),
-  'Yellow': Color(0xffffdd33),
-  'Green': Color(0xff4caf50),
-  'Blue': Color(0xff2196f3),
-  'Purple': Color(0xff9c27b0),
-  'Black': Color(0xff121212),
-  'White': Colors.white,
+Map<String, Color> get _markerPresets => {
+  l10n.red: const Color(0xfff44336),
+  l10n.orange: const Color(0xffff9800),
+  l10n.yellow: const Color(0xffffdd33),
+  l10n.green: const Color(0xff4caf50),
+  l10n.blue: const Color(0xff2196f3),
+  l10n.purple: const Color(0xff9c27b0),
+  l10n.black: const Color(0xff121212),
+  l10n.white: Colors.white,
 };
 
 class RecordingHudController extends ChangeNotifier {

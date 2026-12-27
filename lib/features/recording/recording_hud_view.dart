@@ -240,8 +240,7 @@ class _RecordingToolbar extends StatelessWidget {
           Expanded(
             child: CaptureTooltip(
               label:
-                  controller._error?.detail ??
-                  'Drag to move recording controls',
+                  controller._error?.detail ?? l10n.dragToMoveRecordingControls,
               child: MouseRegion(
                 cursor: SystemMouseCursors.grab,
                 child: Listener(
@@ -258,21 +257,22 @@ class _RecordingToolbar extends StatelessWidget {
           ),
           CaptureIconButton(
             icon: paused ? .play : .pause,
-            label: paused ? 'Resume recording' : 'Pause recording',
+            label: paused ? l10n.resumeRecording : l10n.pauseRecording,
             onPressed: controller._busy
                 ? null
                 : () => controller._invoke(
                     controller.onPause,
-                    paused ? 'Resume failed' : 'Pause failed',
+                    paused ? l10n.resumeFailed : l10n.pauseFailed,
                   ),
           ),
           CaptureTooltip(
-            label: 'Stop recording',
+            label: l10n.stopRecording,
             shortcut: 'Super+R',
             child: IconButton.filled(
               onPressed: controller._busy
                   ? null
-                  : () => controller._invoke(controller.onStop, 'Stop failed'),
+                  : () =>
+                        controller._invoke(controller.onStop, l10n.stopFailed),
               style: IconButton.styleFrom(
                 fixedSize: const Size.square(40),
                 minimumSize: Size.zero,
@@ -288,25 +288,25 @@ class _RecordingToolbar extends StatelessWidget {
           const CaptureDivider(),
           CaptureIconButton(
             icon: .laserPointer,
-            label: 'Laser pointer',
+            label: l10n.laserPointer,
             selected: controller._annotation == .laser,
             onPressed: () => controller._toggleTool(.laser),
           ),
           CaptureIconButton(
             icon: .highlighter,
-            label: 'Marker',
+            label: l10n.marker,
             selected: controller._annotation == .marker,
             onPressed: () => controller._toggleTool(.marker),
           ),
           CaptureIconButton(
             icon: .delete,
-            label: 'Clear drawings',
+            label: l10n.clearDrawings,
             shortcut: 'Ctrl+Backspace',
             onPressed: controller._clear,
           ),
           const CaptureDivider(),
           _AudioToggle(
-            label: 'System audio',
+            label: l10n.systemAudio2,
             state: controller.systemAudio(),
             onIcon: .volumeUp,
             offIcon: .volumeOff,
@@ -314,7 +314,7 @@ class _RecordingToolbar extends StatelessWidget {
             onToggle: controller.onSystemAudio,
           ),
           _AudioToggle(
-            label: 'Microphone',
+            label: l10n.microphone,
             state: controller.microphone(),
             onIcon: .mic,
             offIcon: .micOff,
@@ -322,8 +322,9 @@ class _RecordingToolbar extends StatelessWidget {
             onToggle: controller.onMicrophone,
           ),
           _InputStatus(
-            label:
-                'Cursor capture · ${controller.cursor ? 'enabled' : 'disabled'}',
+            label: controller.cursor
+                ? l10n.cursorCaptureOn
+                : l10n.cursorCaptureOff,
             icon: .cursor,
             dimmed: !controller.cursor,
           ),
@@ -392,8 +393,9 @@ class _RecordingStatus extends StatelessWidget {
                   fit: .scaleDown,
                   child: Text(
                     elapsed,
-                    semanticsLabel:
-                        '${paused ? 'Paused' : 'Recording'}, $elapsed elapsed',
+                    semanticsLabel: paused
+                        ? l10n.pausedElapsed(time: elapsed)
+                        : l10n.recordingElapsed(time: elapsed),
                     style: RemyaFonts.of(context).monospace.copyWith(
                       color: paused
                           ? colors.onSecondaryContainer
@@ -432,7 +434,9 @@ class _AudioToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = state.enabled ? onIcon : offIcon;
-    final status = '$label · ${state.enabled ? 'on' : 'off'}';
+    final status = state.enabled
+        ? l10n.inputOn(input: label)
+        : l10n.inputOff(input: label);
     final toggle = onToggle;
     if (!state.available || toggle == null) {
       return _InputStatus(label: status, icon: icon, dimmed: !state.enabled);
@@ -445,7 +449,7 @@ class _AudioToggle extends StatelessWidget {
           ? null
           : () => controller._invoke(
               () => toggle(!state.enabled),
-              'Could not change ${label.toLowerCase()}',
+              l10n.couldNotChangeSetting(setting: label),
             ),
     );
   }
@@ -512,11 +516,11 @@ class _MarkerOptions extends StatelessWidget {
         const CaptureDivider(),
         Expanded(
           child: CaptureSlider(
-            label: 'Marker width',
+            label: l10n.markerWidth,
             value: controller._markerWidth,
             min: 1,
             max: 16,
-            formatValue: (value) => '${value.round()} pixels',
+            formatValue: (value) => l10n.pixelCount(count: value.round()),
             onChanged: controller._setWidth,
           ),
         ),

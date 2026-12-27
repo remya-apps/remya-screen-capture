@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 class ColorAdjustment extends StatelessWidget {
   const ColorAdjustment({
     super.key,
@@ -28,7 +30,7 @@ class ColorAdjustment extends StatelessWidget {
       children: [
         _ChannelSlider(
           label: 'H',
-          name: 'Hue',
+          name: l10n.hue,
           unit: '°',
           max: 360,
           autofocus: true,
@@ -42,7 +44,7 @@ class ColorAdjustment extends StatelessWidget {
         ),
         _ChannelSlider(
           label: 'S',
-          name: 'Saturation',
+          name: l10n.saturation,
           unit: '%',
           max: 100,
           value: value.saturation * 100,
@@ -58,7 +60,7 @@ class ColorAdjustment extends StatelessWidget {
         ),
         _ChannelSlider(
           label: 'L',
-          name: 'Lightness',
+          name: l10n.lightness,
           unit: '%',
           max: 100,
           value: value.lightness * 100,
@@ -260,8 +262,9 @@ class _ChannelSliderState extends State<_ChannelSlider> {
           width: 64,
           height: 32,
           child: Semantics(
-            label:
-                '${widget.name} in ${widget.unit == '°' ? 'degrees' : 'percent'}',
+            label: widget.unit == '°'
+                ? l10n.valueInDegrees(name: widget.name)
+                : l10n.valueInPercent(name: widget.name),
             child: TextField(
               controller: _text,
               focusNode: _field,

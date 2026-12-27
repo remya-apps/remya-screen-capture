@@ -56,7 +56,7 @@ mixin _Eyedropper on State<ImageEditor> {
     } catch (error) {
       if (!mounted) return;
       if (_picking) _endPicking();
-      _notify('Could not read the image colors. $error');
+      _notify(l10n.couldNotReadTheImageColors(error: error));
     }
   }
 
@@ -111,9 +111,9 @@ mixin _Eyedropper on State<ImageEditor> {
     if (value == null || copy == null) return;
     try {
       await copy(value);
-      if (mounted) _notify('Copied $value');
+      if (mounted) _notify(l10n.copied(value: value));
     } catch (error) {
-      if (mounted) _notify('Copy failed. $error');
+      if (mounted) _notify(l10n.copyFailedWithError(error: error));
     }
   }
 
@@ -212,13 +212,13 @@ class _EyedropperHints extends StatelessWidget {
         spacing: 12,
         runSpacing: 6,
         children: [
-          for (final (key, label) in const [
-            ('Click / Enter', 'Apply'),
-            ('Ctrl+C', 'Copy value'),
-            ('F', 'Format'),
-            ('Scroll', 'Zoom'),
-            ('←↑→↓', 'Nudge 1 px'),
-            ('Esc', 'Cancel'),
+          for (final (key, label) in [
+            (l10n.clickEnter, l10n.apply),
+            ('Ctrl+C', l10n.copyValue),
+            ('F', l10n.format),
+            (l10n.scroll, l10n.zoom),
+            ('←↑→↓', l10n.nudge1Px),
+            ('Esc', l10n.cancel),
           ])
             Row(
               mainAxisSize: .min,

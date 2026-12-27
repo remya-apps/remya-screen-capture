@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'capture_buttons.dart';
 import 'capture_swatch.dart';
 
@@ -102,7 +103,7 @@ class _ColorPickerState extends State<_ColorPicker> {
         side: BorderSide(color: colors.surfaceContainerHighest),
       ),
       child: Semantics(
-        label: 'Custom color picker',
+        label: l10n.customColorPicker,
         child: FocusScope(
           autofocus: true,
           onKeyEvent: _onKey,
@@ -131,7 +132,7 @@ class _ColorPickerState extends State<_ColorPicker> {
                     ),
                     Expanded(
                       child: Semantics(
-                        label: 'Six-digit hexadecimal color',
+                        label: l10n.sixDigitHexadecimalColor,
                         child: SizedBox(
                           height: 36,
                           child: TextField(
@@ -173,7 +174,7 @@ class _ColorPickerState extends State<_ColorPicker> {
                     if (widget.onEyedropper != null)
                       CaptureIconButton(
                         icon: .colorize,
-                        label: 'Eyedropper',
+                        label: l10n.eyedropper,
                         shortcut: 'I',
                         onPressed: _pickFromImage,
                       ),
@@ -187,7 +188,7 @@ class _ColorPickerState extends State<_ColorPicker> {
                       crossAxisAlignment: .center,
                       children: [
                         Text(
-                          'Recent',
+                          l10n.recent,
                           style: TextStyle(
                             color: colors.onSurfaceVariant,
                             fontSize: 12,
@@ -205,17 +206,18 @@ class _ColorPickerState extends State<_ColorPicker> {
                       ],
                     ),
                   ),
-                Row(
-                  mainAxisAlignment: .end,
+                Wrap(
+                  alignment: .end,
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
                     CaptureButton(
-                      label: 'Cancel',
+                      label: l10n.cancel,
                       variant: .text,
                       onPressed: () => Navigator.pop(context),
                     ),
                     CaptureButton(
-                      label: 'Done',
+                      label: l10n.done,
                       onPressed: _validHex
                           ? () => Navigator.pop(context, _color.toColor())
                           : null,
@@ -316,7 +318,7 @@ class _HueSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Hue',
+    label: l10n.hue,
     child: SizedBox(
       height: 16,
       child: DecoratedBox(

@@ -42,16 +42,16 @@ class _Transport extends StatelessWidget {
           children: [
             CaptureIconButton(
               icon: .previousFrame,
-              label: 'Previous frame',
+              label: l10n.previousFrame,
               shortcut: '←',
               onPressed: enabled ? () => onStep(false) : null,
             ),
             ValueListenableBuilder(
               valueListenable: playing,
               builder: (context, value, _) => Tooltip(
-                message: value ? 'Pause (Space)' : 'Play (Space)',
+                message: value ? l10n.pauseSpace : l10n.playSpace,
                 child: Semantics(
-                  label: value ? 'Pause' : 'Play',
+                  label: value ? l10n.pause : l10n.play,
                   child: FilledButton(
                     onPressed: enabled ? onPlay : null,
                     style: FilledButton.styleFrom(
@@ -75,7 +75,7 @@ class _Transport extends StatelessWidget {
             ),
             CaptureIconButton(
               icon: .nextFrame,
-              label: 'Next frame',
+              label: l10n.nextFrame,
               shortcut: '→',
               onPressed: enabled ? () => onStep(true) : null,
             ),
@@ -101,7 +101,7 @@ class _Transport extends StatelessWidget {
             _SpeedMenu(speed: speed, onSelected: onSpeed),
             CaptureIconButton(
               icon: muted ? .volumeOff : .volumeUp,
-              label: muted ? 'Unmute preview' : 'Mute preview',
+              label: muted ? l10n.unmutePreview : l10n.mutePreview,
               onPressed: enabled ? onMute : null,
             ),
           ],
@@ -144,7 +144,7 @@ class _SpeedMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return PopupMenuButton<double>(
-      tooltip: 'Playback speed',
+      tooltip: l10n.playbackSpeed,
       initialValue: speed,
       onSelected: onSelected,
       color: colors.surfaceContainerHigh,
@@ -245,16 +245,18 @@ class _Timeline extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Trim ${videoTimecode(range.start, fps)} – '
-                    '${videoTimecode(range.end, fps)} · '
-                    '${videoTimecode(range.end - range.start, fps)}',
+                    l10n.trimRange(
+                      start: videoTimecode(range.start, fps),
+                      end: videoTimecode(range.end, fps),
+                      duration: videoTimecode(range.end - range.start, fps),
+                    ),
                     maxLines: 1,
                     overflow: .ellipsis,
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
                 TextButton.icon(
-                  label: const Text('Reset trim'),
+                  label: Text(l10n.resetTrim),
                   icon: const CaptureIcon(.undo),
                   onPressed:
                       range.start != Duration.zero || range.end != duration
@@ -291,7 +293,7 @@ class _Timeline extends StatelessWidget {
                           bottom: 3,
                           child: Semantics(
                             slider: true,
-                            label: 'Video timeline',
+                            label: l10n.videoTimeline,
                             onIncrease: () {
                               onStartScrub();
                               onScrub(time(x(position.value + frameDuration)));
@@ -509,7 +511,7 @@ class _TrimHandleState extends State<_TrimHandle> {
     final next = _nudgeTime(1);
     return Semantics(
       slider: true,
-      label: widget.start ? 'Trim start' : 'Trim end',
+      label: widget.start ? l10n.trimStart : l10n.trimEnd,
       value: videoTimecode(widget.time, widget.fps),
       increasedValue: next == widget.time
           ? null

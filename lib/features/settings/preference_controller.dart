@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:remya_client/remya_client.dart';
 
+import '../../l10n/l10n.dart';
+
 /// One app preference watched through remyad. Errors keep the last valid
 /// value while the connection recovers.
 class PreferenceController<T> extends ChangeNotifier {
@@ -109,8 +111,7 @@ String describePreferenceError(Object error) {
   // exports one.
   if (text.contains('org.freedesktop.DBus.Error.ServiceUnknown') ||
       text.contains('org.freedesktop.DBus.Error.NameHasNoOwner')) {
-    return 'Remy\'a Core is unavailable. Start remyad to load and change these '
-        'settings.';
+    return l10n.remyaCoreIsUnavailableStartRemyadTo;
   }
   return text;
 }

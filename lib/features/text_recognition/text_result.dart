@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../src/rust_bridge/api.dart' show TextLine;
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_icon.dart';
@@ -11,14 +12,14 @@ import '../capture_controls/capture_labels.dart';
 import '../screenshot/qr_result.dart';
 import 'text_layout.dart';
 
-const layoutSegments = [
-  CaptureSegment(TextLayout.lines, 'Lines', icon: CaptureIcon(.lines)),
+List<CaptureSegment<TextLayout>> get layoutSegments => [
+  CaptureSegment(TextLayout.lines, l10n.lines, icon: const CaptureIcon(.lines)),
   CaptureSegment(
     TextLayout.paragraph,
-    'Paragraph',
-    icon: CaptureIcon(.paragraph),
+    l10n.paragraph,
+    icon: const CaptureIcon(.paragraph),
   ),
-  CaptureSegment(TextLayout.code, 'Code', icon: CaptureIcon(.code)),
+  CaptureSegment(TextLayout.code, l10n.code, icon: const CaptureIcon(.code)),
 ];
 
 /// Result bar shown after extracted text was copied. Changing the layout
@@ -144,7 +145,7 @@ class _TextResultState extends State<TextResult> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final count = '\n'.allMatches(_text).length + 1;
-    final lines = '$count ${count == 1 ? 'line' : 'lines'}';
+    final lines = l10n.lineCount(count: count);
     final error = _copyError;
     final link = _link;
     return MouseRegion(
@@ -195,8 +196,8 @@ class _TextResultState extends State<TextResult> {
                             message: error ?? '',
                             child: Text(
                               error == null
-                                  ? 'Text copied · $lines'
-                                  : 'Text found · Copy failed',
+                                  ? l10n.textCopied(lines: lines)
+                                  : l10n.textFoundCopyFailed,
                               style: theme.textTheme.labelLarge,
                               overflow: .ellipsis,
                             ),
@@ -224,7 +225,7 @@ class _TextResultState extends State<TextResult> {
                     ],
                     if (link != null)
                       CaptureButton(
-                        label: 'Open',
+                        label: l10n.open,
                         variant: .text,
                         icon: const CaptureIcon(.openInNew),
                         onPressed: () {
@@ -233,14 +234,14 @@ class _TextResultState extends State<TextResult> {
                         },
                       ),
                     CaptureButton(
-                      label: 'Edit',
+                      label: l10n.edit,
                       variant: .text,
                       icon: const CaptureIcon(.edit),
                       onPressed: _edit,
                     ),
                     CaptureIconButton(
                       icon: .close,
-                      label: 'Dismiss',
+                      label: l10n.dismiss,
                       shortcut: 'Esc',
                       onPressed: widget.onClose,
                     ),
@@ -269,9 +270,9 @@ class _Hints extends StatelessWidget {
       children: [
         for (final (index, segment) in layoutSegments.indexed)
           CaptureHint('${index + 1}', segment.label),
-        if (link) const CaptureHint('O', 'Open'),
-        const CaptureHint('E', 'Edit'),
-        const CaptureHint('Esc', 'Dismiss'),
+        if (link) CaptureHint('O', l10n.open),
+        CaptureHint('E', l10n.edit),
+        CaptureHint('Esc', l10n.dismiss),
       ],
     ),
   );

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../color_picker/color_data.dart';
 import '../recording/recording_backend.dart';
 import '../screenshot/screenshot_name.dart';
@@ -20,13 +21,12 @@ class StartupSettingsPage extends StatelessWidget {
         child: settingsRows([
           SettingRow(
             id: 'resident-startup',
-            label: const SettingLabel(
-              'Startup mode',
-              description:
-                  'Fast startup keeps Screen Capture ready in the background.',
+            label: SettingLabel(
+              l10n.startupMode,
+              description: l10n.fastStartupKeepsScreenCaptureReadyIn,
             ),
             control: SettingsSegmentedButton<bool>.choices(
-              choices: const {false: 'On demand', true: 'Fast startup'},
+              choices: {false: l10n.onDemand, true: l10n.fastStartup},
               selected: resident,
               onSelected: write,
             ),
@@ -55,16 +55,16 @@ class RecordingSettingsPage extends StatelessWidget {
         padding: .zero,
         child: settingsRows([
           _Switch(
-            title: 'System audio',
-            subtitle: 'Record the default output device',
+            title: l10n.systemAudio2,
+            subtitle: l10n.recordTheDefaultOutputDevice,
             value: options.systemAudio,
             onChanged: write == null
                 ? null
                 : (value) => write(options.copyWith(systemAudio: value)),
           ),
           _Switch(
-            title: 'Microphone',
-            subtitle: 'Record an input device',
+            title: l10n.microphone,
+            subtitle: l10n.recordAnInputDevice,
             value: options.microphone,
             onChanged: write == null
                 ? null
@@ -78,8 +78,8 @@ class RecordingSettingsPage extends StatelessWidget {
                 : (value) => write(options.copyWith(microphoneDevice: value)),
           ),
           _Switch(
-            title: 'Cursor',
-            subtitle: 'Show the pointer in recordings',
+            title: l10n.cursor,
+            subtitle: l10n.showThePointerInRecordings,
             value: options.cursor,
             onChanged: write == null
                 ? null
@@ -116,16 +116,16 @@ class ColorPickerSettingsPage extends StatelessWidget {
       final enabled = preferences.formats;
       return [
         SettingsGroup(
-          title: 'Picking',
+          title: l10n.picking,
           children: [
             _Row(
-              title: 'After picking',
+              title: l10n.afterPicking,
               trailing: SettingsChoice<ColorPickAction>(
-                label: 'After picking',
-                choices: const {
-                  ColorPickAction.copyAndOpen: 'Copy and open panel',
-                  ColorPickAction.copyOnly: 'Copy only',
-                  ColorPickAction.openOnly: 'Open panel without copying',
+                label: l10n.afterPicking,
+                choices: {
+                  ColorPickAction.copyAndOpen: l10n.copyAndOpenPanel,
+                  ColorPickAction.copyOnly: l10n.copyOnly,
+                  ColorPickAction.openOnly: l10n.openPanelWithoutCopying,
                 },
                 selected: preferences.action,
                 onSelected: write == null
@@ -134,9 +134,9 @@ class ColorPickerSettingsPage extends StatelessWidget {
               ),
             ),
             _Row(
-              title: 'Default copy format',
+              title: l10n.defaultCopyFormat,
               trailing: SettingsChoice<ColorFormat>(
-                label: 'Default copy format',
+                label: l10n.defaultCopyFormat,
                 choices: {for (final format in enabled) format: format.label},
                 selected: preferences.defaultFormat,
                 onSelected: write == null
@@ -146,10 +146,10 @@ class ColorPickerSettingsPage extends StatelessWidget {
             ),
             if (enabled.contains(ColorFormat.hex))
               _Row(
-                title: 'HEX case',
+                title: l10n.hexCase,
                 trailing: SettingsChoice<bool>(
-                  label: 'HEX case',
-                  choices: const {true: 'Upper', false: 'Lower'},
+                  label: l10n.hexCase,
+                  choices: {true: l10n.upper, false: l10n.lower},
                   selected: preferences.uppercase,
                   onSelected: write == null
                       ? null
@@ -159,13 +159,13 @@ class ColorPickerSettingsPage extends StatelessWidget {
           ],
         ),
         SettingsGroup(
-          title: 'History',
+          title: l10n.history,
           children: [
             SettingsSliderTile(
-              title: 'History size',
+              title: l10n.historySize,
               detail: preferences.historySize == 0
-                  ? 'Picked colors are not kept'
-                  : 'Keep the last ${preferences.historySize} colors',
+                  ? l10n.pickedColorsAreNotKept
+                  : l10n.keepLastColors(count: preferences.historySize),
               value: preferences.historySize,
               min: 0,
               max: 128,
@@ -177,7 +177,7 @@ class ColorPickerSettingsPage extends StatelessWidget {
           ],
         ),
         SettingsGroup(
-          title: 'Visible formats',
+          title: l10n.visibleFormats,
           children: [
             for (final format in [
               ...enabled,
@@ -281,7 +281,7 @@ class _MicrophoneDeviceState extends State<_MicrophoneDevice> {
         _error = null;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not list input devices.');
+      if (mounted) setState(() => _error = l10n.couldNotListInputDevices);
     }
   }
 
@@ -291,16 +291,16 @@ class _MicrophoneDeviceState extends State<_MicrophoneDevice> {
     return SettingRow(
       id: 'microphone-device',
       label: SettingLabel(
-        'Input device',
-        description: _error ?? 'Used when the microphone is recorded',
+        l10n.inputDevice,
+        description: _error ?? l10n.usedWhenTheMicrophoneIsRecorded,
       ),
       control: SettingsChoice<String>(
-        label: 'Input device',
+        label: l10n.inputDevice,
         choices: {
-          '': 'System default',
+          '': l10n.systemDefault,
           ..._devices,
           if (selected.isNotEmpty && !_devices.containsKey(selected))
-            selected: 'Disconnected device',
+            selected: l10n.disconnectedDevice,
         },
         selected: selected,
         onSelected: widget.onSelected,
@@ -359,19 +359,19 @@ class _FormatRow extends StatelessWidget {
       id: 'format-${format.name}',
       label: SettingLabel(
         format.label,
-        description: shown ? null : 'Hidden from the color panel',
+        description: shown ? null : l10n.hiddenFromTheColorPanel,
       ),
       control: Row(
         mainAxisSize: .min,
         children: [
           if (shown) ...[
             IconButton(
-              tooltip: 'Move ${format.label} up',
+              tooltip: l10n.moveFormatUp(format: format.label),
               onPressed: change == null || index == 0 ? null : () => _move(-1),
               icon: const Icon(Icons.arrow_upward_rounded),
             ),
             IconButton(
-              tooltip: 'Move ${format.label} down',
+              tooltip: l10n.moveFormatDown(format: format.label),
               onPressed: change == null || index == enabled.length - 1
                   ? null
                   : () => _move(1),
@@ -411,7 +411,7 @@ class ScreenshotSettingsPage extends StatelessWidget {
           SettingRow(
             id: 'file-name',
             label: SettingLabel(
-              'File name',
+              l10n.fileName,
               description: screenshotFileName(
                 template,
                 DateTime.now(),
@@ -478,7 +478,7 @@ class _FileNameDialogState extends State<_FileNameDialog> {
       final template = _controller.text;
       final error = fileNameTemplateError(template);
       return AlertDialog(
-        title: const Text('Screenshot file name'),
+        title: Text(l10n.screenshotFileName),
         content: SizedBox(
           width: 480,
           child: Column(
@@ -490,7 +490,7 @@ class _FileNameDialogState extends State<_FileNameDialog> {
                 controller: _controller,
                 autofocus: true,
                 decoration: InputDecoration(
-                  labelText: 'Template',
+                  labelText: l10n.template,
                   errorText: error,
                   helperText: error == null
                       ? screenshotFileName(
@@ -524,15 +524,15 @@ class _FileNameDialogState extends State<_FileNameDialog> {
         actions: [
           TextButton(
             onPressed: () => _controller.text = defaultFileNameTemplate,
-            child: const Text('Reset'),
+            child: Text(l10n.reset),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: error == null ? _submit : null,
-            child: const Text('Save'),
+            child: Text(l10n.save),
           ),
         ],
       );

@@ -100,7 +100,7 @@ mixin _TextCapture on State<CaptureHost> {
     }
     if (!current()) return;
     if (lines.isEmpty) {
-      session.setBusy(false, error: 'No text found');
+      session.setBusy(false, error: l10n.noTextFound);
       return;
     }
     await _endCapture();
@@ -287,7 +287,7 @@ mixin _TextCapture on State<CaptureHost> {
         ),
       );
       await registerFloatRule(
-        title: "Remy'a Extracted Text",
+        title: l10n.remyaExtractedText,
         width: '${TextReviewPanel.size.width}',
         height: '${TextReviewPanel.size.height}',
         output: output.name,

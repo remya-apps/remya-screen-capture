@@ -103,10 +103,11 @@ class _SizeFieldState extends State<_SizeField> {
   }
 
   String _describe(double value) {
-    final prefix = widget.tool != .mosaic
-        ? ''
-        : (widget.style.mosaic == .blur ? 'Radius ' : 'Block ');
-    return '$prefix${value.round()} px';
+    final size = '${value.round()} px';
+    if (widget.tool != .mosaic) return size;
+    return widget.style.mosaic == .blur
+        ? l10n.blurRadius(size: size)
+        : l10n.blockSize(size: size);
   }
 
   @override
@@ -132,7 +133,7 @@ class _SizeFieldState extends State<_SizeField> {
             onPointerUp: (_) => editor._styleGestureRevision = null,
             onPointerCancel: (_) => editor._styleGestureRevision = null,
             child: CaptureSlider(
-              label: 'Size',
+              label: l10n.size,
               value: widget.style.size.clamp(widget.min, widget.max),
               min: widget.min,
               max: widget.max,

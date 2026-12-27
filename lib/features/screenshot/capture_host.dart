@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../capture_windows.dart';
 import '../../hyprland_capture_rendering.dart';
+import '../../l10n/l10n.dart';
 import '../../src/rust_bridge/api.dart' as rust;
 import '../../src/rust_bridge/frb_generated.dart';
 import '../capture_controls/capture_buttons.dart';
@@ -325,7 +326,7 @@ class _CaptureHostState extends State<CaptureHost>
       ]);
     } catch (error) {
       if (!_current(revision)) return;
-      final message = 'Could not start screen capture. ${_message(error)}';
+      final message = l10n.couldNotStartScreenCapture(message: _message(error));
       debugPrint(message);
       try {
         await _endCapture();
@@ -377,14 +378,15 @@ class _CaptureHostState extends State<CaptureHost>
     if (!_current(revision)) return;
     List<PickedColor> history = [];
     String? error = preferences == null
-        ? 'Color picker settings are unavailable. '
-              'Automatic copy and history are paused.'
+        ? l10n.colorPickerSettingsAreUnavailableAutomaticCopy
         : null;
     if (preferences != null && preferences.historySize > 0) {
       try {
         history = await _colors.add(picked, preferences.historySize);
       } catch (exception) {
-        error = 'Could not save the color to history. ${_message(exception)}';
+        error = l10n.couldNotSaveTheColorToHistory(
+          message: _message(exception),
+        );
       }
     }
     if (!_current(revision)) return;
@@ -452,13 +454,13 @@ class _CaptureHostState extends State<CaptureHost>
       final preferences = await _colorPreferences;
       if (!_current(revision)) return;
       if (preferences == null) {
-        session.setBusy(false, error: 'Could not read color picker settings.');
+        session.setBusy(false, error: l10n.couldNotReadColorPickerSettings);
         return;
       }
       final history = await _colors.readHistory(limit: preferences.historySize);
       if (!_current(revision)) return;
       if (history.isEmpty) {
-        session.setBusy(false, error: 'No colors in history yet.');
+        session.setBusy(false, error: l10n.noColorsInHistoryYet);
         return;
       }
       await _endCapture();
@@ -560,7 +562,7 @@ class _CaptureHostState extends State<CaptureHost>
       }
       if (!toast) {
         await registerFloatRule(
-          title: "Remy'a Color Picker",
+          title: l10n.remyaColorPicker,
           width: '640',
           height: '$height',
           output: output.name,
@@ -652,7 +654,7 @@ class _CaptureHostState extends State<CaptureHost>
   String _windowError(CaptureRequest request, Object error) =>
       request.window == null
       ? _message(error)
-      : 'Could not capture the window. Select a window and try again. ${_message(error)}';
+      : l10n.couldNotCaptureTheWindowSelectA(message: _message(error));
 
   Future<void> _back() async {
     final session = _session;
@@ -852,7 +854,7 @@ class _CaptureHostState extends State<CaptureHost>
     final texts = await rust.scanQr(png: png);
     if (!_current(revision)) return;
     if (texts.isEmpty) {
-      session.setBusy(false, error: 'No QR code found');
+      session.setBusy(false, error: l10n.noQrCodeFound);
       return;
     }
     await _endCapture();
@@ -881,7 +883,7 @@ class _CaptureHostState extends State<CaptureHost>
     try {
       await Process.start('xdg-open', [link.toString()], mode: .detached);
     } catch (error) {
-      await _showError('Could not open the link. ${_message(error)}');
+      await _showError(l10n.couldNotOpenTheLink(message: _message(error)));
       return;
     }
     await _quit();
@@ -989,8 +991,8 @@ class _CaptureHostState extends State<CaptureHost>
     }
     final location = await getSaveLocation(
       suggestedName: path?.split('/').last ?? name,
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'PNG image', extensions: ['png']),
+      acceptedTypeGroups: [
+        XTypeGroup(label: l10n.pngImage, extensions: const ['png']),
       ],
       initialDirectory: path == null
           ? await _picturesDirectory()
@@ -1008,16 +1010,16 @@ class _CaptureHostState extends State<CaptureHost>
       final confirm = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Replace this file?'),
+          title: Text(l10n.replaceThisFile),
           content: Text(chosen),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Replace'),
+              child: Text(l10n.replace),
             ),
           ],
         ),
@@ -1077,11 +1079,11 @@ class _CaptureHostState extends State<CaptureHost>
                       spacing: 8,
                       children: [
                         CaptureButton(
-                          label: 'Retry',
+                          label: l10n.retry,
                           onPressed: () => unawaited(_start()),
                         ),
                         CaptureButton(
-                          label: 'Close',
+                          label: l10n.close,
                           variant: .text,
                           icon: const CaptureIcon(.close),
                           onPressed: () => unawaited(_quit()),

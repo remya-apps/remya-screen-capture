@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Edits a rectangle in the local logical pixels of a bounded capture area.
 /// Keep [rect] inside that area and at least [minimumExtent] on both axes.
 class CaptureSelection extends StatefulWidget {
@@ -83,9 +85,12 @@ class _CaptureSelectionState extends State<CaptureSelection> {
             ),
           },
           child: Semantics(
-            label: 'Capture region',
-            value: '${rect.width.round()} by ${rect.height.round()}',
-            hint: 'Use arrow keys to move the selection. Hold Shift to move ten pixels.',
+            label: l10n.captureRegion,
+            value: l10n.sizeSpoken(
+              width: rect.width.round(),
+              height: rect.height.round(),
+            ),
+            hint: l10n.useArrowKeysToMoveTheSelection,
             child: Stack(
               fit: .expand,
               children: [

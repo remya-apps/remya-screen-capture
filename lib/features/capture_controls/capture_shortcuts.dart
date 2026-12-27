@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'capture_labels.dart';
 
 /// A shortcut's label and its keys, in order.
@@ -22,7 +23,7 @@ Future<void> showCaptureShortcuts(
 ) => showDialog<void>(
   context: context,
   builder: (context) => AlertDialog(
-    title: const Text('Keyboard shortcuts'),
+    title: Text(l10n.keyboardShortcuts),
     content: SizedBox(
       width: columns.length * (_columnWidth + _columnGap) - _columnGap,
       child: SingleChildScrollView(
@@ -51,7 +52,7 @@ Future<void> showCaptureShortcuts(
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Close'),
+        child: Text(l10n.close),
       ),
     ],
   ),
@@ -83,7 +84,7 @@ class _Group extends StatelessWidget {
               for (final key in keys)
                 _separators.contains(key)
                     ? Text(
-                        key,
+                        key == 'or' ? l10n.orBetweenKeys : key,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),

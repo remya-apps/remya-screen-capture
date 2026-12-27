@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../../l10n/l10n.dart';
 import '../../process_command.dart';
 
 class VideoMedia {
@@ -309,9 +310,9 @@ class VideoExport {
     final stderr = await errors;
     if (!_cancelled && exit != 0) {
       final detail = stderr.contains('Unknown encoder')
-          ? 'Install an FFmpeg build with the required encoder. $stderr'
+          ? l10n.installFfmpegWithEncoder(error: stderr)
           : stderr;
-      throw StateError('FFmpeg could not export this video. $detail'.trim());
+      throw StateError(l10n.ffmpegCouldNotExport(error: detail).trim());
     }
   }
 }
@@ -320,7 +321,7 @@ Future<void> _setReplacementPermissions(File output, File staged) async {
   const permissionBits = 0xfff;
   const ownerReadWrite = 0x180;
   const timeout = Duration(seconds: 10);
-  const failure = 'Could not set safe permissions. Choose a new path.';
+  final failure = l10n.couldNotSetSafePermissionsChooseA;
   final stagedMode = (await staged.stat()).mode & permissionBits;
   var currentMode = stagedMode;
   final previousType = await FileSystemEntity.type(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_icon.dart';
 
@@ -49,10 +50,11 @@ class _QrResultState extends State<QrResult> {
     final colors = theme.colorScheme;
     final texts = widget.texts;
     final link = texts.length == 1 ? webLink(texts.single) : null;
-    final codes = texts.length == 1 ? 'QR code' : '${texts.length} QR codes';
     final copyError = widget.copyError;
     final title = Text(
-      copyError == null ? '$codes copied' : '$codes found · Copy failed',
+      copyError == null
+          ? l10n.qrCodesCopied(count: texts.length)
+          : l10n.qrCodesFoundCopyFailed(count: texts.length),
       style: theme.textTheme.labelLarge,
       overflow: .ellipsis,
     );
@@ -114,7 +116,7 @@ class _QrResultState extends State<QrResult> {
                 ),
                 if (link != null)
                   CaptureButton(
-                    label: 'Open',
+                    label: l10n.open,
                     variant: .text,
                     icon: const CaptureIcon(.openInNew),
                     onPressed: () {
@@ -124,7 +126,7 @@ class _QrResultState extends State<QrResult> {
                   ),
                 CaptureIconButton(
                   icon: .close,
-                  label: 'Dismiss',
+                  label: l10n.dismiss,
                   onPressed: widget.onClose,
                 ),
               ],

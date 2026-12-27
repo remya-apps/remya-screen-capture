@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_icon.dart';
 
@@ -135,11 +136,11 @@ class _CaptureResultState extends State<CaptureResult> {
     final image = widget.image;
     final path = _path;
     final label = switch ((_copyError, _saveError, path)) {
-      (_, String(), _) => 'Save failed',
-      (String(), _, String()) => 'Saved (copy failed)',
-      (String(), _, _) => 'Copy failed',
-      (_, _, String()) => 'Copied and saved',
-      _ => 'Copied to clipboard',
+      (_, String(), _) => l10n.saveFailed,
+      (String(), _, String()) => l10n.savedCopyFailed,
+      (String(), _, _) => l10n.copyFailed,
+      (_, _, String()) => l10n.copiedAndSaved,
+      _ => l10n.copiedToClipboard,
     };
     final size = 'PNG (${image.width} × ${image.height})';
     final details = path == null ? size : '$size, $path';
@@ -159,8 +160,10 @@ class _CaptureResultState extends State<CaptureResult> {
               children: [
                 Tooltip(
                   message: [
-                    if (_copyError case final error?) 'Copy failed ($error)',
-                    if (_saveError case final error?) 'Save failed ($error)',
+                    if (_copyError case final error?)
+                      l10n.copyFailedBecause(error: error),
+                    if (_saveError case final error?)
+                      l10n.saveFailedBecause(error: error),
                   ].join('\n'),
                   child: Text(
                     label,
@@ -183,24 +186,24 @@ class _CaptureResultState extends State<CaptureResult> {
           if (_copyError != null)
             CaptureIconButton(
               icon: .copy,
-              label: 'Retry copy',
+              label: l10n.retryCopy,
               onPressed: _busy ? null : _retryCopy,
             ),
           CaptureButton(
-            label: 'Edit',
+            label: l10n.edit,
             icon: const CaptureIcon(.edit),
             variant: .tonal,
             onPressed: _busy ? null : () => _leave(widget.onEdit),
           ),
           if (path == null)
             CaptureButton(
-              label: _saveError == null ? 'Save' : 'Retry save',
+              label: _saveError == null ? l10n.save : l10n.retrySave,
               icon: const CaptureIcon(.save),
               onPressed: _busy ? null : _save,
             ),
           CaptureIconButton(
             icon: .close,
-            label: 'Dismiss',
+            label: l10n.dismiss,
             onPressed: _busy ? null : () => _leave(widget.onClose),
           ),
         ],

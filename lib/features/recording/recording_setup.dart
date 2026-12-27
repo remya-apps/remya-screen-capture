@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_icon.dart';
 import '../capture_controls/capture_labels.dart';
@@ -303,26 +304,26 @@ class _SetupControls extends StatelessWidget {
           children: [
             if (options case final options?) ...[
               CaptureToggleChip(
-                label: 'System audio',
+                label: l10n.systemAudio2,
                 selected: options.systemAudio,
                 icon: CaptureIcon(options.systemAudio ? .volumeUp : .volumeOff),
                 onChanged: (value) =>
                     onOptions(options.copyWith(systemAudio: value)),
               ),
               CaptureSplitToggle(
-                label: 'Microphone',
+                label: l10n.microphone,
                 selected: options.microphone,
                 icon: CaptureIcon(options.microphone ? .mic : .micOff),
                 onChanged: (value) =>
                     onOptions(options.copyWith(microphone: value)),
-                menuLabel: 'Input device',
+                menuLabel: l10n.inputDevice,
                 options: {
-                  '': 'System default',
+                  '': l10n.systemDefault,
                   ...microphones,
                   if (options.microphoneDevice case final device
                       when device.isNotEmpty &&
                           !microphones.containsKey(device))
-                    device: 'Disconnected device',
+                    device: l10n.disconnectedDevice,
                 },
                 value: options.microphoneDevice,
                 // Picking a device also records it.
@@ -331,7 +332,7 @@ class _SetupControls extends StatelessWidget {
                 ),
               ),
               CaptureToggleChip(
-                label: 'Show cursor',
+                label: l10n.showCursor,
                 selected: options.cursor,
                 icon: const CaptureIcon(.cursor),
                 onChanged: (value) =>
@@ -344,36 +345,34 @@ class _SetupControls extends StatelessWidget {
             ] else
               Semantics(
                 liveRegion: true,
-                child: const Text('Loading recording settings…'),
+                child: Text(l10n.loadingRecordingSettings),
               ),
             CaptureButton(
-              label: 'Cancel',
+              label: l10n.cancel,
               icon: const CaptureIcon(.close),
               variant: .text,
               onPressed: onCancel,
             ),
             CaptureButton(
-              label: 'Record',
+              label: l10n.record,
               icon: const CaptureIcon(.record),
               onPressed: onStart,
             ),
           ],
         ),
       ),
-      const Wrap(
+      Wrap(
         alignment: .center,
         spacing: 12,
         runSpacing: 4,
         children: [
-          _SetupHint('Enter', 'Start'),
-          _SetupHint('Esc', 'Cancel'),
-          _SetupHint('Shift', 'Keep ratio'),
+          _SetupHint('Enter', l10n.start),
+          _SetupHint('Esc', l10n.cancel),
+          _SetupHint('Shift', l10n.keepRatio),
         ],
       ),
       if (options?.cursor == false)
-        const CaptureTooltipLabel(
-          'A display that cannot use a hardware cursor can still show it.',
-        ),
+        CaptureTooltipLabel(l10n.aDisplayThatCannotUseAHardware),
       if (optionsError case final error?)
         Semantics(
           liveRegion: true,
@@ -385,7 +384,7 @@ class _SetupControls extends StatelessWidget {
               children: [
                 Text(error),
                 CaptureButton(
-                  label: 'Retry settings',
+                  label: l10n.retrySettings,
                   variant: .text,
                   onPressed: onRetryOptions,
                 ),
@@ -498,7 +497,7 @@ class _CountdownState extends State<_Countdown>
             ),
           ),
           CaptureTooltipLabel(
-            'Recording starts in $remaining s',
+            l10n.recordingStartsIn(seconds: remaining),
             shortcut: 'Esc',
           ),
         ],

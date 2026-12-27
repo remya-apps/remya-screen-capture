@@ -62,3 +62,6 @@ __pycache__/
 
 # Showcase scratch output
 /showcase/out/
+
+# Generated from lib/l10n/*.arb
+/lib/l10n/generated/

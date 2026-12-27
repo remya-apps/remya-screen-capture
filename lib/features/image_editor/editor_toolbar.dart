@@ -51,7 +51,7 @@ class _EditorAppBar extends StatelessWidget {
                         children: [
                           CaptureIconButton(
                             icon: .zoomOut,
-                            label: 'Zoom out',
+                            label: l10n.zoomOut,
                             shortcut: 'Ctrl+-',
                             onPressed: () => editor._setZoom(
                               view,
@@ -69,7 +69,7 @@ class _EditorAppBar extends StatelessWidget {
                           ),
                           CaptureIconButton(
                             icon: .zoomIn,
-                            label: 'Zoom in',
+                            label: l10n.zoomIn,
                             shortcut: 'Ctrl++',
                             onPressed: () => editor._setZoom(
                               view,
@@ -79,7 +79,7 @@ class _EditorAppBar extends StatelessWidget {
                           ),
                           CaptureIconButton(
                             icon: .fitScreen,
-                            label: 'Fit to window',
+                            label: l10n.fitToWindow,
                             shortcut: 'Ctrl+0',
                             onPressed: editor._fit,
                           ),
@@ -92,13 +92,13 @@ class _EditorAppBar extends StatelessWidget {
                     ),
                   CaptureIconButton(
                     icon: .undo,
-                    label: 'Undo',
+                    label: l10n.undo,
                     shortcut: 'Ctrl+Z',
                     onPressed: editor._canUndo ? () => editor._step(-1) : null,
                   ),
                   CaptureIconButton(
                     icon: .redo,
-                    label: 'Redo',
+                    label: l10n.redo,
                     shortcut: 'Ctrl+Y',
                     onPressed: editor._canRedo ? () => editor._step(1) : null,
                   ),
@@ -106,7 +106,7 @@ class _EditorAppBar extends StatelessWidget {
                   if (compact) ...[
                     CaptureIconButton(
                       icon: .copy,
-                      label: 'Copy',
+                      label: l10n.copy,
                       shortcut: 'Ctrl+C',
                       onPressed: editor._busy
                           ? null
@@ -114,7 +114,7 @@ class _EditorAppBar extends StatelessWidget {
                     ),
                     CaptureIconButton(
                       icon: .save,
-                      label: 'Save',
+                      label: l10n.save,
                       shortcut: 'Ctrl+S',
                       onPressed: editor._busy
                           ? null
@@ -122,7 +122,7 @@ class _EditorAppBar extends StatelessWidget {
                     ),
                   ] else ...[
                     CaptureButton(
-                      label: 'Copy',
+                      label: l10n.copy,
                       icon: const CaptureIcon(.copy),
                       variant: .tonal,
                       onPressed: editor._busy
@@ -130,7 +130,7 @@ class _EditorAppBar extends StatelessWidget {
                           : () => editor._export(copy: true),
                     ),
                     CaptureButton(
-                      label: 'Save',
+                      label: l10n.save,
                       icon: const CaptureIcon(.save),
                       onPressed: editor._busy
                           ? null
@@ -141,7 +141,7 @@ class _EditorAppBar extends StatelessWidget {
                   if (tiny) const Spacer(),
                   CaptureIconButton(
                     icon: .close,
-                    label: 'Close',
+                    label: l10n.close,
                     shortcut: 'Esc',
                     onPressed: editor._busy ? null : editor._close,
                   ),
@@ -201,7 +201,11 @@ class _EditorTitle extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               Text(
-                '${size.width.round()} × ${size.height.round()}${edited ? ' · Edited' : ''}',
+                edited
+                    ? l10n.sizeEdited(
+                        size: '${size.width.round()} × ${size.height.round()}',
+                      )
+                    : '${size.width.round()} × ${size.height.round()}',
                 maxLines: 1,
                 overflow: .ellipsis,
                 style: Theme.of(context).textTheme.bodySmall
@@ -227,27 +231,24 @@ class _EditorMenu extends StatelessWidget {
         onPressed: editor._busy
             ? null
             : () => editor._export(copy: false, saveAs: true),
-        child: const Text('Save as…'),
+        child: Text(l10n.saveAs),
       ),
-      MenuItemButton(
-        onPressed: editor._fit,
-        child: const Text('Fit to window'),
-      ),
+      MenuItemButton(onPressed: editor._fit, child: Text(l10n.fitToWindow)),
       MenuItemButton(
         onPressed: () => editor._actualSize(View.of(context).devicePixelRatio),
-        child: const Text('Actual size'),
+        child: Text(l10n.actualSize),
       ),
       MenuItemButton(
         onPressed: editor._selection == null ? null : editor._duplicate,
-        child: const Text('Duplicate selected object'),
+        child: Text(l10n.duplicateSelectedObject),
       ),
       MenuItemButton(
         onPressed: editor._selection == null ? null : editor._remove,
-        child: const Text('Delete selected object'),
+        child: Text(l10n.deleteSelectedObject),
       ),
       MenuItemButton(
         onPressed: () => _showShortcuts(context),
-        child: const Text('Keyboard shortcuts'),
+        child: Text(l10n.keyboardShortcuts),
       ),
       MenuItemButton(
         onPressed: () async {
@@ -255,16 +256,16 @@ class _EditorMenu extends StatelessWidget {
             await openCaptureSettings();
           } catch (error) {
             if (editor.mounted) {
-              editor._notify('Could not open settings. $error');
+              editor._notify(l10n.couldNotOpenSettings(error: error));
             }
           }
         },
-        child: const Text('Settings'),
+        child: Text(l10n.settings),
       ),
     ],
     builder: (context, menu, child) => CaptureIconButton(
       icon: .more,
-      label: 'More actions',
+      label: l10n.moreActions,
       onPressed: () => menu.isOpen ? menu.close() : menu.open(),
     ),
   );
@@ -353,7 +354,7 @@ class _ToolOptions extends StatelessWidget {
         ),
         CaptureIconButton(
           icon: .colorize,
-          label: 'Eyedropper',
+          label: l10n.eyedropper,
           shortcut: 'I',
           selected: editor._picking,
           onPressed: editor._picking
@@ -373,9 +374,17 @@ class _ToolOptions extends StatelessWidget {
       _ => null,
     };
     final corners = CaptureSegmentedControl<bool>(
-      segments: const [
-        CaptureSegment(false, 'Square', icon: CaptureSquareCornerIcon()),
-        CaptureSegment(true, 'Rounded', icon: CaptureIcon(.roundedCorner)),
+      segments: [
+        CaptureSegment(
+          false,
+          l10n.square,
+          icon: const CaptureSquareCornerIcon(),
+        ),
+        CaptureSegment(
+          true,
+          l10n.rounded,
+          icon: const CaptureIcon(.roundedCorner),
+        ),
       ],
       value: style.rounded,
       onChanged: (value) => change(style.copyWith(rounded: value)),
@@ -383,18 +392,26 @@ class _ToolOptions extends StatelessWidget {
     final modes = <Widget>[
       if (tool == .mosaic) ...[
         CaptureSegmentedControl<_Mosaic>(
-          segments: const [
-            CaptureSegment(.pixelate, 'Pixelate', icon: CaptureIcon(.pixelate)),
-            CaptureSegment(.blur, 'Blur', icon: CaptureIcon(.mosaic)),
+          segments: [
+            CaptureSegment(
+              .pixelate,
+              l10n.pixelate,
+              icon: const CaptureIcon(.pixelate),
+            ),
+            CaptureSegment(.blur, l10n.blur, icon: const CaptureIcon(.mosaic)),
           ],
           value: style.mosaic,
           onChanged: (value) => change(style.copyWith(mosaic: value)),
         ),
         const CaptureDivider(),
         CaptureSegmentedControl<bool>(
-          segments: const [
-            CaptureSegment(true, 'Brush', icon: CaptureIcon(.brush)),
-            CaptureSegment(false, 'Area', icon: CaptureIcon(.rectangle)),
+          segments: [
+            CaptureSegment(true, l10n.brush, icon: const CaptureIcon(.brush)),
+            CaptureSegment(
+              false,
+              l10n.area,
+              icon: const CaptureIcon(.rectangle),
+            ),
           ],
           value: style.brush,
           onChanged: canChangeMask
@@ -404,9 +421,17 @@ class _ToolOptions extends StatelessWidget {
       ],
       if (tool.isShape)
         CaptureSegmentedControl<bool>(
-          segments: const [
-            CaptureSegment(false, 'Border', icon: CaptureIcon(.rectangle)),
-            CaptureSegment(true, 'Fill', icon: CaptureIcon(.filledSquare)),
+          segments: [
+            CaptureSegment(
+              false,
+              l10n.border,
+              icon: const CaptureIcon(.rectangle),
+            ),
+            CaptureSegment(
+              true,
+              l10n.fill,
+              icon: const CaptureIcon(.filledSquare),
+            ),
           ],
           value: style.fill,
           onChanged: (value) => change(style.copyWith(fill: value)),
@@ -415,10 +440,18 @@ class _ToolOptions extends StatelessWidget {
       if (tool == .spotlight) corners,
       if (tool.isLine)
         CaptureSegmentedControl<_LineEnds>(
-          segments: const [
-            CaptureSegment(.line, 'Line', icon: CaptureIcon(.line)),
-            CaptureSegment(.arrow, 'Arrow', icon: CaptureIcon(.arrowRight)),
-            CaptureSegment(.double, 'Double', icon: CaptureIcon(.arrowRange)),
+          segments: [
+            CaptureSegment(.line, l10n.line, icon: const CaptureIcon(.line)),
+            CaptureSegment(
+              .arrow,
+              l10n.arrow,
+              icon: const CaptureIcon(.arrowRight),
+            ),
+            CaptureSegment(
+              .double,
+              l10n.double,
+              icon: const CaptureIcon(.arrowRange),
+            ),
           ],
           value: style.ends,
           onChanged: (value) => change(style.copyWith(ends: value)),
@@ -431,11 +464,11 @@ class _ToolOptions extends StatelessWidget {
           ),
           child: Padding(
             padding: const .symmetric(horizontal: 12, vertical: 8),
-            child: Text('Next  ${editor._nextCounter}'),
+            child: Text(l10n.nextCounter(number: editor._nextCounter)),
           ),
         ),
         CaptureButton(
-          label: 'Reset',
+          label: l10n.reset,
           icon: const CaptureIcon(.undo),
           variant: .text,
           onPressed: editor._resetCounter,
@@ -454,13 +487,13 @@ class _ToolOptions extends StatelessWidget {
         CaptureSizeBadge(editor._crop!.size),
         const CaptureDivider(),
         CaptureButton(
-          label: 'Cancel',
+          label: l10n.cancel,
           icon: const CaptureIcon(.close),
           variant: .text,
           onPressed: () => editor._selectTool(.move),
         ),
         CaptureButton(
-          label: 'Apply',
+          label: l10n.apply,
           icon: const CaptureIcon(.check),
           onPressed: editor._applyCrop,
         ),
@@ -526,7 +559,7 @@ class _TextOptions extends StatelessWidget {
     spacing: 4,
     children: [
       Semantics(
-        label: 'Font',
+        label: l10n.font,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 200),
           child: CaptureButton(
@@ -538,7 +571,7 @@ class _TextOptions extends StatelessWidget {
         ),
       ),
       CaptureDropdown<double>(
-        label: 'Font size',
+        label: l10n.fontSize,
         options: {
           for (final size in <double>{
             10,
@@ -564,20 +597,20 @@ class _TextOptions extends StatelessWidget {
       const CaptureDivider(),
       CaptureIconButton(
         icon: .bold,
-        label: 'Bold',
+        label: l10n.bold,
         selected: style.bold,
         onPressed: () => editor._changeStyle(style.copyWith(bold: !style.bold)),
       ),
       CaptureIconButton(
         icon: .italic,
-        label: 'Italic',
+        label: l10n.italic,
         selected: style.italic,
         onPressed: () =>
             editor._changeStyle(style.copyWith(italic: !style.italic)),
       ),
       CaptureIconButton(
         icon: .underline,
-        label: 'Underline',
+        label: l10n.underline,
         selected: style.underline,
         onPressed: () =>
             editor._changeStyle(style.copyWith(underline: !style.underline)),
@@ -610,7 +643,7 @@ class _EditorStatus extends StatelessWidget {
               Expanded(
                 child: Text(
                   editor._picking
-                      ? 'Eyedropper — Click to apply the color, then return to ${editor._tool.label}'
+                      ? l10n.eyedropperHint(tool: editor._tool.label)
                       : '${editor._tool.label} — ${editor._tool.hint}',
                   overflow: .ellipsis,
                   style: style,
@@ -638,11 +671,11 @@ class _EditorStatus extends StatelessWidget {
                   );
                 },
               ),
-              Text('$count ${count == 1 ? 'object' : 'objects'}', style: style),
+              Text(l10n.objectCount(count: count), style: style),
               TextButton.icon(
                 onPressed: () => _showShortcuts(context),
                 icon: const CaptureIcon(.keyboard),
-                label: const Text('Shortcuts'),
+                label: Text(l10n.shortcuts),
                 style: TextButton.styleFrom(
                   textStyle: style,
                   foregroundColor: colors.onSurfaceVariant,
@@ -664,7 +697,7 @@ Future<void> _showShortcuts(BuildContext context) =>
     showCaptureShortcuts(context, [
       [
         (
-          'Tools',
+          l10n.tools,
           [
             for (final tool in _Tool.values) (tool.label, [tool.shortcut]),
           ],
@@ -672,37 +705,37 @@ Future<void> _showShortcuts(BuildContext context) =>
       ],
       [
         (
-          'Edit',
+          l10n.edit,
           [
-            ('Undo', ['Ctrl', 'Z']),
-            ('Redo', ['Ctrl', 'Y']),
-            ('Delete object', ['Del']),
-            ('Duplicate', ['Ctrl', 'D']),
-            ('Copy image', ['Ctrl', 'C']),
-            ('Save', ['Ctrl', 'S']),
-            ('Save as…', ['Ctrl', 'Shift', 'S']),
-            ('Close', ['Esc']),
+            (l10n.undo, ['Ctrl', 'Z']),
+            (l10n.redo, ['Ctrl', 'Y']),
+            (l10n.deleteObject, ['Del']),
+            (l10n.duplicate, ['Ctrl', 'D']),
+            (l10n.copyImage, ['Ctrl', 'C']),
+            (l10n.save, ['Ctrl', 'S']),
+            (l10n.saveAs, ['Ctrl', 'Shift', 'S']),
+            (l10n.close, ['Esc']),
           ],
         ),
       ],
       [
         (
-          'View',
+          l10n.view,
           [
-            ('Zoom in / out', ['Ctrl', '+', '−']),
-            ('Fit to window', ['Ctrl', '0']),
-            ('Actual size', ['Ctrl', '1']),
-            ('Pan', ['Space', 'Drag']),
-            ('Constrain angle / ratio', ['Shift']),
+            (l10n.zoomInOut, ['Ctrl', '+', '−']),
+            (l10n.fitToWindow, ['Ctrl', '0']),
+            (l10n.actualSize, ['Ctrl', '1']),
+            (l10n.pan, ['Space', l10n.drag]),
+            (l10n.constrainAngleRatio, ['Shift']),
           ],
         ),
         (
-          'Style',
+          l10n.style,
           [
-            ('Eyedropper', ['I']),
-            ('Stroke size', ['[', ']']),
-            ('Brush size', ['Alt', 'Right drag']),
-            ('Preset color', ['1', '…', '8']),
+            (l10n.eyedropper, ['I']),
+            (l10n.strokeSize, ['[', ']']),
+            (l10n.brushSize, ['Alt', l10n.rightDrag]),
+            (l10n.presetColor, ['1', '…', '8']),
           ],
         ),
       ],

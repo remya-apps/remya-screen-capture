@@ -1,23 +1,23 @@
 {
   "lib/features/color_picker/color_result_panel.dart": {
     "reason": "The panel and its private controls present a single picked color and its history, sharing the same focus, selection and color-format state.",
-    "sha256": "9d019d6e1eb7fd4f676ec8ba06aa043a5083ab3a007045d5419b0899b84f7874"
+    "sha256": "461e196f6c4f622bff002ccaa6365d3f4d854a7bbfa92a6e309c1ee4a1f3362d"
   },
   "lib/features/image_editor/image_editor.dart": {
     "reason": "The editor state coordinates document history, export, shortcuts, and pointer gestures across the editor parts.",
-    "sha256": "fb3d2b311e33e725cacf6f525af44f099c16b50f5eaef4fffe5ea20faf55721a"
+    "sha256": "479269bfd7d2d8268a204903bc3c71f2f0d8de481ce6f649c26e3980181c314d"
   },
   "lib/features/screenshot/capture_host.dart": {
     "reason": "The screenshot host owns the capture session and native window lifecycles. Direct and interactive screenshots share startup, result delivery, error recovery, and cleanup.",
-    "sha256": "565320dd84f0e334e7a5adb96822eae269bf44477283eb6767c7cb5bbce4892f"
+    "sha256": "b313db7de71b547e34c715231c435543d1dd027215cb3daed4819d1da1150c4d"
   },
   "lib/features/screenshot/capture_overlay.dart": {
     "reason": "The overlay and its private widgets share one layout and pointer coordinate system for drawing, measuring and editing the screenshot selection.",
-    "sha256": "84e1260863dbdee8b9e3f9cca51a5fa4c1c68c3944e5f7d03ed6f4f34b817bf0"
+    "sha256": "f9bc431b0eba58bb3851f6319f01af304c0da9d1a2b016586e50d147ec576a8b"
   },
   "lib/features/video_editor/video_editor.dart": {
     "reason": "The editor owns the player, trim selection and export lifecycle shared with the existing timeline and export-panel parts.",
-    "sha256": "9f886924ee17b354bedca1eb11eda4a3750112629e21eecd92b59dca68c5a2db"
+    "sha256": "95afc38ee92e172b0c1c7cf355000630d99d83b127c974f2430f42f9f936b024"
   },
   "lib/src/rust/capture/src/frb_generated.rs": {
     "reason": "Generated flutter_rust_bridge Rust glue",
@@ -29,7 +29,7 @@
   },
   "test/image_editor_test.dart": {
     "reason": "Editor interaction tests share one image fixture and gesture helpers.",
-    "sha256": "177160ec7779d4d9a84ef079f91add272a99542209817ea5ce8387c0efd9346a"
+    "sha256": "f07c85b150caf4d396fad2b279216b9619aa41aed43f5db5d62fa4b84b1da198"
   },
   "test/screenshot_overlay_test.dart": {
     "reason": "The overlay tests for every capture mode share one frozen output and overlay harness.",

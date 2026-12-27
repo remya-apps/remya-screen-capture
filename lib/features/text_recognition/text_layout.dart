@@ -1,15 +1,18 @@
 import 'dart:math' as math;
 
+import '../../l10n/l10n.dart';
 import '../../src/rust_bridge/api.dart' show TextLine;
 
 enum TextLayout {
-  lines('Lines'),
-  paragraph('Paragraph'),
-  code('Code');
+  lines,
+  paragraph,
+  code;
 
-  const TextLayout(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    .lines => l10n.lines,
+    .paragraph => l10n.paragraph,
+    .code => l10n.code,
+  };
 }
 
 /// Recognized lines arranged as plain text.

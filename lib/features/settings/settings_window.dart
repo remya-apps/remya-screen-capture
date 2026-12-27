@@ -4,9 +4,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
+import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
 import '../../app.dart';
+import '../../l10n/l10n.dart';
 import '../color_picker/color_data.dart';
 import '../recording/recording_backend.dart';
 import '../screenshot/screenshot_name.dart';
@@ -19,34 +21,35 @@ import 'startup_mode.dart';
 import 'text_settings_page.dart';
 
 /// App-owned pages from linux/packaging/remya-screen-capture.json.
-const settingsPages = [
+List<({RemyaSettingsCategory category, IconData icon, String id, String title})>
+get settingsPages => [
   (
     id: 'recording',
-    title: 'Recording',
+    title: l10n.recording,
     icon: Icons.videocam_rounded,
     category: RemyaSettingsCategory.system,
   ),
   (
     id: 'color-picker',
-    title: 'Color picker',
+    title: l10n.colorPicker,
     icon: Icons.colorize_rounded,
     category: RemyaSettingsCategory.system,
   ),
   (
     id: 'text-recognition',
-    title: 'Text recognition',
+    title: l10n.textRecognition,
     icon: Icons.document_scanner_rounded,
     category: RemyaSettingsCategory.system,
   ),
   (
     id: 'screenshot',
-    title: 'Screenshots',
+    title: l10n.screenshots,
     icon: Icons.screenshot_monitor_rounded,
     category: RemyaSettingsCategory.system,
   ),
   (
     id: 'startup',
-    title: 'Startup',
+    title: l10n.startup,
     icon: Icons.bolt_rounded,
     category: RemyaSettingsCategory.system,
   ),
@@ -66,8 +69,11 @@ class ScreenCaptureSettingsApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: themeController,
     builder: (context, _) => MaterialApp(
-      title: 'Remy\'a Screen Capture Settings',
+      title: l10n.remyaScreenCaptureSettings,
       debugShowCheckedModeBanner: false,
+      locale: remyaLocale,
+      supportedLocales: remyaSupportedLocales,
+      localizationsDelegates: remyaLocalizationsDelegates,
       theme: remyaCaptureTheme(.light),
       darkTheme: remyaCaptureTheme(.dark),
       themeMode: themeController.theme.mode,
@@ -75,7 +81,7 @@ class ScreenCaptureSettingsApp extends StatelessWidget {
         children: [
           RemyaTitleBar(
             icon: Image.asset('assets/icons/app_icon.png'),
-            title: '$_appName Settings',
+            title: l10n.appSettings(app: _appName),
             onClose: () => unawaited(_window.invokeMethod('close')),
             dragArea: (child) => Listener(
               behavior: .opaque,
@@ -240,17 +246,18 @@ class _SettingsWindowState extends State<SettingsWindow> {
               },
             ),
           remyaMaterialThemePage(client: _client),
+          remyaLanguagePage(client: _client),
         ],
         footerPages: [
           RemyaSettingsPage(
             id: 'about',
-            title: 'About',
+            title: l10n.about,
             icon: Icons.info_outline_rounded,
             tabs: false,
             children: [
               RemyaSettingsPage(
                 id: 'about',
-                title: 'About',
+                title: l10n.about,
                 icon: Icons.info_outline_rounded,
                 builder: (_) => _About(
                   version: _version,
@@ -259,7 +266,7 @@ class _SettingsWindowState extends State<SettingsWindow> {
               ),
               RemyaSettingsPage(
                 id: 'licenses',
-                title: 'Third-party licenses',
+                title: l10n.thirdPartyLicenses,
                 icon: Icons.description_outlined,
                 fill: true,
                 builder: (_) => const RemyaLicensesView(),
@@ -287,7 +294,7 @@ class _About extends StatelessWidget {
         builder: (context, snapshot) => RemyaAboutHeader(
           icon: Image.asset(
             'assets/icons/app_icon.png',
-            semanticLabel: '$_appName icon',
+            semanticLabel: l10n.appIcon(app: _appName),
           ),
           name: _appName,
           version: snapshot.data,

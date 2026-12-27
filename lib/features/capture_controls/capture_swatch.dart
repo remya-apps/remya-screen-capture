@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'capture_icon.dart';
 import 'capture_labels.dart';
 
@@ -7,7 +8,7 @@ class CaptureSwatch extends StatelessWidget {
   const CaptureSwatch({
     super.key,
     required Color this.color,
-    required this.label,
+    required String this.label,
     required this.selected,
     required this.onPressed,
   });
@@ -15,13 +16,14 @@ class CaptureSwatch extends StatelessWidget {
   const CaptureSwatch.custom({
     super.key,
     this.color,
-    this.label = 'Custom color',
     required this.selected,
     required this.onPressed,
-  });
+  }) : label = null;
 
   final Color? color;
-  final String label;
+
+  /// Null for a custom color.
+  final String? label;
   final bool selected;
   final VoidCallback? onPressed;
 
@@ -29,7 +31,7 @@ class CaptureSwatch extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return CaptureTooltip(
-      label: label,
+      label: label ?? l10n.customColor,
       child: Semantics(
         selected: selected,
         child: OutlinedButton(

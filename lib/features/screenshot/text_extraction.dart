@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_icon.dart';
 import 'capture_session.dart';
@@ -29,11 +30,11 @@ class TextExtractionStatus extends StatelessWidget {
           const SizedBox(width: 4),
           const SizedBox.square(dimension: 20, child: LoadingIndicator()),
           Text(
-            'Recognizing text…',
+            l10n.recognizingText,
             style: Theme.of(context).textTheme.labelLarge,
           ),
           CaptureButton(
-            label: 'Cancel',
+            label: l10n.cancel,
             variant: .text,
             icon: const CaptureIcon(.close),
             onPressed: onCancel,
@@ -85,17 +86,22 @@ class _ModelPrompt extends StatelessWidget {
                 Expanded(
                   child: Text(
                     progress == null
-                        ? 'Download the text recognition model?'
-                        : 'Downloading ${model.product} · '
-                              '${(progress * 100).floor()}%',
+                        ? l10n.downloadTheTextRecognitionModel
+                        : l10n.downloadingProgress(
+                            model: model.product,
+                            percent: '${(progress * 100).floor()}%',
+                          ),
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
               ],
             ),
             Text(
-              '${model.product} · ${model.size} · ${model.languages}. '
-              'Recognition runs on this computer; images never leave it.',
+              l10n.modelDetails(
+                model: model.product,
+                size: model.size,
+                languages: model.languages,
+              ),
               style: theme.textTheme.bodySmall,
             ),
             if (progress != null) LinearProgressIndicator(value: progress),
@@ -114,19 +120,19 @@ class _ModelPrompt extends StatelessWidget {
                 spacing: 8,
                 children: [
                   CaptureButton(
-                    label: 'Cancel',
+                    label: l10n.cancel,
                     variant: .text,
                     onPressed: onCancel,
                   ),
                   if (progress == null) ...[
                     CaptureButton(
-                      label: 'Other models',
+                      label: l10n.otherModels,
                       variant: .text,
                       icon: const CaptureIcon(.settings),
                       onPressed: onSettings,
                     ),
                     CaptureButton(
-                      label: error == null ? 'Download' : 'Retry',
+                      label: error == null ? l10n.download : l10n.retry,
                       icon: const CaptureIcon(.save),
                       onPressed: onDownload,
                     ),

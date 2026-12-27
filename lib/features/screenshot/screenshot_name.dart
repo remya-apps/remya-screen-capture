@@ -1,27 +1,29 @@
 import 'package:remya_client/remya_client.dart';
 
+import '../../l10n/l10n.dart';
+
 const screenshotPreferencesKey = 'screenshot';
 const defaultFileNameTemplate = 'Screenshot_{date}_{time}';
 
 /// Placeholders a file name template may use, with their descriptions.
-const fileNameVariables = {
-  '{date}': 'Date (2026-12-07)',
-  '{time}': 'Time (14-30-05)',
-  '{year}': 'Year',
-  '{month}': 'Month (01-12)',
-  '{day}': 'Day (01-31)',
-  '{hour}': 'Hour (00-23)',
-  '{minute}': 'Minute',
-  '{second}': 'Second',
-  '{width}': 'Width in pixels',
-  '{height}': 'Height in pixels',
+Map<String, String> get fileNameVariables => {
+  '{date}': l10n.date20261207,
+  '{time}': l10n.time143005,
+  '{year}': l10n.year,
+  '{month}': l10n.month0112,
+  '{day}': l10n.day0131,
+  '{hour}': l10n.hour0023,
+  '{minute}': l10n.minute,
+  '{second}': l10n.second,
+  '{width}': l10n.widthInPixels,
+  '{height}': l10n.heightInPixels,
 };
 
 /// Null when [template] can be saved, otherwise the reason it cannot.
 String? fileNameTemplateError(String template) {
-  if (template.trim().isEmpty) return 'Enter a file name';
-  if (template.contains('/')) return 'File names cannot contain /';
-  if (template.length > 200) return 'Use at most 200 characters';
+  if (template.trim().isEmpty) return l10n.enterAFileName;
+  if (template.contains('/')) return l10n.fileNamesCannotContain;
+  if (template.length > 200) return l10n.useAtMost200Characters;
   return null;
 }
 

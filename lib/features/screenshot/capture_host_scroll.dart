@@ -16,10 +16,10 @@ mixin _ScrollCapture on State<CaptureHost> {
 
   _ScrollRun? _scrollRun;
 
-  static const _automatic =
-      'Scrolling automatically. Click in the selection to scroll there instead.';
-  static const _byHand = 'Scroll down in the selection, then select Done.';
-  static const _paused = 'Paused while you use the pointer.';
+  static String get _automatic =>
+      l10n.scrollingAutomaticallyClickInTheSelectionTo;
+  static String get _byHand => l10n.scrollDownInTheSelectionThenSelect;
+  static String get _paused => l10n.pausedWhileYouUseThePointer;
 
   Future<void> _startScrolling() async {
     final session = _session;
@@ -35,18 +35,11 @@ mixin _ScrollCapture on State<CaptureHost> {
       session.outputs.map((output) => output.monitor),
     );
     if (panel == null) {
-      session.setBusy(
-        false,
-        error:
-            'Make the selection smaller to leave room for the scrolling panel.',
-      );
+      session.setBusy(false, error: l10n.makeTheSelectionSmallerToLeaveRoom);
       return;
     }
     if (rect.height < 81) {
-      session.setBusy(
-        false,
-        error: 'Select at least 81 pixels of scrollable content.',
-      );
+      session.setBusy(false, error: l10n.selectAtLeast81PixelsOfScrollable);
       return;
     }
     session.setBusy(true);
@@ -79,7 +72,7 @@ mixin _ScrollCapture on State<CaptureHost> {
       width: rect.width.toInt(),
       height: rect.height.toInt(),
       png: null,
-      message: 'Starting…',
+      message: l10n.starting,
       ready: false,
     ));
     try {
@@ -167,8 +160,7 @@ mixin _ScrollCapture on State<CaptureHost> {
         if (live()) {
           _showScroll(
             session,
-            message:
-                'Scrolling stopped. ${_message(error)} Select Done to keep the captured part.',
+            message: l10n.scrollingStopped(error: _message(error)),
             stopped: true,
           );
         }
@@ -191,7 +183,7 @@ mixin _ScrollCapture on State<CaptureHost> {
           _showScroll(
             session,
             update: update,
-            message: 'Reached the maximum image size.',
+            message: l10n.reachedTheMaximumImageSize,
             stopped: true,
           );
           unawaited(_finishScrolling());
@@ -208,10 +200,7 @@ mixin _ScrollCapture on State<CaptureHost> {
             _showScroll(session, message: _byHand);
           }
         case .noMatch when manual:
-          _showScroll(
-            session,
-            message: 'Scrolled too far. Scroll back a little.',
-          );
+          _showScroll(session, message: l10n.scrolledTooFarScrollBackALittle);
         case .end || .noMatch
             when update.frames <= 2 && run.fallbacks.isNotEmpty:
           // Firefox sends the first wheel turn to what the user scrolled last,
@@ -219,12 +208,12 @@ mixin _ScrollCapture on State<CaptureHost> {
           _showScroll(
             session,
             anchor: run.fallbacks.removeAt(0),
-            message: 'Looking for the part that scrolls…',
+            message: l10n.lookingForThePartThatScrolls,
           );
         case .end when run.scrolled:
           _showScroll(
             session,
-            message: 'Reached the end of the content.',
+            message: l10n.reachedTheEndOfTheContent,
             stopped: true,
           );
           unawaited(_finishScrolling());
@@ -232,14 +221,14 @@ mixin _ScrollCapture on State<CaptureHost> {
         case .end:
           _showScroll(
             session,
-            message: 'Nothing scrolled. Click where the content scrolls, or scroll by hand.',
+            message: l10n.nothingScrolledClickWhereTheContentScrolls,
             stopped: true,
           );
           return;
         case .noMatch:
           _showScroll(
             session,
-            message: 'Could not line up the scrolled content. Scroll by hand to continue, or select Done to keep the captured part.',
+            message: l10n.couldNotLineUpTheScrolledContent,
             stopped: true,
           );
           return;

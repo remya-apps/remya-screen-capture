@@ -1,0 +1,1049 @@
+{
+  "@@locale": "en",
+  "remyaScreenCapture": "Remy'a Screen Capture",
+  "customColorPicker": "Custom color picker",
+  "sixDigitHexadecimalColor": "Six-digit hexadecimal color",
+  "eyedropper": "Eyedropper",
+  "recent": "Recent",
+  "cancel": "Cancel",
+  "done": "Done",
+  "hue": "Hue",
+  "captureRegion": "Capture region",
+  "sizeSpoken": "{width} by {height}",
+  "@sizeSpoken": {
+    "placeholders": {
+      "width": {
+        "type": "Object"
+      },
+      "height": {
+        "type": "Object"
+      }
+    }
+  },
+  "useArrowKeysToMoveTheSelection": "Use arrow keys to move the selection. Hold Shift to move ten pixels.",
+  "keyboardShortcuts": "Keyboard shortcuts",
+  "close": "Close",
+  "saturation": "Saturation",
+  "lightness": "Lightness",
+  "pickedColor": "Picked color",
+  "adjustColor": "Adjust color",
+  "adjustingHslLivePreview": "Adjusting · HSL · live preview",
+  "wasValue": "was {value}",
+  "@wasValue": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "formatCopied": "{format} copied",
+  "@formatCopied": {
+    "placeholders": {
+      "format": {
+        "type": "Object"
+      }
+    }
+  },
+  "adjust": "Adjust",
+  "reset": "Reset",
+  "pickAgain": "Pick again",
+  "apply": "Apply",
+  "copy": "Copy",
+  "select": "Select",
+  "copyClose": "Copy & close",
+  "nextSlider": "Next slider",
+  "typeValue": "Type value",
+  "applyCopy": "Apply & copy",
+  "back": "Back",
+  "colorPickerSettings": "Color picker settings",
+  "closeColorPicker": "Close color picker",
+  "colorHistory": "Color history",
+  "contrast": "Contrast",
+  "fail": "Fail",
+  "currentLightness": "Current lightness",
+  "lightnessOffset": "Lightness {offset}",
+  "@lightnessOffset": {
+    "placeholders": {
+      "offset": {
+        "type": "Object"
+      }
+    }
+  },
+  "copyFormatValue": "Copy {format}, {value}",
+  "@copyFormatValue": {
+    "placeholders": {
+      "format": {
+        "type": "Object"
+      },
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "copyFormat": "Copy {format}",
+  "@copyFormat": {
+    "placeholders": {
+      "format": {
+        "type": "Object"
+      }
+    }
+  },
+  "copied": "Copied {value}",
+  "@copied": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "details": "Details",
+  "dismiss": "Dismiss",
+  "moveSelect": "Move / select",
+  "dragToPanScrollToZoomOr": "Drag to pan, scroll to zoom, or select an object",
+  "pen": "Pen",
+  "dragToDrawAStroke": "Drag to draw a stroke",
+  "highlighter": "Highlighter",
+  "dragToHighlight": "Drag to highlight",
+  "mosaic": "Mosaic",
+  "dragToObscurePartOfTheImage": "Drag to obscure part of the image",
+  "spotlight": "Spotlight",
+  "dragToDimEverythingElse": "Drag to dim everything else",
+  "rectangle": "Rectangle",
+  "dragToDrawARectangle": "Drag to draw a rectangle",
+  "ellipse": "Ellipse",
+  "dragToDrawAnEllipse": "Drag to draw an ellipse",
+  "line": "Line",
+  "dragToDrawALine": "Drag to draw a line",
+  "arrow": "Arrow",
+  "dragToDrawAnArrow": "Drag to draw an arrow",
+  "counter": "Counter",
+  "clickToPlaceTheNextMarker": "Click to place the next marker",
+  "text": "Text",
+  "clickToPlaceDoubleClickToEdit": "Click to place, double-click to edit, Ctrl+Enter to finish",
+  "crop": "Crop",
+  "dragTheSelectionHandlesThenApplyThe": "Drag the selection handles, then apply the crop",
+  "yellow": "Yellow",
+  "green": "Green",
+  "blue": "Blue",
+  "orange": "Orange",
+  "purple": "Purple",
+  "red": "Red",
+  "black": "Black",
+  "white": "White",
+  "free": "Free",
+  "couldNotReadTheImageColors": "Could not read the image colors. {error}",
+  "@couldNotReadTheImageColors": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "copyFailedWithError": "Copy failed. {error}",
+  "@copyFailedWithError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "clickEnter": "Click / Enter",
+  "copyValue": "Copy value",
+  "format": "Format",
+  "scroll": "Scroll",
+  "zoom": "Zoom",
+  "nudge1Px": "Nudge 1 px",
+  "size": "Size",
+  "zoomOut": "Zoom out",
+  "zoomIn": "Zoom in",
+  "fitToWindow": "Fit to window",
+  "undo": "Undo",
+  "redo": "Redo",
+  "save": "Save",
+  "saveAs": "Save as…",
+  "actualSize": "Actual size",
+  "duplicateSelectedObject": "Duplicate selected object",
+  "deleteSelectedObject": "Delete selected object",
+  "couldNotOpenSettings": "Could not open settings. {error}",
+  "@couldNotOpenSettings": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "settings": "Settings",
+  "moreActions": "More actions",
+  "square": "Square",
+  "rounded": "Rounded",
+  "pixelate": "Pixelate",
+  "blur": "Blur",
+  "brush": "Brush",
+  "area": "Area",
+  "border": "Border",
+  "fill": "Fill",
+  "double": "Double",
+  "nextCounter": "Next  {number}",
+  "@nextCounter": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "font": "Font",
+  "fontSize": "Font size",
+  "bold": "Bold",
+  "italic": "Italic",
+  "underline": "Underline",
+  "eyedropperHint": "Eyedropper — Click to apply the color, then return to {tool}",
+  "@eyedropperHint": {
+    "placeholders": {
+      "tool": {
+        "type": "Object"
+      }
+    }
+  },
+  "shortcuts": "Shortcuts",
+  "tools": "Tools",
+  "edit": "Edit",
+  "deleteObject": "Delete object",
+  "duplicate": "Duplicate",
+  "copyImage": "Copy image",
+  "view": "View",
+  "zoomInOut": "Zoom in / out",
+  "pan": "Pan",
+  "drag": "Drag",
+  "constrainAngleRatio": "Constrain angle / ratio",
+  "style": "Style",
+  "strokeSize": "Stroke size",
+  "brushSize": "Brush size",
+  "rightDrag": "Right drag",
+  "presetColor": "Preset color",
+  "horizontalImageScroll": "Horizontal image scroll",
+  "verticalImageScroll": "Vertical image scroll",
+  "screenshotCopiedToTheClipboard": "Screenshot copied to the clipboard",
+  "saved": "Saved {name}",
+  "@saved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "discardUnsavedEdits": "Discard unsaved edits?",
+  "keepEditing": "Keep editing",
+  "discard": "Discard",
+  "annotationText": "Annotation text",
+  "recordingCancelled": "Recording cancelled.",
+  "recordingCancelledSavedTheFramesAlreadyRecorded": "Recording cancelled. Saved the frames already recorded to {path}.",
+  "@recordingCancelledSavedTheFramesAlreadyRecorded": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "theRecorderDidNotAcknowledgeStop": "The recorder did not acknowledge Stop.",
+  "theRecorderHadToBeTerminated": "The recorder had to be terminated.",
+  "theRecorderEndedUnexpectedlyExit": "The recorder ended unexpectedly (exit {exitCode}).",
+  "@theRecorderEndedUnexpectedlyExit": {
+    "placeholders": {
+      "exitCode": {
+        "type": "int"
+      }
+    }
+  },
+  "theRecorderProducedOfRequestedAudioTracks": "The recorder produced {tracks} of {expected} requested audio tracks.",
+  "@theRecorderProducedOfRequestedAudioTracks": {
+    "placeholders": {
+      "tracks": {
+        "type": "int"
+      },
+      "expected": {
+        "type": "int"
+      }
+    }
+  },
+  "systemAudio": "system audio",
+  "couldNotPrepareRecording": "Could not prepare recording. {describe}",
+  "@couldNotPrepareRecording": {
+    "placeholders": {
+      "describe": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotLoadRecordingSettingsChangesApply": "Could not load recording settings. Changes apply to this recording only.",
+  "theDisplayLayoutChangedDuringCapture": "The display layout changed during capture.",
+  "aRecordingControlWindowClosedUnexpectedly": "A recording control window closed unexpectedly.",
+  "couldNotSaveRecordingSettings": "Could not save recording settings. {describe}",
+  "@couldNotSaveRecordingSettings": {
+    "placeholders": {
+      "describe": {
+        "type": "String"
+      }
+    }
+  },
+  "recordingControlsCouldNotOpen": "Recording controls could not open. {describe}",
+  "@recordingControlsCouldNotOpen": {
+    "placeholders": {
+      "describe": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotStartRecording": "Could not start recording. {describe}",
+  "@couldNotStartRecording": {
+    "placeholders": {
+      "describe": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotOpenTheVideoEditor": "Could not open the video editor. {error}\nOriginal saved to {path}",
+  "@couldNotOpenTheVideoEditor": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      },
+      "path": {
+        "type": "Object"
+      }
+    }
+  },
+  "retry": "Retry",
+  "couldNotRestoreTheScreenShader": "Could not restore the screen shader. {describe}",
+  "@couldNotRestoreTheScreenShader": {
+    "placeholders": {
+      "describe": {
+        "type": "String"
+      }
+    }
+  },
+  "dragToMoveRecordingControls": "Drag to move recording controls",
+  "resumeRecording": "Resume recording",
+  "pauseRecording": "Pause recording",
+  "resumeFailed": "Resume failed",
+  "pauseFailed": "Pause failed",
+  "stopRecording": "Stop recording",
+  "stopFailed": "Stop failed",
+  "laserPointer": "Laser pointer",
+  "marker": "Marker",
+  "clearDrawings": "Clear drawings",
+  "systemAudio2": "System audio",
+  "microphone": "Microphone",
+  "couldNotChangeSetting": "Could not change {setting}",
+  "@couldNotChangeSetting": {
+    "placeholders": {
+      "setting": {
+        "type": "Object"
+      }
+    }
+  },
+  "markerWidth": "Marker width",
+  "pixelCount": "{count, plural, =1{1 pixel} other{{count} pixels}}",
+  "@pixelCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inputDevice": "Input device",
+  "systemDefault": "System default",
+  "disconnectedDevice": "Disconnected device",
+  "showCursor": "Show cursor",
+  "loadingRecordingSettings": "Loading recording settings…",
+  "record": "Record",
+  "start": "Start",
+  "keepRatio": "Keep ratio",
+  "aDisplayThatCannotUseAHardware": "A display that cannot use a hardware cursor can still show it.",
+  "retrySettings": "Retry settings",
+  "recordingStartsIn": "Recording starts in {seconds} s",
+  "@recordingStartsIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotStartScreenCapture": "Could not start screen capture. {message}",
+  "@couldNotStartScreenCapture": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "colorPickerSettingsAreUnavailableAutomaticCopy": "Color picker settings are unavailable. Automatic copy and history are paused.",
+  "couldNotSaveTheColorToHistory": "Could not save the color to history. {message}",
+  "@couldNotSaveTheColorToHistory": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotReadColorPickerSettings": "Could not read color picker settings.",
+  "noColorsInHistoryYet": "No colors in history yet.",
+  "remyaColorPicker": "Remy'a Color Picker",
+  "couldNotCaptureTheWindowSelectA": "Could not capture the window. Select a window and try again. {message}",
+  "@couldNotCaptureTheWindowSelectA": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "noQrCodeFound": "No QR code found",
+  "couldNotOpenTheLink": "Could not open the link. {message}",
+  "@couldNotOpenTheLink": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "pngImage": "PNG image",
+  "replaceThisFile": "Replace this file?",
+  "replace": "Replace",
+  "scrollingAutomaticallyClickInTheSelectionTo": "Scrolling automatically. Click in the selection to scroll there instead.",
+  "scrollDownInTheSelectionThenSelect": "Scroll down in the selection, then select Done.",
+  "pausedWhileYouUseThePointer": "Paused while you use the pointer.",
+  "makeTheSelectionSmallerToLeaveRoom": "Make the selection smaller to leave room for the scrolling panel.",
+  "selectAtLeast81PixelsOfScrollable": "Select at least 81 pixels of scrollable content.",
+  "starting": "Starting…",
+  "scrollingStopped": "Scrolling stopped. {error} Select Done to keep the captured part.",
+  "@scrollingStopped": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "reachedTheMaximumImageSize": "Reached the maximum image size.",
+  "scrolledTooFarScrollBackALittle": "Scrolled too far. Scroll back a little.",
+  "lookingForThePartThatScrolls": "Looking for the part that scrolls…",
+  "reachedTheEndOfTheContent": "Reached the end of the content.",
+  "nothingScrolledClickWhereTheContentScrolls": "Nothing scrolled. Click where the content scrolls, or scroll by hand.",
+  "couldNotLineUpTheScrolledContent": "Could not line up the scrolled content. Scroll by hand to continue, or select Done to keep the captured part.",
+  "noTextFound": "No text found",
+  "remyaExtractedText": "Remy'a Extracted Text",
+  "history": "History",
+  "pick": "Pick",
+  "pickKeep": "Pick & keep",
+  "logical": "Logical",
+  "physical": "Physical",
+  "unit": "Unit",
+  "click": "Click",
+  "shiftClick": "Shift+Click",
+  "keep": "Keep",
+  "region": "Region",
+  "window": "Window",
+  "qrCode": "QR code",
+  "copyText": "Copy text",
+  "adjustFirst": "Adjust first",
+  "scan": "Scan",
+  "switchLabel": "Switch",
+  "scanQr": "Scan QR",
+  "extractText": "Extract text",
+  "scrolling": "Scrolling",
+  "backToSelection": "Back to selection",
+  "download": "Download",
+  "nudge": "Nudge",
+  "dragToSelectAnAreaClickTo": "Drag to select an area. Click to capture this display.",
+  "selectArea": "Select area",
+  "fullScreen": "Full screen",
+  "scrollingCapture": "Scrolling capture",
+  "frameCount": "{count, plural, =1{1 frame} other{{count} frames}}",
+  "@frameCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scrollAutomatically": "Scroll automatically",
+  "scrollByHand": "Scroll by hand",
+  "switchMode": "Switch mode",
+  "saveFailed": "Save failed",
+  "savedCopyFailed": "Saved (copy failed)",
+  "copyFailed": "Copy failed",
+  "copiedAndSaved": "Copied and saved",
+  "copiedToClipboard": "Copied to clipboard",
+  "copyFailedBecause": "Copy failed ({error})",
+  "@copyFailedBecause": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "saveFailedBecause": "Save failed ({error})",
+  "@saveFailedBecause": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "retryCopy": "Retry copy",
+  "retrySave": "Retry save",
+  "open": "Open",
+  "date20261207": "Date (2026-12-07)",
+  "time143005": "Time (14-30-05)",
+  "year": "Year",
+  "month0112": "Month (01-12)",
+  "day0131": "Day (01-31)",
+  "hour0023": "Hour (00-23)",
+  "minute": "Minute",
+  "second": "Second",
+  "widthInPixels": "Width in pixels",
+  "heightInPixels": "Height in pixels",
+  "enterAFileName": "Enter a file name",
+  "fileNamesCannotContain": "File names cannot contain /",
+  "useAtMost200Characters": "Use at most 200 characters",
+  "recognizingText": "Recognizing text…",
+  "downloadTheTextRecognitionModel": "Download the text recognition model?",
+  "downloadingProgress": "Downloading {model} · {percent}",
+  "@downloadingProgress": {
+    "placeholders": {
+      "model": {
+        "type": "Object"
+      },
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "modelDetails": "{model} · {size} · {languages}. Recognition runs on this computer; images never leave it.",
+  "@modelDetails": {
+    "placeholders": {
+      "model": {
+        "type": "Object"
+      },
+      "size": {
+        "type": "Object"
+      },
+      "languages": {
+        "type": "Object"
+      }
+    }
+  },
+  "otherModels": "Other models",
+  "configurationError": "Configuration error",
+  "theseSettingsInAreNotValid": "These settings in {path} are not valid:",
+  "@theseSettingsInAreNotValid": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "justUpgradedCheckTheReleaseNotesFor": "Just upgraded? Check the release notes for breaking changes. Older settings are not converted.",
+  "ifYouContinueAffectedFeaturesUseTheir": "If you continue, affected features use their defaults or stay off.",
+  "continueLabel": "Continue",
+  "releaseNotes": "Release notes",
+  "remyaCoreIsUnavailableStartRemyadTo": "Remy'a Core is unavailable. Start remyad to load and change these settings.",
+  "startupMode": "Startup mode",
+  "fastStartupKeepsScreenCaptureReadyIn": "Fast startup keeps Screen Capture ready in the background.",
+  "onDemand": "On demand",
+  "fastStartup": "Fast startup",
+  "recordTheDefaultOutputDevice": "Record the default output device",
+  "recordAnInputDevice": "Record an input device",
+  "cursor": "Cursor",
+  "showThePointerInRecordings": "Show the pointer in recordings",
+  "picking": "Picking",
+  "afterPicking": "After picking",
+  "copyAndOpenPanel": "Copy and open panel",
+  "copyOnly": "Copy only",
+  "openPanelWithoutCopying": "Open panel without copying",
+  "defaultCopyFormat": "Default copy format",
+  "hexCase": "HEX case",
+  "upper": "Upper",
+  "lower": "Lower",
+  "historySize": "History size",
+  "pickedColorsAreNotKept": "Picked colors are not kept",
+  "keepLastColors": "{count, plural, =1{Keep the last color} other{Keep the last {count} colors}}",
+  "@keepLastColors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "visibleFormats": "Visible formats",
+  "couldNotListInputDevices": "Could not list input devices.",
+  "usedWhenTheMicrophoneIsRecorded": "Used when the microphone is recorded",
+  "hiddenFromTheColorPanel": "Hidden from the color panel",
+  "moveFormatUp": "Move {format} up",
+  "@moveFormatUp": {
+    "placeholders": {
+      "format": {
+        "type": "Object"
+      }
+    }
+  },
+  "moveFormatDown": "Move {format} down",
+  "@moveFormatDown": {
+    "placeholders": {
+      "format": {
+        "type": "Object"
+      }
+    }
+  },
+  "fileName": "File name",
+  "screenshotFileName": "Screenshot file name",
+  "template": "Template",
+  "recording": "Recording",
+  "colorPicker": "Color picker",
+  "textRecognition": "Text recognition",
+  "screenshots": "Screenshots",
+  "startup": "Startup",
+  "remyaScreenCaptureSettings": "Remy'a Screen Capture Settings",
+  "appSettings": "{app} Settings",
+  "@appSettings": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "about": "About",
+  "thirdPartyLicenses": "Third-party licenses",
+  "appIcon": "{app} icon",
+  "@appIcon": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "result": "Result",
+  "afterRecognition": "After recognition",
+  "copyAndShowResult": "Copy and show result",
+  "textLayout": "Text layout",
+  "autoUsesCodeForMonospacedTextAnd": "Auto uses Code for monospaced text and Lines otherwise",
+  "auto": "Auto",
+  "restoreCodeSymbols": "Restore code symbols",
+  "turnLigaturesAndFullWidthPunctuationBack": "Turn ligatures and full-width punctuation back into ASCII in Code layout",
+  "models": "Models",
+  "openFolder": "Open folder",
+  "model": "Model",
+  "usedForEveryRecognition": "Used for every recognition",
+  "remove": "Remove",
+  "downloadSource": "Download source",
+  "switchesToTheOtherSourceWhenOne": "Switches to the other source when one is unreachable",
+  "downloading": "Downloading {label}",
+  "@downloading": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "lines": "Lines",
+  "paragraph": "Paragraph",
+  "code": "Code",
+  "fast": "Fast",
+  "n49LanguagesNoJapanese": "49 languages, no Japanese",
+  "balanced": "Balanced",
+  "n50Languages": "50 languages",
+  "accurate": "Accurate",
+  "n50LanguagesSlower": "50 languages, slower",
+  "textCopied": "Text copied · {lines}",
+  "@textCopied": {
+    "placeholders": {
+      "lines": {
+        "type": "String"
+      }
+    }
+  },
+  "textFoundCopyFailed": "Text found · Copy failed",
+  "copySelectionOrAll": "Copy selection or all",
+  "layout": "Layout",
+  "nextUncertain": "Next uncertain",
+  "extractedText": "Extracted text",
+  "textRecognitionSettings": "Text recognition settings",
+  "charactersTheModelWasNotSureAbout": "Characters the model was not sure about",
+  "uncertainCount": "{count, plural, other{{count} uncertain}}",
+  "@uncertainCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recognitionModel": "Recognition model",
+  "copied2": "Copied",
+  "playbackError": "Playback error. {message}",
+  "@playbackError": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotOpenTheFolder": "Could not open the folder. {message}",
+  "@couldNotOpenTheFolder": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "pathCopied": "Path copied",
+  "couldNotCopyThePath": "Could not copy the path. {message}",
+  "@couldNotCopyThePath": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotOpenSettingsWithMessage": "Could not open settings. {message}",
+  "@couldNotOpenSettingsWithMessage": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotChooseAPath": "Could not choose a path. {message}",
+  "@couldNotChooseAPath": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelTheExport": "Cancel the export?",
+  "yourOriginalRecordingIsSaved": "Your original recording is saved.",
+  "cancelExportAndClose": "Cancel export and close",
+  "videoExported": "Video exported",
+  "showInFolder": "Show in folder",
+  "copyPath": "Copy path",
+  "previewUnavailable": "Preview unavailable. {error}",
+  "@previewUnavailable": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "playback": "Playback",
+  "playPause": "Play / pause",
+  "previousFrame": "Previous frame",
+  "nextFrame": "Next frame",
+  "trim": "Trim",
+  "setStart": "Set start",
+  "setEnd": "Set end",
+  "undoTrim": "Undo trim",
+  "redoTrim": "Redo trim",
+  "showRecordingInFolder": "Show recording in folder",
+  "moreOptions": "More options",
+  "copyRecordingPath": "Copy recording path",
+  "pauseSpace": "Pause (Space)",
+  "playSpace": "Play (Space)",
+  "pause": "Pause",
+  "play": "Play",
+  "unmutePreview": "Unmute preview",
+  "mutePreview": "Mute preview",
+  "playbackSpeed": "Playback speed",
+  "trimRange": "Trim {start} – {end} · {duration}",
+  "@trimRange": {
+    "placeholders": {
+      "start": {
+        "type": "Object"
+      },
+      "end": {
+        "type": "Object"
+      },
+      "duration": {
+        "type": "Object"
+      }
+    }
+  },
+  "resetTrim": "Reset trim",
+  "videoTimeline": "Video timeline",
+  "trimStart": "Trim start",
+  "trimEnd": "Trim end",
+  "exportLabel": "Export",
+  "speed": "Speed",
+  "audioPitchIsPreservedGifHasNo": "Audio pitch is preserved · GIF has no audio",
+  "resolutionFrameRate": "Resolution & frame rate",
+  "resolution": "Resolution",
+  "originalSize": "Original · {size}",
+  "@originalSize": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "frameRate": "Frame rate",
+  "audio": "Audio",
+  "saveTo": "Save to",
+  "recorded": "Recorded",
+  "notRecorded": "Not recorded",
+  "exportTrack": "Export {track}",
+  "@exportTrack": {
+    "placeholders": {
+      "track": {
+        "type": "Object"
+      }
+    }
+  },
+  "exportSummary": "{duration} at {speed}× · {codecs}",
+  "@exportSummary": {
+    "placeholders": {
+      "duration": {
+        "type": "Object"
+      },
+      "speed": {
+        "type": "Object"
+      },
+      "codecs": {
+        "type": "Object"
+      }
+    }
+  },
+  "exportProgress": "Export progress",
+  "cancelExport": "Cancel export",
+  "couldNotSetSafePermissionsChooseA": "Could not set safe permissions. Choose a new path.",
+  "valueInDegrees": "{name} in degrees",
+  "@valueInDegrees": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "valueInPercent": "{name} in percent",
+  "@valueInPercent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contrastAgainstWhite": "Contrast against white, {value}",
+  "@contrastAgainstWhite": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "contrastAgainstBlack": "Contrast against black, {value}",
+  "@contrastAgainstBlack": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "addedToHistory": "added to history",
+  "blurRadius": "Radius {size}",
+  "@blurRadius": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "blockSize": "Block {size}",
+  "@blockSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "objectCount": "{count, plural, =1{1 object} other{{count} objects}}",
+  "@objectCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sizeEdited": "{size} · Edited",
+  "@sizeEdited": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "saveFailedWithError": "Save failed. {error}",
+  "@saveFailedWithError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "cursorCaptureOn": "Cursor capture · enabled",
+  "cursorCaptureOff": "Cursor capture · disabled",
+  "pausedElapsed": "Paused, {time} elapsed",
+  "@pausedElapsed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recordingElapsed": "Recording, {time} elapsed",
+  "@recordingElapsed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "inputOn": "{input} · on",
+  "@inputOn": {
+    "placeholders": {
+      "input": {
+        "type": "String"
+      }
+    }
+  },
+  "inputOff": "{input} · off",
+  "@inputOff": {
+    "placeholders": {
+      "input": {
+        "type": "String"
+      }
+    }
+  },
+  "qrCodesCopied": "{count, plural, =1{QR code copied} other{{count} QR codes copied}}",
+  "@qrCodesCopied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "qrCodesFoundCopyFailed": "{count, plural, =1{QR code found · Copy failed} other{{count} QR codes found · Copy failed}}",
+  "@qrCodesFoundCopyFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lineCount": "{count, plural, =1{1 line} other{{count} lines}}",
+  "@lineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orBetweenKeys": "or",
+  "installed": "Installed",
+  "@installed": {
+    "description": "The model is downloaded"
+  },
+  "@line": {
+    "description": "Drawing tool, a straight line"
+  },
+  "@lines": {
+    "description": "Text layout: keep line breaks"
+  },
+  "@free": {
+    "description": "Crop without a fixed ratio"
+  },
+  "@border": {
+    "description": "Shape outline only"
+  },
+  "@fill": {
+    "description": "Filled shape"
+  },
+  "@area": {
+    "description": "Region selection"
+  },
+  "@upper": {
+    "description": "Upper-case HEX letters"
+  },
+  "@lower": {
+    "description": "Lower-case HEX letters"
+  },
+  "@fast": {
+    "description": "Text recognition model quality"
+  },
+  "@balanced": {
+    "description": "Text recognition model quality"
+  },
+  "@accurate": {
+    "description": "Text recognition model quality"
+  },
+  "@keep": {
+    "description": "Keep the picker open after copying"
+  },
+  "@fail": {
+    "description": "Contrast rating"
+  },
+  "@drag": {
+    "description": "Mouse action in a shortcut hint"
+  },
+  "@click": {
+    "description": "Mouse action in a shortcut hint"
+  },
+  "@scroll": {
+    "description": "Mouse action in a shortcut hint"
+  },
+  "@unit": {
+    "description": "Pixel unit of the ruler: logical or physical"
+  },
+  "@logical": {
+    "description": "Pixel unit"
+  },
+  "@physical": {
+    "description": "Pixel unit"
+  },
+  "@counter": {
+    "description": "Drawing tool: numbered markers"
+  },
+  "@orBetweenKeys": {
+    "description": "Between two keys that do the same, e.g. \"A or B\""
+  },
+  "@text": {
+    "description": "Text tool or text capture mode"
+  },
+  "@region": {
+    "description": "Capture mode"
+  },
+  "@window": {
+    "description": "Capture mode"
+  },
+  "@record": {
+    "description": "Button: start recording"
+  },
+  "@format": {
+    "description": "Color or file format"
+  },
+  "@trim": {
+    "description": "Cut the video"
+  },
+  "customColor": "Custom color",
+  "installFfmpegWithEncoder": "Install an FFmpeg build with the required encoder. {error}",
+  "@installFfmpegWithEncoder": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "ffmpegCouldNotExport": "FFmpeg could not export this video. {error}",
+  "@ffmpegCouldNotExport": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
+}

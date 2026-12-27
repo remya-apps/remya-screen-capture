@@ -97,11 +97,11 @@ class _ExportPanel extends StatelessWidget {
       spacing: 18,
       children: [
         Text(
-          'Export',
+          l10n.exportLabel,
           style: theme.textTheme.headlineSmall?.copyWith(fontWeight: .w700),
         ),
         _ExportSection(
-          label: 'Format',
+          label: l10n.format,
           child: _FitOptions(
             child: CaptureSegmentedControl(
               segments: [
@@ -114,7 +114,7 @@ class _ExportPanel extends StatelessWidget {
           ),
         ),
         _ExportSection(
-          label: 'Speed',
+          label: l10n.speed,
           child: Column(
             crossAxisAlignment: .start,
             spacing: 6,
@@ -130,7 +130,7 @@ class _ExportPanel extends StatelessWidget {
                 ),
               ),
               Text(
-                'Audio pitch is preserved · GIF has no audio',
+                l10n.audioPitchIsPreservedGifHasNo,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
@@ -139,16 +139,18 @@ class _ExportPanel extends StatelessWidget {
           ),
         ),
         _ExportSection(
-          label: 'Resolution & frame rate',
+          label: l10n.resolutionFrameRate,
           child: Row(
             spacing: 8,
             children: [
               Expanded(
                 child: CaptureDropdown(
-                  label: 'Resolution',
+                  label: l10n.resolution,
                   fillWidth: true,
                   options: {
-                    0: 'Original · ${media.width} × ${media.height}',
+                    0: l10n.originalSize(
+                      size: '${media.width} × ${media.height}',
+                    ),
                     for (final height in [1080, 720, 480, 360])
                       if (height < media.height) height: '${height}p',
                   },
@@ -157,7 +159,7 @@ class _ExportPanel extends StatelessWidget {
                 ),
               ),
               CaptureDropdown(
-                label: 'Frame rate',
+                label: l10n.frameRate,
                 options: {
                   0.0: '${_number(media.fps)} fps',
                   for (final fps in [60.0, 30.0, 24.0, 15.0])
@@ -170,12 +172,12 @@ class _ExportPanel extends StatelessWidget {
           ),
         ),
         _ExportSection(
-          label: 'Audio',
+          label: l10n.audio,
           child: Column(
             spacing: 8,
             children: [
               _AudioOption(
-                title: 'System audio',
+                title: l10n.systemAudio2,
                 available: systemAvailable,
                 value: systemAudio && audioAllowed,
                 onChanged: !exporting && audioAllowed && systemAvailable
@@ -183,7 +185,7 @@ class _ExportPanel extends StatelessWidget {
                     : null,
               ),
               _AudioOption(
-                title: 'Microphone',
+                title: l10n.microphone,
                 available: micAvailable,
                 value: microphone && audioAllowed,
                 onChanged: !exporting && audioAllowed && micAvailable
@@ -194,7 +196,7 @@ class _ExportPanel extends StatelessWidget {
           ),
         ),
         _ExportSection(
-          label: 'Save to',
+          label: l10n.saveTo,
           child: Tooltip(
             message: destination,
             child: FilledButton(
@@ -290,7 +292,7 @@ class _AudioOption extends StatelessWidget {
             children: [
               Text(title, style: theme.textTheme.bodyMedium),
               Text(
-                available ? 'Recorded' : 'Not recorded',
+                available ? l10n.recorded : l10n.notRecorded,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -299,7 +301,7 @@ class _AudioOption extends StatelessWidget {
           ),
         ),
         Semantics(
-          label: 'Export ${title.toLowerCase()}',
+          label: l10n.exportTrack(track: title),
           child: Switch(value: value, onChanged: onChanged),
         ),
       ],
@@ -342,8 +344,12 @@ class _ExportFooter extends StatelessWidget {
           children: [
             Text('≈ $size', style: theme.textTheme.titleSmall),
             Text(
-              '${videoTimecode(settings.duration, settings.fps)} at ${_number(settings.speed)}× · ${settings.format.videoCodec}'
-              '${codec != null && settings.audioTracks.isNotEmpty ? ' / $codec' : ''}',
+              l10n.exportSummary(
+                duration: videoTimecode(settings.duration, settings.fps),
+                speed: _number(settings.speed),
+                codecs:
+                    '${settings.format.videoCodec}${codec != null && settings.audioTracks.isNotEmpty ? ' / $codec' : ''}',
+              ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -355,12 +361,12 @@ class _ExportFooter extends StatelessWidget {
             valueListenable: progress,
             builder: (context, value, _) => LinearProgressIndicator(
               value: value == 0 ? null : value,
-              semanticsLabel: 'Export progress',
+              semanticsLabel: l10n.exportProgress,
             ),
           ),
         if (exporting)
           CaptureButton(
-            label: 'Cancel export',
+            label: l10n.cancelExport,
             icon: const CaptureIcon(.close),
             variant: .tonal,
             onPressed: onCancel,
@@ -373,7 +379,7 @@ class _ExportFooter extends StatelessWidget {
               size: 20,
               weight: captureIconWeight,
             ),
-            label: const Text('Export'),
+            label: Text(l10n.exportLabel),
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 48),
               shape: RoundedRectangleBorder(borderRadius: .circular(20)),

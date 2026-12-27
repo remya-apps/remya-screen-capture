@@ -972,7 +972,7 @@ void main() {
     await tester.pump();
     await tester.enterText(find.byType(TextField), 'Note');
     final swatch = find.byWidgetPredicate(
-      (widget) => widget is CaptureSwatch && widget.label == 'Custom color',
+      (widget) => widget is CaptureSwatch && widget.label == null,
     );
     final dialog = find.byType(Dialog);
     final hex = find.descendant(of: dialog, matching: find.byType(TextField));

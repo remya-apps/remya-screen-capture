@@ -7,6 +7,7 @@ import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../../capture_windows.dart';
+import '../../l10n/l10n.dart';
 import '../capture_controls/capture_buttons.dart';
 import 'config_errors.dart';
 
@@ -189,13 +190,13 @@ class ConfigErrorView extends StatelessWidget {
                       Icon(Icons.error_rounded, color: colors.error),
                       Expanded(
                         child: Text(
-                          'Configuration error',
+                          l10n.configurationError,
                           style: theme.textTheme.headlineSmall,
                         ),
                       ),
                     ],
                   ),
-                  Text('These settings in $path are not valid:'),
+                  Text(l10n.theseSettingsInAreNotValid(path: path)),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: colors.errorContainer,
@@ -215,30 +216,24 @@ class ConfigErrorView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Text(
-                    'Just upgraded? Check the release notes for breaking '
-                    'changes. Older settings are not converted.',
-                  ),
-                  const Text(
-                    'If you continue, affected features use their defaults or '
-                    'stay off.',
-                  ),
+                  Text(l10n.justUpgradedCheckTheReleaseNotesFor),
+                  Text(l10n.ifYouContinueAffectedFeaturesUseTheir),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
                       CaptureButton(
-                        label: 'Continue',
+                        label: l10n.continueLabel,
                         autofocus: true,
                         onPressed: onContinue,
                       ),
                       CaptureButton(
-                        label: 'Release notes',
+                        label: l10n.releaseNotes,
                         variant: .tonal,
                         onPressed: onReleaseNotes,
                       ),
                       CaptureButton(
-                        label: 'Close',
+                        label: l10n.close,
                         variant: .text,
                         onPressed: onClose,
                       ),

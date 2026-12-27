@@ -1,35 +1,53 @@
 part of 'image_editor.dart';
 
 enum _Tool {
-  move(
-    'Move / select',
-    'V',
-    .move,
-    'Drag to pan, scroll to zoom, or select an object',
-  ),
-  pen('Pen', 'P', .pen, 'Drag to draw a stroke'),
-  highlighter('Highlighter', 'H', .highlighter, 'Drag to highlight'),
-  mosaic('Mosaic', 'M', .mosaic, 'Drag to obscure part of the image'),
-  spotlight('Spotlight', 'S', .spotlight, 'Drag to dim everything else'),
-  rectangle('Rectangle', 'R', .rectangle, 'Drag to draw a rectangle'),
-  ellipse('Ellipse', 'O', .ellipse, 'Drag to draw an ellipse'),
-  line('Line', 'L', .line, 'Drag to draw a line'),
-  arrow('Arrow', 'A', .arrow, 'Drag to draw an arrow'),
-  counter('Counter', 'N', .counter, 'Click to place the next marker'),
-  text(
-    'Text',
-    'T',
-    .text,
-    'Click to place, double-click to edit, Ctrl+Enter to finish',
-  ),
-  crop('Crop', 'C', .crop, 'Drag the selection handles, then apply the crop');
+  move('V', .move),
+  pen('P', .pen),
+  highlighter('H', .highlighter),
+  mosaic('M', .mosaic),
+  spotlight('S', .spotlight),
+  rectangle('R', .rectangle),
+  ellipse('O', .ellipse),
+  line('L', .line),
+  arrow('A', .arrow),
+  counter('N', .counter),
+  text('T', .text),
+  crop('C', .crop);
 
-  const _Tool(this.label, this.shortcut, this.icon, this.hint);
+  const _Tool(this.shortcut, this.icon);
 
-  final String label;
   final String shortcut;
   final CaptureSymbol icon;
-  final String hint;
+
+  String get label => switch (this) {
+    .move => l10n.moveSelect,
+    .pen => l10n.pen,
+    .highlighter => l10n.highlighter,
+    .mosaic => l10n.mosaic,
+    .spotlight => l10n.spotlight,
+    .rectangle => l10n.rectangle,
+    .ellipse => l10n.ellipse,
+    .line => l10n.line,
+    .arrow => l10n.arrow,
+    .counter => l10n.counter,
+    .text => l10n.text,
+    .crop => l10n.crop,
+  };
+
+  String get hint => switch (this) {
+    .move => l10n.dragToPanScrollToZoomOr,
+    .pen => l10n.dragToDrawAStroke,
+    .highlighter => l10n.dragToHighlight,
+    .mosaic => l10n.dragToObscurePartOfTheImage,
+    .spotlight => l10n.dragToDimEverythingElse,
+    .rectangle => l10n.dragToDrawARectangle,
+    .ellipse => l10n.dragToDrawAnEllipse,
+    .line => l10n.dragToDrawALine,
+    .arrow => l10n.dragToDrawAnArrow,
+    .counter => l10n.clickToPlaceTheNextMarker,
+    .text => l10n.clickToPlaceDoubleClickToEdit,
+    .crop => l10n.dragTheSelectionHandlesThenApplyThe,
+  };
 
   bool get isLine => this == .line || this == .arrow;
   bool get isShape => this == .rectangle || this == .ellipse;
@@ -55,22 +73,22 @@ enum _Tool {
 
   Map<String, Color> get palette => switch (this) {
     .move || .crop || .mosaic || .spotlight => const {},
-    .highlighter => const {
-      'Yellow': Color(0xffffeb3b),
-      'Green': Color(0xff4caf50),
-      'Blue': Color(0xff2196f3),
-      'Orange': Color(0xffff9800),
-      'Purple': Color(0xff9c27b0),
+    .highlighter => {
+      l10n.yellow: const Color(0xffffeb3b),
+      l10n.green: const Color(0xff4caf50),
+      l10n.blue: const Color(0xff2196f3),
+      l10n.orange: const Color(0xffff9800),
+      l10n.purple: const Color(0xff9c27b0),
     },
-    _ => const {
-      'Red': Color(0xfff44336),
-      'Orange': Color(0xffff9800),
-      'Yellow': Color(0xffffeb3b),
-      'Green': Color(0xff4caf50),
-      'Blue': Color(0xff2196f3),
-      'Purple': Color(0xff9c27b0),
-      'Black': Color(0xff121212),
-      'White': Colors.white,
+    _ => {
+      l10n.red: const Color(0xfff44336),
+      l10n.orange: const Color(0xffff9800),
+      l10n.yellow: const Color(0xffffeb3b),
+      l10n.green: const Color(0xff4caf50),
+      l10n.blue: const Color(0xff2196f3),
+      l10n.purple: const Color(0xff9c27b0),
+      l10n.black: const Color(0xff121212),
+      l10n.white: Colors.white,
     },
   };
 }
@@ -83,14 +101,16 @@ const _highlighterOpacity = .38;
 const _spotlightDim = .6;
 
 enum _CropRatio {
-  free('Free', null),
+  free(null, null),
   square('1:1', 1),
   standard('4:3', 4 / 3),
   wide('16:9', 16 / 9);
 
-  const _CropRatio(this.label, this.value);
-  final String label;
+  const _CropRatio(this._ratio, this.value);
+  final String? _ratio;
   final double? value;
+
+  String get label => _ratio ?? l10n.free;
 }
 
 class _Style {

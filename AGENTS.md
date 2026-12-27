@@ -22,6 +22,7 @@
 - Respect `XDG_PICTURES_DIR` in addition to standard XDG base directories.
 
 ## Coding & UI
+- English is the only language that normal development maintains. Put every user-facing text in `lib/l10n/app_en.arb` and read it through `l10n`; do not add, update or consider any other language unless the user asks for translations. Missing translations show English. Follow Core's `docs/translations.md`.
 - Build settings controls from `remya_ui` as specified in Core's `docs/settings-controls.md` (choices, `SettingsButton` variants, sliders, number fields, metrics). Do not use Material `SegmentedButton`, dropdowns or `OutlinedButton` in settings rows.
 
 ## Validation

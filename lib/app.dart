@@ -3,6 +3,8 @@ import 'package:remya_client/settings_contract.dart';
 import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import 'l10n/l10n.dart';
+
 final coreClient = SettingsClient();
 
 /// Shared Remya theme from Core; it keeps the last valid theme on errors.
@@ -32,8 +34,11 @@ class RemyaScreenCaptureApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: themeController,
     builder: (context, _) => MaterialApp(
-      title: "Remy'a Screen Capture",
+      title: l10n.remyaScreenCapture,
       debugShowCheckedModeBanner: false,
+      locale: remyaLocale,
+      supportedLocales: remyaSupportedLocales,
+      localizationsDelegates: remyaLocalizationsDelegates,
       theme: remyaCaptureTheme(.light),
       darkTheme: remyaCaptureTheme(.dark),
       themeMode: themeController.theme.mode,

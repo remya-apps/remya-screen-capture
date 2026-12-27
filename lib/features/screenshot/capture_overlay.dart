@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_icon.dart';
 import '../capture_controls/capture_labels.dart';
@@ -743,53 +744,53 @@ class _ModeToolbar extends StatelessWidget {
           children: [
             if (mode == .color) ...[
               CaptureButton(
-                label: 'History',
+                label: l10n.history,
                 icon: const CaptureIcon(.history),
                 onPressed: onHistory,
               ),
               const CaptureDivider(),
-              const CaptureHint('LMB', 'Pick'),
-              const CaptureHint('Shift+LMB', 'Pick & keep'),
-              const CaptureHint('Scroll', 'Zoom'),
-              const CaptureHint('F', 'Format'),
+              CaptureHint('LMB', l10n.pick),
+              CaptureHint('Shift+LMB', l10n.pickKeep),
+              CaptureHint(l10n.scroll, l10n.zoom),
+              CaptureHint('F', l10n.format),
             ] else if (mode == .ruler) ...[
               if (rulerUnit case final unit?) ...[
                 CaptureSegmentedControl(
-                  segments: const [
-                    CaptureSegment(RulerUnit.logical, 'Logical'),
-                    CaptureSegment(RulerUnit.physical, 'Physical'),
+                  segments: [
+                    CaptureSegment(RulerUnit.logical, l10n.logical),
+                    CaptureSegment(RulerUnit.physical, l10n.physical),
                   ],
                   value: unit,
                   onChanged: onRulerUnit,
                 ),
-                const CaptureHint('U', 'Unit'),
+                CaptureHint('U', l10n.unit),
                 const CaptureDivider(),
               ],
-              const CaptureHint('Drag', 'Area'),
-              const CaptureHint('Click', 'Copy'),
-              const CaptureHint('Shift+Click', 'Keep'),
+              CaptureHint(l10n.drag, l10n.area),
+              CaptureHint(l10n.click, l10n.copy),
+              CaptureHint(l10n.shiftClick, l10n.keep),
             ] else ...[
               CaptureSegmentedControl(
-                segments: const [
+                segments: [
                   CaptureSegment(
                     CaptureMode.region,
-                    'Region',
-                    icon: CaptureIcon.segmentRegion(),
+                    l10n.region,
+                    icon: const CaptureIcon.segmentRegion(),
                   ),
                   CaptureSegment(
                     CaptureMode.window,
-                    'Window',
-                    icon: CaptureIcon.segmentWindow(),
+                    l10n.window,
+                    icon: const CaptureIcon.segmentWindow(),
                   ),
                   CaptureSegment(
                     CaptureMode.text,
-                    'Text',
-                    icon: CaptureIcon.segmentText(),
+                    l10n.text,
+                    icon: const CaptureIcon.segmentText(),
                   ),
                   CaptureSegment(
                     CaptureMode.qr,
-                    'QR code',
-                    icon: CaptureIcon.segmentQr(),
+                    l10n.qrCode,
+                    icon: const CaptureIcon.segmentQr(),
                   ),
                 ],
                 value: mode,
@@ -797,25 +798,25 @@ class _ModeToolbar extends StatelessWidget {
               ),
               const CaptureDivider(),
               ...switch (mode) {
-                .window => const [
-                  CaptureHint('Click', 'Copy'),
-                  CaptureHint('Enter', 'Edit'),
+                .window => [
+                  CaptureHint(l10n.click, l10n.copy),
+                  CaptureHint('Enter', l10n.edit),
                 ],
-                .text => const [
-                  CaptureHint('Drag', 'Copy text'),
-                  CaptureHint('Click', 'Window'),
-                  CaptureHint('Shift', 'Adjust first'),
+                .text => [
+                  CaptureHint(l10n.drag, l10n.copyText),
+                  CaptureHint(l10n.click, l10n.window),
+                  CaptureHint('Shift', l10n.adjustFirst),
                 ],
-                .qr => const [
-                  CaptureHint('Drag', 'Scan'),
-                  CaptureHint('Click', 'Window'),
-                  CaptureHint('Shift', 'Adjust first'),
+                .qr => [
+                  CaptureHint(l10n.drag, l10n.scan),
+                  CaptureHint(l10n.click, l10n.window),
+                  CaptureHint('Shift', l10n.adjustFirst),
                 ],
                 _ => const <Widget>[],
               },
-              const CaptureHint('Tab', 'Switch'),
+              CaptureHint('Tab', l10n.switchLabel),
             ],
-            const CaptureHint('Esc', 'Cancel'),
+            CaptureHint('Esc', l10n.cancel),
           ],
         ),
       ),
@@ -907,7 +908,7 @@ class _SelectionTools extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final action = this.action;
-    final actionLabel = action == .scanQr ? 'Scan QR' : 'Extract text';
+    final actionLabel = action == .scanQr ? l10n.scanQr : l10n.extractText;
     return CustomMultiChildLayout(
       delegate: _SelectionToolsLayout(selection),
       children: [
@@ -939,7 +940,7 @@ class _SelectionTools extends StatelessWidget {
                     children: action != null
                         ? [
                             CaptureButton(
-                              label: 'Cancel',
+                              label: l10n.cancel,
                               variant: .text,
                               icon: const CaptureIcon(.close),
                               onPressed: busy ? null : onCancel,
@@ -954,26 +955,26 @@ class _SelectionTools extends StatelessWidget {
                           ]
                         : [
                             CaptureToggleChip(
-                              label: 'Scrolling',
+                              label: l10n.scrolling,
                               selected: false,
                               icon: const CaptureIcon(.scrollCapture),
                               onChanged: busy ? null : (_) => onScroll(),
                             ),
                             const CaptureDivider(),
                             CaptureButton(
-                              label: 'Cancel',
+                              label: l10n.cancel,
                               variant: .text,
                               icon: const CaptureIcon(.close),
                               onPressed: busy ? null : onCancel,
                             ),
                             CaptureButton(
-                              label: 'Edit',
+                              label: l10n.edit,
                               variant: .tonal,
                               icon: const CaptureIcon(.edit),
                               onPressed: busy ? null : () => onCapture(.edit),
                             ),
                             CaptureButton(
-                              label: 'Copy',
+                              label: l10n.copy,
                               icon: const CaptureIcon(.copy),
                               onPressed: busy ? null : () => onCapture(.copy),
                             ),
@@ -987,25 +988,25 @@ class _SelectionTools extends StatelessWidget {
                     spacing: 12,
                     runSpacing: 4,
                     children: switch (extraction) {
-                      RecognizingText() => const [
-                        CaptureHint('Esc', 'Back to selection'),
+                      RecognizingText() => [
+                        CaptureHint('Esc', l10n.backToSelection),
                       ],
                       TextModelNeeded(:final progress) => [
                         if (progress == null)
-                          const CaptureHint('Enter', 'Download'),
-                        const CaptureHint('Esc', 'Back to selection'),
+                          CaptureHint('Enter', l10n.download),
+                        CaptureHint('Esc', l10n.backToSelection),
                       ],
                       null => [
                         if (action != null)
                           CaptureHint('Enter', actionLabel)
-                        else ...const [
-                          CaptureHint('Ctrl+C', 'Copy'),
-                          CaptureHint('Enter', 'Edit'),
+                        else ...[
+                          CaptureHint('Ctrl+C', l10n.copy),
+                          CaptureHint('Enter', l10n.edit),
                         ],
-                        const CaptureHint('Esc', 'Cancel'),
-                        if (resizable) ...const [
-                          CaptureHint('Shift', 'Keep ratio'),
-                          CaptureHint('←↑→↓', 'Nudge'),
+                        CaptureHint('Esc', l10n.cancel),
+                        if (resizable) ...[
+                          CaptureHint('Shift', l10n.keepRatio),
+                          CaptureHint('←↑→↓', l10n.nudge),
                         ],
                       ],
                     },
@@ -1132,16 +1133,16 @@ class _RegionPointerHints extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Drag to select an area. Click to capture this display.',
+    label: l10n.dragToSelectAnAreaClickTo,
     excludeSemantics: true,
-    child: const CaptureSurface(
-      padding: .symmetric(horizontal: 12, vertical: 8),
+    child: CaptureSurface(
+      padding: const .symmetric(horizontal: 12, vertical: 8),
       child: Row(
         mainAxisSize: .min,
         spacing: 12,
         children: [
-          CaptureHint('Drag', 'Select area'),
-          CaptureHint('Click', 'Full screen'),
+          CaptureHint(l10n.drag, l10n.selectArea),
+          CaptureHint(l10n.click, l10n.fullScreen),
         ],
       ),
     ),
@@ -1380,7 +1381,7 @@ class _ScrollingPanel extends StatelessWidget {
                 const CaptureIcon(.scrollCapture),
                 Flexible(
                   child: Text(
-                    'Scrolling capture',
+                    l10n.scrollingCapture,
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
@@ -1390,7 +1391,7 @@ class _ScrollingPanel extends StatelessWidget {
             Wrap(
               spacing: 8,
               children: [
-                CaptureKeycap('${scroll.frames} frames'),
+                CaptureKeycap(l10n.frameCount(count: scroll.frames)),
                 CaptureSizeBadge(
                   Size(scroll.width.toDouble(), scroll.height.toDouble()),
                 ),
@@ -1414,7 +1415,9 @@ class _ScrollingPanel extends StatelessWidget {
             ),
             LinearProgressIndicator(value: scroll.ready ? 1 : null),
             CaptureButton(
-              label: scroll.manual ? 'Scroll automatically' : 'Scroll by hand',
+              label: scroll.manual
+                  ? l10n.scrollAutomatically
+                  : l10n.scrollByHand,
               icon: const CaptureIcon(.scrollCapture),
               variant: .text,
               onPressed: busy ? null : onMode,
@@ -1424,23 +1427,23 @@ class _ScrollingPanel extends StatelessWidget {
               spacing: 4,
               children: [
                 CaptureButton(
-                  label: 'Cancel',
+                  label: l10n.cancel,
                   variant: .text,
                   onPressed: busy ? null : onBack,
                 ),
                 CaptureButton(
-                  label: 'Done',
+                  label: l10n.done,
                   icon: const CaptureIcon(.check),
                   onPressed: busy || scroll.frames == 0 ? null : onDone,
                 ),
               ],
             ),
-            const Wrap(
+            Wrap(
               spacing: 8,
               children: [
-                CaptureHint('Enter', 'Done'),
-                CaptureHint('M', 'Switch mode'),
-                CaptureHint('Esc', 'Back'),
+                CaptureHint('Enter', l10n.done),
+                CaptureHint('M', l10n.switchMode),
+                CaptureHint('Esc', l10n.back),
               ],
             ),
           ],

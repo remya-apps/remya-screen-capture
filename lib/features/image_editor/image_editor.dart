@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../../app.dart';
+import '../../l10n/l10n.dart';
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_color_picker.dart';
 import '../capture_controls/capture_icon.dart';
@@ -300,7 +301,7 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
         await widget.onCopy(png);
         if (mounted) {
           _saved = snapshot;
-          _notify('Screenshot copied to the clipboard');
+          _notify(l10n.screenshotCopiedToTheClipboard);
         }
       } else {
         final savedName = await widget.onSave(png, saveAs: saveAs);
@@ -309,11 +310,17 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
             _name = savedName.split('/').last;
             _saved = snapshot;
           });
-          _notify('Saved $_name');
+          _notify(l10n.saved(name: _name));
         }
       }
     } catch (error) {
-      if (mounted) _notify('${copy ? 'Copy' : 'Save'} failed. $error');
+      if (mounted) {
+        _notify(
+          copy
+              ? l10n.copyFailedWithError(error: error)
+              : l10n.saveFailedWithError(error: error),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -338,15 +345,15 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
       final discard = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Discard unsaved edits?'),
+          title: Text(l10n.discardUnsavedEdits),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep editing'),
+              child: Text(l10n.keepEditing),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard'),
+              child: Text(l10n.discard),
             ),
           ],
         ),
@@ -1031,7 +1038,7 @@ class _ImageEditorState extends State<ImageEditor> with _Eyedropper {
                   scale: view.scale,
                   child: MediaQuery.withNoTextScaling(
                     child: Semantics(
-                      label: 'Annotation text',
+                      label: l10n.annotationText,
                       child: CallbackShortcuts(
                         bindings: {
                           const SingleActivator(.enter, control: true):

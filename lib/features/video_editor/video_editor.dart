@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../../l10n/l10n.dart';
 import '../capture_controls/capture_buttons.dart';
 import '../capture_controls/capture_icon.dart';
 import '../capture_controls/capture_shortcuts.dart';
@@ -276,7 +277,7 @@ class _VideoEditorState extends State<VideoEditor> {
         await _seekFrame(player, _lastPlayablePosition(end));
       }
     } catch (error) {
-      if (mounted) _notify('Playback error. ${_message(error)}');
+      if (mounted) _notify(l10n.playbackError(message: _message(error)));
     }
   }
 
@@ -311,7 +312,7 @@ class _VideoEditorState extends State<VideoEditor> {
     try {
       await action(player);
     } catch (error) {
-      if (mounted) _notify('Playback error. ${_message(error)}');
+      if (mounted) _notify(l10n.playbackError(message: _message(error)));
     } finally {
       _transportBusy = false;
     }
@@ -351,7 +352,7 @@ class _VideoEditorState extends State<VideoEditor> {
       if (pause) await player.pause();
       if (mounted && request == _seekRequest) await _seekFrame(player, target);
     } catch (error) {
-      if (mounted) _notify('Playback error. ${_message(error)}');
+      if (mounted) _notify(l10n.playbackError(message: _message(error)));
     }
   }
 
@@ -389,7 +390,7 @@ class _VideoEditorState extends State<VideoEditor> {
     try {
       await command;
     } catch (error) {
-      if (mounted) _notify('Playback error. ${_message(error)}');
+      if (mounted) _notify(l10n.playbackError(message: _message(error)));
     }
   }
 
@@ -453,16 +454,18 @@ class _VideoEditorState extends State<VideoEditor> {
         if (fallback.exitCode != 0) throw StateError(fallback.stderr);
       }
     } catch (error) {
-      if (mounted) _notify('Could not open the folder. ${_message(error)}');
+      if (mounted) {
+        _notify(l10n.couldNotOpenTheFolder(message: _message(error)));
+      }
     }
   }
 
   Future<void> _copyPath(String path) async {
     try {
       await Clipboard.setData(ClipboardData(text: path));
-      if (mounted) _notify('Path copied');
+      if (mounted) _notify(l10n.pathCopied);
     } catch (error) {
-      if (mounted) _notify('Could not copy the path. ${_message(error)}');
+      if (mounted) _notify(l10n.couldNotCopyThePath(message: _message(error)));
     }
   }
 
@@ -475,7 +478,9 @@ class _VideoEditorState extends State<VideoEditor> {
     try {
       await openCaptureSettings(page: 'recording');
     } catch (error) {
-      if (mounted) _notify('Could not open settings. ${_message(error)}');
+      if (mounted) {
+        _notify(l10n.couldNotOpenSettingsWithMessage(message: _message(error)));
+      }
     }
   }
 
@@ -500,7 +505,7 @@ class _VideoEditorState extends State<VideoEditor> {
             : '$path$suffix',
       );
     } catch (error) {
-      if (mounted) _notify('Could not choose a path. ${_message(error)}');
+      if (mounted) _notify(l10n.couldNotChooseAPath(message: _message(error)));
     } finally {
       _choosingFile = false;
     }
@@ -519,7 +524,7 @@ class _VideoEditorState extends State<VideoEditor> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
@@ -540,9 +545,9 @@ class _VideoEditorState extends State<VideoEditor> {
       if (export != null) {
         if (export.cancellable) {
           if (!await _confirm(
-            title: 'Cancel the export?',
-            body: 'Your original recording is saved.',
-            action: 'Cancel export and close',
+            title: l10n.cancelTheExport,
+            body: l10n.yourOriginalRecordingIsSaved,
+            action: l10n.cancelExportAndClose,
           )) {
             return;
           }
@@ -608,9 +613,9 @@ class _VideoEditorState extends State<VideoEditor> {
       if (!mounted || !export.cancellable) return;
       if (replace &&
           !await _confirm(
-            title: 'Replace this file?',
+            title: l10n.replaceThisFile,
             body: destination,
-            action: 'Replace',
+            action: l10n.replace,
           )) {
         return;
       }
@@ -631,13 +636,13 @@ class _VideoEditorState extends State<VideoEditor> {
             spacing: 8,
             crossAxisAlignment: .center,
             children: [
-              const Text('Video exported'),
+              Text(l10n.videoExported),
               SnackBarAction(
-                label: 'Show in folder',
+                label: l10n.showInFolder,
                 onPressed: () => unawaited(_showFolder(destination)),
               ),
               SnackBarAction(
-                label: 'Copy path',
+                label: l10n.copyPath,
                 onPressed: () => unawaited(_copyPath(destination)),
               ),
             ],
@@ -690,8 +695,8 @@ class _VideoEditorState extends State<VideoEditor> {
                         videoTimecode(media.duration, media.fps),
                         '${media.width} × ${media.height}',
                         '${_number(media.fps)} fps',
-                        if (_systemTrack != null) 'System audio',
-                        if (_microphoneTrack != null) 'Microphone',
+                        if (_systemTrack != null) l10n.systemAudio2,
+                        if (_microphoneTrack != null) l10n.microphone,
                       ].join(' · '),
                 onMove: widget.onMoveWindow,
                 onUndo: _trim?.canUndo == true
@@ -802,7 +807,9 @@ class _VideoEditorState extends State<VideoEditor> {
                           Center(
                             child: Padding(
                               padding: const .all(20),
-                              child: Text('Preview unavailable. $error'),
+                              child: Text(
+                                l10n.previewUnavailable(error: error),
+                              ),
                             ),
                           )
                         else if (!_ready)
@@ -888,23 +895,23 @@ class _VideoEditorState extends State<VideoEditor> {
     showCaptureShortcuts(context, [
       [
         (
-          'Playback',
+          l10n.playback,
           [
-            ('Play / pause', ['Space']),
-            ('Previous frame', ['←', 'or', ',']),
-            ('Next frame', ['→', 'or', '.']),
-            ('Close', ['Esc']),
+            (l10n.playPause, ['Space']),
+            (l10n.previousFrame, ['←', 'or', ',']),
+            (l10n.nextFrame, ['→', 'or', '.']),
+            (l10n.close, ['Esc']),
           ],
         ),
       ],
       [
         (
-          'Trim',
+          l10n.trim,
           [
-            ('Set start', ['I']),
-            ('Set end', ['O']),
-            ('Undo', ['Ctrl', 'Z']),
-            ('Redo', ['Ctrl', 'Y']),
+            (l10n.setStart, ['I']),
+            (l10n.setEnd, ['O']),
+            (l10n.undo, ['Ctrl', 'Z']),
+            (l10n.redo, ['Ctrl', 'Y']),
           ],
         ),
       ],
@@ -994,44 +1001,41 @@ class _EditorBar extends StatelessWidget {
               ),
               CaptureIconButton(
                 icon: .undo,
-                label: 'Undo trim',
+                label: l10n.undoTrim,
                 shortcut: 'Ctrl+Z',
                 onPressed: onUndo,
               ),
               CaptureIconButton(
                 icon: .redo,
-                label: 'Redo trim',
+                label: l10n.redoTrim,
                 shortcut: 'Ctrl+Y',
                 onPressed: onRedo,
               ),
               const SizedBox(height: 24, child: VerticalDivider(width: 1)),
               CaptureIconButton(
                 icon: .folder,
-                label: 'Show recording in folder',
+                label: l10n.showRecordingInFolder,
                 onPressed: onFolder,
               ),
               PopupMenuButton<VoidCallback>(
-                tooltip: 'More options',
+                tooltip: l10n.moreOptions,
                 icon: const CaptureIcon(.more),
                 onSelected: (action) => action(),
                 itemBuilder: (context) => [
                   PopupMenuItem(
                     value: onCopy,
-                    child: const Text('Copy recording path'),
+                    child: Text(l10n.copyRecordingPath),
                   ),
                   PopupMenuItem(
                     value: onShortcuts,
-                    child: const Text('Keyboard shortcuts'),
+                    child: Text(l10n.keyboardShortcuts),
                   ),
-                  PopupMenuItem(
-                    value: onSettings,
-                    child: const Text('Settings'),
-                  ),
+                  PopupMenuItem(value: onSettings, child: Text(l10n.settings)),
                 ],
               ),
               CaptureIconButton(
                 icon: .close,
-                label: 'Close',
+                label: l10n.close,
                 onPressed: onClose,
               ),
             ],

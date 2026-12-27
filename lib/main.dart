@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
+import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
 import 'app.dart';
@@ -46,6 +47,7 @@ String? settingsPage(List<String> args) {
   final page = args.elementAtOrNull(1) ?? '';
   if (page.isNotEmpty &&
       page != remyaMaterialThemePageId &&
+      page != remyaLanguagePageId &&
       !settingsPages.any((entry) => entry.id == page)) {
     throw ArgumentError.value(page, 'page', 'Unknown settings page');
   }
@@ -101,7 +103,10 @@ Future<void> main(List<String> args) async {
       ),
     );
   });
-  await themeController.start();
+  await Future.wait([
+    themeController.start(),
+    RemyaLanguageController(client: coreClient).start(),
+  ]);
   if (entrypoint == .settings) {
     runApp(ScreenCaptureSettingsApp(page: page));
     return;

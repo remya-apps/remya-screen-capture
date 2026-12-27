@@ -6,6 +6,7 @@ import 'dart:ui' show Rect;
 
 import 'package:remya_client/remya_client.dart';
 
+import '../../l10n/l10n.dart';
 import '../../process_command.dart';
 import '../screenshot/capture_geometry.dart';
 
@@ -163,8 +164,10 @@ class RecordingStartCancelled implements Exception {
 
   @override
   String toString() => recording == null
-      ? 'Recording cancelled.'
-      : 'Recording cancelled. Saved the frames already recorded to ${recording!.path}.';
+      ? l10n.recordingCancelled
+      : l10n.recordingCancelledSavedTheFramesAlreadyRecorded(
+          path: recording!.path,
+        );
 }
 
 typedef RecordingProcessLauncher = Future<Process> Function(
@@ -445,14 +448,14 @@ class RecordingRun {
           'stop',
         ], timeout: const Duration(seconds: 12));
       } on StateError {
-        _stopWarning = 'The recorder did not acknowledge Stop.';
+        _stopWarning = l10n.theRecorderDidNotAcknowledgeStop;
       }
     }
     if (!useIpc || _stopWarning != null) _process.kill(.sigint);
     try {
       await _exit.timeout(const Duration(seconds: 8));
     } on TimeoutException {
-      _stopWarning = 'The recorder had to be terminated.';
+      _stopWarning = l10n.theRecorderHadToBeTerminated;
       _process.kill(.sigterm);
       try {
         await _exit.timeout(const Duration(seconds: 3));
@@ -478,7 +481,7 @@ class RecordingRun {
     final warnings = [
       ?_stopWarning,
       if (_stop == null || exitCode != 0)
-        'The recorder ended unexpectedly (exit $exitCode).',
+        l10n.theRecorderEndedUnexpectedlyExit(exitCode: exitCode),
     ];
     try {
       if (!await _mightHaveVideo()) {
@@ -518,7 +521,10 @@ class RecordingRun {
           : (options.systemAudio ? 1 : 0) + (options.microphone ? 1 : 0);
       if (tracks != expected) {
         warnings.add(
-          'The recorder produced $tracks of $expected requested audio tracks.',
+          l10n.theRecorderProducedOfRequestedAudioTracks(
+            tracks: tracks,
+            expected: expected,
+          ),
         );
       }
       // GSR adds one stream per -a, in argument order, including silent devices.
@@ -585,7 +591,7 @@ class RecordingRun {
     final devices = await _listAudioDevices(launch);
     final unavailable = [
       if (options.systemAudio && !devices.contains('default_output'))
-        'system audio',
+        l10n.systemAudio,
       if (options.microphone &&
           options.microphoneDevice.isEmpty &&
           !devices.contains('default_input'))
