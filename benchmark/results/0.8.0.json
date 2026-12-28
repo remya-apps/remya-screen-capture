@@ -1,0 +1,61 @@
+{
+  "version": "0.8.0",
+  "measured_at": "2026-12-28T23:48:47+08:00",
+  "environment": {
+    "machine": "Intel Core Ultra 7 255H",
+    "displays": 3
+  },
+  "passed": true,
+  "summary": "The region overlay opens in 201 ms with fast startup, which keeps 74 MiB resident at 0.1% of one CPU core while idle, or in 371 ms on demand (median of 10 opens across 3 displays, Intel Core Ultra 7 255H).",
+  "metrics": [
+    {
+      "name": "on_demand",
+      "unit": "ms",
+      "value": 371,
+      "samples": [
+        373,
+        378,
+        384,
+        346,
+        366,
+        368,
+        408,
+        359,
+        379,
+        369
+      ],
+      "limit": 500
+    },
+    {
+      "name": "resident",
+      "unit": "ms",
+      "value": 201,
+      "samples": [
+        229,
+        201,
+        175,
+        175,
+        184,
+        211,
+        199,
+        201,
+        222,
+        202
+      ],
+      "limit": 500
+    },
+    {
+      "name": "memory",
+      "unit": "MiB",
+      "value": 74,
+      "limit": 100
+    },
+    {
+      "name": "cpu",
+      "unit": "% of one core",
+      "value": 0.1,
+      "limit": 1
+    }
+  ],
+  "bundle_sha256": "72a6434320224d403e17310d61ebfb52bcd3cc727645f705a16729ea8bd0b707"
+}

@@ -1,7 +1,7 @@
 Rust backend third-party notices
 
 Locked Linux dependencies
-Cargo.lock SHA-256: 3845cb4ba423681ff9a9bc79e0107dc24abbe9435a03da0cbe44ea6883d37b58
+Cargo.lock SHA-256: 5d61160d2cba9fd63967fea435945a6e53ec21dc39a0530b67c28809f02873ed
 
 ========================================================================
 addr2line 0.27.1
@@ -1391,7 +1391,7 @@ LICENSE-MIT
 See byteorder 1.5.1, LICENSE-MIT.
 
 ========================================================================
-cc 1.14.0
+cc 1.16.0
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
@@ -3442,7 +3442,7 @@ LICENSE-MIT
 See adler2 2.0.1, LICENSE-MIT.
 
 ========================================================================
-libc 0.2.191
+libc 0.2.192
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
@@ -4506,7 +4506,7 @@ character per line. The models are not distributed with this application.
 The Apache License, Version 2.0 is reproduced under addr2line 0.27.1.
 
 ========================================================================
-proc-macro2 1.0.107
+proc-macro2 1.0.109
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
@@ -4516,7 +4516,7 @@ LICENSE-MIT
 See adler2 2.0.1, LICENSE-MIT.
 
 ========================================================================
-pxfm 0.2.2
+pxfm 0.2.4
 License: BSD-3-Clause OR Apache-2.0
 
 LICENSE-APACHE.md
@@ -4974,7 +4974,7 @@ LICENSE-MIT
 See backtrace 0.3.77, LICENSE-MIT.
 
 ========================================================================
-rustc-hash 2.1.4
+rustc-hash 2.1.5
 License: Apache-2.0 OR MIT
 
 LICENSE-MIT
@@ -5003,7 +5003,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ========================================================================
-rustix 1.1.6
+rustix 1.1.7
 License: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 
 COPYRIGHT
@@ -5147,7 +5147,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ========================================================================
-smallvec 1.16.6
+smallvec 1.16.7
 License: MIT OR Apache-2.0
 
 LICENSE-APACHE
@@ -5445,7 +5445,7 @@ LICENSE-MIT
 See bitflags 2.13.2, LICENSE-MIT.
 
 ========================================================================
-tokio 1.54.2
+tokio 1.55.0
 License: MIT
 
 LICENSE
@@ -5963,7 +5963,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ========================================================================
-zlib-rs 0.6.9
+zlib-rs 0.6.10
 License: Zlib
 
 LICENSE
