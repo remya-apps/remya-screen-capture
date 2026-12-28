@@ -9,7 +9,7 @@ import 'package:remya_ui/settings_ui.dart';
 import 'samples.dart';
 import 'support.dart';
 
-const _size = Size(1080, 680);
+const _size = Size(1280, 720);
 
 void main() {
   testWidgets('settings window', (tester) async {
@@ -56,6 +56,7 @@ void main() {
       verify: (tester, _) async {
         expect(find.text('Text recognition'), findsWidgets);
         expect(find.text('Recording'), findsOneWidget);
+        expect(find.text('Language'), findsOneWidget);
         expect(find.text('Color picker'), findsOneWidget);
         expect(find.text('Balanced'), findsWidgets);
       },

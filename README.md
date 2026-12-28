@@ -4,7 +4,7 @@
 
 <h1 align="center">Remy'a Screen Capture</h1>
 
-<h3 align="center">Screenshot, text recognition, screen recording, and color picker tool for Hyprland</h3>
+<h3 align="center">Screenshots, recording, text recognition, color picking, and pixel measurement for Hyprland</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
@@ -23,7 +23,7 @@
   <a href="docs/README.ja.md">日本語</a>
 </p>
 
-A keyboard-centric screen capture suite for Hyprland on Linux, combining region, window, scrolling, and direct-screen screenshots with offline text recognition, QR decoding, screen recording, and color picking. Built with **Flutter**, **Material Design 3 Expressive**, and **Rust** for a fast, cohesive capture-to-edit workflow.
+Remy'a Screen Capture can grab a region, a window, a scrolling page, or the screen under the pointer. Its keyboard shortcuts work across the capture overlay, annotation editor, and text review panel. It also records and trims video, decodes QR codes, samples colors, and measures distances on screen.
 
 > [!WARNING]
 > This software is currently in **Beta** and may contain bugs or instability. Features, behavior, CLI options, and configuration interfaces are still being refined and are subject to change.
@@ -98,7 +98,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ## ✨ Features
 
 <p align="center">
-  <img src="showcase/images/image-editor.svg" alt="Remy'a Screen Capture annotation editor" width="100%">
+  <img src="showcase/images/image-editor.svg" alt="Remy'a Screen Capture annotation editor" width="1280">
 </p>
 
 - **Full-scenario capture**: Region selection, window capture, direct current-screen screenshots, and automatic or manual vertical scrolling capture powered by `zwlr_virtual_pointer_v1` stitching.
@@ -111,39 +111,28 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ### Capture Modes
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="showcase/images/capture-modes.svg" alt="Capture overlay mode bar" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Region</strong>: Freehand or ratio-locked area selection with pixel-level keyboard nudging, clipboard copy, annotation editor, and automatic or manual scrolling capture</li>
-        <li><strong>Window</strong>: Instant Hyprland window detection and one-step capture across monitors</li>
-        <li><strong>Text</strong>: Direct region or window selection for offline OCR extraction</li>
-        <li><strong>QR code</strong>: Direct region or window QR scanning with automatic clipboard copy and web link detection</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="showcase/images/capture-modes.svg" alt="Capture overlay mode bar" width="605">
+</p>
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/capture-region.svg" alt="Region selection overlay" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/capture-qr.svg" alt="QR code capture mode" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Region selection</b>: Copy, annotate, or start vertical scrolling capture with keyboard hints</sub></td>
-    <td align="center"><sub><b>QR code mode</b>: Decode QR codes directly from any region or window</sub></td>
-  </tr>
-</table>
+The overlay switches between region, window, text recognition, and QR code modes. Window detection works across monitors.
+
+<p align="center">
+  <img src="showcase/images/capture-region.svg" alt="Region selection overlay" width="820">
+</p>
+
+**Region selection** supports a fixed aspect ratio, pixel-by-pixel keyboard adjustments, and vertical scrolling capture. The selection can go straight to the clipboard or the annotation editor.
+
+<p align="center">
+  <img src="showcase/images/capture-qr.svg" alt="QR code capture mode" width="820">
+</p>
+
+**QR scanning** decodes a region or window, copies the result to the clipboard, and recognizes web links.
 
 ### Text Recognition
 
 <p align="center">
-  <img src="showcase/images/text-review.svg" alt="Extracted text review panel" width="100%">
+  <img src="showcase/images/text-review.svg" alt="Extracted text review panel" width="1080">
 </p>
 
 - **Offline PP-OCRv6 engine**: Runs locally on `rten` with selectable Fast, Balanced, and Accurate Apache-2.0 models downloaded on demand.
@@ -152,21 +141,16 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ### Screen Recording & Video Editor
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="showcase/images/recording-hud.svg" alt="Live recording HUD toolbar" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Session controls</strong>: Live elapsed timer, pause/resume, and stop</li>
-        <li><strong>Live annotations</strong>: Fading laser pointer and freehand marker strokes with color and width controls during recording</li>
-        <li><strong>Audio and cursor</strong>: Microphone input selection before recording, with separate controls for system audio, microphone audio, and cursor visibility</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="showcase/images/recording-hud.svg" alt="Live recording HUD toolbar" width="496">
+</p>
+
+- **Session controls**: Live elapsed timer, pause/resume, and stop.
+- **Live annotations**: Fading laser pointer and freehand marker strokes with color and width controls during recording.
+- **Audio and cursor**: Microphone input selection before recording, with separate controls for system audio, microphone audio, and cursor visibility.
 
 <p align="center">
-  <img src="showcase/images/video-editor.svg" alt="Built-in video editor" width="100%">
+  <img src="showcase/images/video-editor.svg" alt="Built-in video editor" width="1280">
 </p>
 
 - **Frame-accurate trimming**: Filmstrip timeline preview, frame-by-frame stepping, and adjustable playback and export speed.
@@ -176,7 +160,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ### Color Picker
 
 <p align="center">
-  <img src="showcase/images/color-picker.svg" alt="Color picker result panel" width="540">
+  <img src="showcase/images/color-picker.svg" alt="Color picker result panel" width="640">
 </p>
 
 - **Multi-format output**: Real-time conversion across HEX, RGB, HSL, OKLCH, and other configured formats with configurable casing.
@@ -193,10 +177,12 @@ The ruler detects the nearest edges around the pointer and snaps selected areas 
 ### Settings
 
 <p align="center">
-  <img src="showcase/images/settings.svg" alt="Remy'a Screen Capture settings window" width="100%">
+  <img src="showcase/images/settings.svg" alt="Remy'a Screen Capture settings window" width="1280">
 </p>
 
-Covers screenshot filename patterns, recording defaults, color picker formats and history, offline text recognition models and layout preferences, background prewarm startup, and the shared Remya Material theme. All preferences are stored by Remya Core and apply immediately.
+The settings window covers screenshot filenames, recording defaults, color formats and history, OCR models and text layout, and startup behavior.
+
+Screen Capture supports 20 interface languages. It shares its language and Material theme with Bar and Launcher through Remya Core. The interface follows the system language by default.
 
 ## ⚡ Performance
 
