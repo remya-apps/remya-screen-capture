@@ -4,7 +4,7 @@
 
 <h1 align="center">Remy'a Screen Capture</h1>
 
-<h3 align="center">面向 Hyprland 的截图、文字识别、屏幕录制与取色工具</h3>
+<h3 align="center">面向 Hyprland 的截图、录制、文字识别、取色与像素测量</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="平台：Linux | Hyprland">
@@ -23,7 +23,7 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
-面向 Linux 上 Hyprland 的键盘优先屏幕采集套件，将区域、窗口、滚动与当前屏幕直截，同离线文字识别、二维码解码、屏幕录制和取色组合在一起。基于 **Flutter**、**Material Design 3 Expressive** 与 **Rust**，把采集到编辑连成快速、连贯的工作流。
+Remy'a Screen Capture 可以截取区域、窗口、滚动页面，或指针所在的屏幕。其键盘快捷键贯穿捕获浮层、标注编辑器和文字校对面板。它还可以录制并修剪视频、解码二维码、采样颜色，并在屏幕上测量距离。
 
 > [!WARNING]
 > 本软件目前处于 **Beta** 阶段，可能存在错误或不稳定。功能、行为、命令行选项与配置接口仍在完善中，可能发生变化。
@@ -98,7 +98,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ## ✨ 功能
 
 <p align="center">
-  <img src="../showcase/images/image-editor.svg" alt="Remy'a Screen Capture 标注编辑器" width="100%">
+  <img src="../showcase/images/image-editor.svg" alt="Remy'a Screen Capture 标注编辑器" width="1280">
 </p>
 
 - **全场景捕获**：区域选择、窗口捕获、当前屏幕直截，以及基于 `zwlr_virtual_pointer_v1` 拼接的自动或手动垂直滚动捕获。
@@ -111,39 +111,28 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ### 捕获模式
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/capture-modes.svg" alt="捕获浮层模式栏" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>区域</strong>：自由或锁定比例的区域选择，支持键盘像素级微调、复制到剪贴板、标注编辑器，以及自动或手动滚动捕获</li>
-        <li><strong>窗口</strong>：即时识别 Hyprland 窗口，并跨显示器一步完成捕获</li>
-        <li><strong>文字</strong>：直接选择区域或窗口，进行离线 OCR 提取</li>
-        <li><strong>二维码</strong>：直接对区域或窗口扫描二维码，自动复制到剪贴板并识别网页链接</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/capture-modes.svg" alt="捕获浮层模式栏" width="605">
+</p>
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/capture-region.svg" alt="区域选择浮层" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/capture-qr.svg" alt="二维码捕获模式" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>区域选择</b>：复制、标注，或在键盘提示下开始垂直滚动捕获</sub></td>
-    <td align="center"><sub><b>二维码模式</b>：直接从任意区域或窗口解码二维码</sub></td>
-  </tr>
-</table>
+浮层可在区域、窗口、文字识别和二维码模式之间切换。窗口检测可跨显示器工作。
+
+<p align="center">
+  <img src="../showcase/images/capture-region.svg" alt="区域选择浮层" width="820">
+</p>
+
+**区域选择**支持固定宽高比、键盘逐像素微调和垂直滚动捕获。选区可直接复制到剪贴板或进入标注编辑器。
+
+<p align="center">
+  <img src="../showcase/images/capture-qr.svg" alt="二维码捕获模式" width="820">
+</p>
+
+**二维码扫描**会解码区域或窗口，将结果复制到剪贴板，并识别网页链接。
 
 ### 文字识别
 
 <p align="center">
-  <img src="../showcase/images/text-review.svg" alt="提取文字的校对面板" width="100%">
+  <img src="../showcase/images/text-review.svg" alt="提取文字的校对面板" width="1080">
 </p>
 
 - **离线 PP-OCRv6 引擎**：在本地 `rten` 上运行，可选择 Fast、Balanced 与 Accurate 三档 Apache-2.0 模型，并按需下载。
@@ -152,21 +141,16 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ### 屏幕录制与视频编辑
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/recording-hud.svg" alt="录制中的 HUD 工具栏" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>会话控制</strong>：实时计时、暂停/继续与停止</li>
-        <li><strong>实时标注</strong>：录制期间使用会淡出的激光笔和手绘标记，并可调节颜色与粗细</li>
-        <li><strong>音频与光标</strong>：录制前选择麦克风输入，并分别控制是否包含系统音频、麦克风音频和光标</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/recording-hud.svg" alt="录制中的 HUD 工具栏" width="496">
+</p>
+
+- **会话控制**：实时计时、暂停/继续与停止。
+- **实时标注**：录制期间使用会淡出的激光笔和手绘标记，并可调节颜色与粗细。
+- **音频与光标**：录制前选择麦克风输入，并分别控制是否包含系统音频、麦克风音频和光标。
 
 <p align="center">
-  <img src="../showcase/images/video-editor.svg" alt="内置视频编辑器" width="100%">
+  <img src="../showcase/images/video-editor.svg" alt="内置视频编辑器" width="1280">
 </p>
 
 - **逐帧精确修剪**：胶片条时间线预览、逐帧步进，以及可调的播放与导出速度。
@@ -176,7 +160,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ### 取色器
 
 <p align="center">
-  <img src="../showcase/images/color-picker.svg" alt="取色结果面板" width="540">
+  <img src="../showcase/images/color-picker.svg" alt="取色结果面板" width="640">
 </p>
 
 - **多格式输出**：在 HEX、RGB、HSL、OKLCH 以及其他已配置格式之间实时转换，大小写可配置。
@@ -193,10 +177,12 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ### 设置
 
 <p align="center">
-  <img src="../showcase/images/settings.svg" alt="Remy'a Screen Capture 设置窗口" width="100%">
+  <img src="../showcase/images/settings.svg" alt="Remy'a Screen Capture 设置窗口" width="1280">
 </p>
 
-涵盖截图文件名模式、录制默认值、取色格式与历史、离线文字识别模型与版式偏好、后台预热启动，以及共享的 Remya Material 主题。所有偏好由 Remya Core 存储，并立即生效。
+设置窗口涵盖截图文件名、录制默认值、颜色格式与历史、OCR 模型与文字版式，以及启动行为。
+
+Screen Capture 支持 20 种界面语言。它通过 Remya Core 与 Bar 和 Launcher 共享语言和 Material 主题。界面默认跟随系统语言。
 
 ## ⚡ 性能
 

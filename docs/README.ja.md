@@ -4,7 +4,7 @@
 
 <h1 align="center">Remy'a Screen Capture</h1>
 
-<h3 align="center">Hyprland 向けのスクリーンショット、文字認識、画面録画、カラーピッカー</h3>
+<h3 align="center">Hyprland 向けのスクリーンショット、録画、文字認識、カラーピッカー、ピクセル計測</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="プラットフォーム: Linux | Hyprland">
@@ -23,7 +23,7 @@
   <strong>日本語</strong>
 </p>
 
-Linux 上の Hyprland 向けに、キーボード中心で使う画面キャプチャ一式です。領域、ウィンドウ、スクロール、現在の画面の直接撮影に、オフライン文字認識、QR デコード、画面録画、カラーピッカーを組み合わせています。**Flutter**、**Material Design 3 Expressive**、**Rust** で構築し、キャプチャから編集までを速くまとまった流れにしています。
+Remy'a Screen Capture は、領域、ウィンドウ、スクロールするページ、またはポインタ下の画面を撮れます。キーボードショートカットは、キャプチャオーバーレイ、注釈エディタ、テキスト確認パネルの全体で使えます。動画の録画とトリミング、QR コードのデコード、色のサンプリング、画面上の距離計測にも対応します。
 
 > [!WARNING]
 > このソフトウェアは現在 **Beta** であり、不具合や不安定な動作を含むことがあります。機能、挙動、CLI オプション、設定インターフェースは引き続き調整中で、変更されることがあります。
@@ -98,7 +98,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ## ✨ 機能
 
 <p align="center">
-  <img src="../showcase/images/image-editor.svg" alt="Remy'a Screen Capture の注釈エディタ" width="100%">
+  <img src="../showcase/images/image-editor.svg" alt="Remy'a Screen Capture の注釈エディタ" width="1280">
 </p>
 
 - **場面を選ばないキャプチャ**: 領域選択、ウィンドウキャプチャ、現在の画面の直接撮影、および `zwlr_virtual_pointer_v1` による結合を使った自動または手動の縦スクロールキャプチャ。
@@ -111,39 +111,28 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ### キャプチャモード
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/capture-modes.svg" alt="キャプチャオーバーレイのモードバー" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>領域</strong>: 自由または比率固定の領域選択。キーボードによるピクセル単位の微調整、クリップボードへのコピー、注釈エディタ、自動または手動のスクロールキャプチャ</li>
-        <li><strong>ウィンドウ</strong>: Hyprland のウィンドウを即座に検出し、複数モニタにわたってワンステップでキャプチャ</li>
-        <li><strong>テキスト</strong>: 領域またはウィンドウを直接選んで、オフライン OCR で抽出</li>
-        <li><strong>QR コード</strong>: 領域またはウィンドウを直接スキャンし、クリップボードへ自動コピーしてウェブリンクを検出</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/capture-modes.svg" alt="キャプチャオーバーレイのモードバー" width="605">
+</p>
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/capture-region.svg" alt="領域選択オーバーレイ" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/capture-qr.svg" alt="QR コードのキャプチャモード" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>領域選択</b>: コピー、注釈、またはキーボードのヒントから縦スクロールキャプチャを開始</sub></td>
-    <td align="center"><sub><b>QR コードモード</b>: 任意の領域またはウィンドウから QR コードを直接デコード</sub></td>
-  </tr>
-</table>
+オーバーレイは、領域、ウィンドウ、文字認識、QR コードのモードを切り替えます。ウィンドウ検出は複数のモニタにわたって動作します。
+
+<p align="center">
+  <img src="../showcase/images/capture-region.svg" alt="領域選択オーバーレイ" width="820">
+</p>
+
+**領域選択**は、固定の縦横比、キーボードによるピクセル単位の調整、縦スクロールキャプチャに対応します。選択範囲はそのままクリップボードへ送るか、注釈エディタへ渡せます。
+
+<p align="center">
+  <img src="../showcase/images/capture-qr.svg" alt="QR コードのキャプチャモード" width="820">
+</p>
+
+**QR スキャン**は領域またはウィンドウをデコードし、結果をクリップボードへコピーして、ウェブリンクを認識します。
 
 ### 文字認識
 
 <p align="center">
-  <img src="../showcase/images/text-review.svg" alt="抽出テキストの確認パネル" width="100%">
+  <img src="../showcase/images/text-review.svg" alt="抽出テキストの確認パネル" width="1080">
 </p>
 
 - **オフライン PP-OCRv6 エンジン**: ローカルの `rten` 上で動作します。Apache-2.0 の Fast、Balanced、Accurate モデルを選び、必要になったときにダウンロードします。
@@ -152,21 +141,16 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ### 画面録画と動画エディタ
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/recording-hud.svg" alt="録画中の HUD ツールバー" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>セッション操作</strong>: 経過時間のライブ表示、一時停止/再開、停止</li>
-        <li><strong>ライブ注釈</strong>: 録画中にフェードするレーザーポインタと自由線のマーカー。色と太さを調整できます</li>
-        <li><strong>音声とカーソル</strong>：録画前にマイク入力を選び、システム音声、マイク音声、カーソル表示を別々に制御します</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/recording-hud.svg" alt="録画中の HUD ツールバー" width="496">
+</p>
+
+- **セッション操作**: 経過時間のライブ表示、一時停止/再開、停止。
+- **ライブ注釈**: 録画中にフェードするレーザーポインタと自由線のマーカー。色と太さを調整できます。
+- **音声とカーソル**: 録画前にマイク入力を選び、システム音声、マイク音声、カーソル表示を別々に制御します。
 
 <p align="center">
-  <img src="../showcase/images/video-editor.svg" alt="内蔵の動画エディタ" width="100%">
+  <img src="../showcase/images/video-editor.svg" alt="内蔵の動画エディタ" width="1280">
 </p>
 
 - **フレーム単位のトリミング**: フィルムストリップのタイムラインプレビュー、1 フレームずつの移動、再生と書き出し速度の調整。
@@ -176,7 +160,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ### カラーピッカー
 
 <p align="center">
-  <img src="../showcase/images/color-picker.svg" alt="カラーピッカーの結果パネル" width="540">
+  <img src="../showcase/images/color-picker.svg" alt="カラーピッカーの結果パネル" width="640">
 </p>
 
 - **複数形式の出力**: HEX、RGB、HSL、OKLCH とその他の設定済み形式をリアルタイムに変換し、大文字と小文字も設定できます。
@@ -193,10 +177,12 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ### 設定
 
 <p align="center">
-  <img src="../showcase/images/settings.svg" alt="Remy'a Screen Capture の設定ウィンドウ" width="100%">
+  <img src="../showcase/images/settings.svg" alt="Remy'a Screen Capture の設定ウィンドウ" width="1280">
 </p>
 
-スクリーンショットのファイル名パターン、録画の初期値、カラーピッカーの形式と履歴、オフライン文字認識のモデルとレイアウト、バックグラウンドの事前起動、共有の Remya Material テーマを扱います。設定はすべて Remya Core が保存し、すぐに反映されます。
+設定ウィンドウは、スクリーンショットのファイル名、録画の初期値、色の形式と履歴、OCR モデルとテキストレイアウト、起動時の動作を扱います。
+
+Screen Capture は 20 のインターフェース言語に対応します。言語と Material テーマは、Remya Core を通じて Bar および Launcher と共有します。インターフェースは既定でシステムの言語に従います。
 
 ## ⚡ パフォーマンス
 

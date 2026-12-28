@@ -4,7 +4,7 @@
 
 <h1 align="center">Remy'a Screen Capture</h1>
 
-<h3 align="center">Screenshot-, Texterkennungs-, Bildschirmaufnahme- und Farbwähler-Werkzeug für Hyprland</h3>
+<h3 align="center">Screenshots, Aufnahme, Texterkennung, Farbwahl und Pixelmessung für Hyprland</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Plattform: Linux | Hyprland">
@@ -23,7 +23,7 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
-Eine tastaturzentrierte Bildschirmaufnahme-Suite für Hyprland unter Linux. Sie verbindet Bereichs-, Fenster-, Scroll- und Direktaufnahmen des aktuellen Bildschirms mit Offline-Texterkennung, QR-Decodierung, Bildschirmaufnahme und Farbwahl. Entwickelt mit **Flutter**, **Material Design 3 Expressive** und **Rust** für einen schnellen, geschlossenen Ablauf von der Aufnahme bis zur Bearbeitung.
+Remy'a Screen Capture nimmt einen Bereich, ein Fenster, eine scrollende Seite oder den Bildschirm unter dem Zeiger auf. Die Tastenkürzel gelten in der Aufnahmeüberlagerung, im Anmerkungseditor und im Prüfbereich für Text. Außerdem nimmt die Anwendung Videos auf und schneidet sie zu, decodiert QR-Codes, tastet Farben ab und misst Entfernungen auf dem Bildschirm.
 
 > [!WARNING]
 > Diese Software befindet sich derzeit in der **Beta** und kann Fehler oder Instabilität enthalten. Funktionen, Verhalten, CLI-Optionen und Konfigurationsschnittstellen werden noch verfeinert und können sich ändern.
@@ -98,7 +98,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ## ✨ Funktionen
 
 <p align="center">
-  <img src="../showcase/images/image-editor.svg" alt="Anmerkungseditor von Remy'a Screen Capture" width="100%">
+  <img src="../showcase/images/image-editor.svg" alt="Anmerkungseditor von Remy'a Screen Capture" width="1280">
 </p>
 
 - **Aufnahme für alle Situationen**: Bereichsauswahl, Fensteraufnahme, direkter Screenshot des aktuellen Bildschirms und automatische oder manuelle vertikale Scroll-Aufnahme mit Zusammenfügen über `zwlr_virtual_pointer_v1`.
@@ -111,39 +111,28 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ### Aufnahmemodi
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/capture-modes.svg" alt="Modusleiste der Aufnahmeüberlagerung" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Bereich</strong>: Freie oder verhältnisgesperrte Bereichsauswahl mit pixelgenauer Tastaturverschiebung, Kopieren in die Zwischenablage, Anmerkungseditor und automatischer oder manueller Scroll-Aufnahme</li>
-        <li><strong>Fenster</strong>: Sofortige Erkennung von Hyprland-Fenstern und Aufnahme in einem Schritt über mehrere Monitore</li>
-        <li><strong>Text</strong>: Direkte Bereichs- oder Fensterauswahl für die Offline-OCR-Extraktion</li>
-        <li><strong>QR-Code</strong>: Direktes Scannen eines Bereichs oder Fensters mit automatischem Kopieren in die Zwischenablage und Erkennen von Weblinks</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/capture-modes.svg" alt="Modusleiste der Aufnahmeüberlagerung" width="605">
+</p>
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/capture-region.svg" alt="Überlagerung der Bereichsauswahl" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/capture-qr.svg" alt="QR-Code-Aufnahmemodus" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Bereichsauswahl</b>: Kopieren, annotieren oder die vertikale Scroll-Aufnahme mit Tastaturhinweisen starten</sub></td>
-    <td align="center"><sub><b>QR-Code-Modus</b>: QR-Codes direkt aus einem beliebigen Bereich oder Fenster decodieren</sub></td>
-  </tr>
-</table>
+Die Überlagerung wechselt zwischen den Modi Bereich, Fenster, Texterkennung und QR-Code. Die Fenstererkennung funktioniert über mehrere Monitore hinweg.
+
+<p align="center">
+  <img src="../showcase/images/capture-region.svg" alt="Überlagerung der Bereichsauswahl" width="820">
+</p>
+
+**Bereichsauswahl** unterstützt ein festes Seitenverhältnis, pixelgenaue Tastaturanpassungen und vertikale Scroll-Aufnahme. Die Auswahl kann direkt in die Zwischenablage oder den Anmerkungseditor gehen.
+
+<p align="center">
+  <img src="../showcase/images/capture-qr.svg" alt="QR-Code-Aufnahmemodus" width="820">
+</p>
+
+**QR-Scan** decodiert einen Bereich oder ein Fenster, kopiert das Ergebnis in die Zwischenablage und erkennt Weblinks.
 
 ### Texterkennung
 
 <p align="center">
-  <img src="../showcase/images/text-review.svg" alt="Prüfbereich für extrahierten Text" width="100%">
+  <img src="../showcase/images/text-review.svg" alt="Prüfbereich für extrahierten Text" width="1080">
 </p>
 
 - **Offline-PP-OCRv6-Engine**: Läuft lokal auf `rten` mit den wählbaren Apache-2.0-Modellen Fast, Balanced und Accurate, die bei Bedarf heruntergeladen werden.
@@ -152,21 +141,16 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ### Bildschirmaufnahme und Videoeditor
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/recording-hud.svg" alt="HUD-Werkzeugleiste während der Aufnahme" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Sitzungssteuerung</strong>: Laufende Zeit, Pause/Fortsetzen und Stopp</li>
-        <li><strong>Live-Anmerkungen</strong>: Ausblendender Laserpointer und Freihandmarkierungen mit Farb- und Breitensteuerung während der Aufnahme</li>
-        <li><strong>Audio und Zeiger</strong>: Mikrofonauswahl vor der Aufnahme, mit getrennten Schaltern für Systemaudio, Mikrofon und Zeigersichtbarkeit</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/recording-hud.svg" alt="HUD-Werkzeugleiste während der Aufnahme" width="496">
+</p>
+
+- **Sitzungssteuerung**: Laufende Zeit, Pause/Fortsetzen und Stopp.
+- **Live-Anmerkungen**: Ausblendender Laserpointer und Freihandmarkierungen mit Farb- und Breitensteuerung während der Aufnahme.
+- **Audio und Zeiger**: Mikrofonauswahl vor der Aufnahme, mit getrennten Schaltern für Systemaudio, Mikrofon und Zeigersichtbarkeit.
 
 <p align="center">
-  <img src="../showcase/images/video-editor.svg" alt="Eingebauter Videoeditor" width="100%">
+  <img src="../showcase/images/video-editor.svg" alt="Eingebauter Videoeditor" width="1280">
 </p>
 
 - **Framegenauer Zuschnitt**: Filmstreifen-Vorschau der Zeitleiste, Einzelbildschritte und einstellbare Wiedergabe- und Exportgeschwindigkeit.
@@ -176,7 +160,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ### Farbwähler
 
 <p align="center">
-  <img src="../showcase/images/color-picker.svg" alt="Ergebnisfeld des Farbwählers" width="540">
+  <img src="../showcase/images/color-picker.svg" alt="Ergebnisfeld des Farbwählers" width="640">
 </p>
 
 - **Ausgabe in mehreren Formaten**: Echtzeitumrechnung zwischen HEX, RGB, HSL, OKLCH und weiteren konfigurierten Formaten, mit einstellbarer Groß- und Kleinschreibung.
@@ -193,10 +177,12 @@ Das Lineal erkennt die nächsten Kanten um den Zeiger und rastet ausgewählte Fl
 ### Einstellungen
 
 <p align="center">
-  <img src="../showcase/images/settings.svg" alt="Einstellungsfenster von Remy'a Screen Capture" width="100%">
+  <img src="../showcase/images/settings.svg" alt="Einstellungsfenster von Remy'a Screen Capture" width="1280">
 </p>
 
-Umfasst Dateinamensmuster für Bildschirmfotos, Aufnahmevorgaben, Formate und Verlauf des Farbwählers, Modelle und Layout-Einstellungen der Offline-Texterkennung, den vorgewärmten Start im Hintergrund und das gemeinsame Remya-Material-Thema. Alle Einstellungen speichert Remya Core, und sie gelten sofort.
+Das Einstellungsfenster umfasst Dateinamen von Screenshots, Aufnahmevorgaben, Farbformate und Verlauf, OCR-Modelle und Textlayout sowie das Startverhalten.
+
+Screen Capture unterstützt 20 Oberflächensprachen. Es teilt Sprache und Material-Thema über Remya Core mit Bar und Launcher. Die Oberfläche folgt standardmäßig der Systemsprache.
 
 ## ⚡ Leistung
 

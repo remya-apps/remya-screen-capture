@@ -4,7 +4,7 @@
 
 <h1 align="center">Remy'a Screen Capture</h1>
 
-<h3 align="center">Herramienta de capturas, reconocimiento de texto, grabación de pantalla y selector de color para Hyprland</h3>
+<h3 align="center">Capturas, grabación, reconocimiento de texto, selección de color y medición de píxeles para Hyprland</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Plataforma: Linux | Hyprland">
@@ -23,7 +23,7 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
-Una suite de captura de pantalla centrada en el teclado para Hyprland en Linux. Combina capturas de región, de ventana, con desplazamiento y directas de la pantalla actual con reconocimiento de texto sin conexión, decodificación de códigos QR, grabación de pantalla y selección de color. Creada con **Flutter**, **Material Design 3 Expressive** y **Rust** para un flujo rápido y coherente desde la captura hasta la edición.
+Remy'a Screen Capture puede capturar una región, una ventana, una página con desplazamiento o la pantalla bajo el puntero. Sus atajos de teclado funcionan en la superposición de captura, el editor de anotaciones y el panel de revisión de texto. También graba y recorta vídeo, decodifica códigos QR, toma muestras de color y mide distancias en pantalla.
 
 > [!WARNING]
 > Este software está en **Beta** y puede contener errores o inestabilidad. Las funciones, el comportamiento, las opciones de la CLI y las interfaces de configuración siguen refinándose y pueden cambiar.
@@ -98,7 +98,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ## ✨ Funciones
 
 <p align="center">
-  <img src="../showcase/images/image-editor.svg" alt="Editor de anotaciones de Remy'a Screen Capture" width="100%">
+  <img src="../showcase/images/image-editor.svg" alt="Editor de anotaciones de Remy'a Screen Capture" width="1280">
 </p>
 
 - **Captura para todo tipo de escenas**: selección de región, captura de ventana, captura directa de la pantalla actual y captura vertical automática o manual con desplazamiento, unida mediante `zwlr_virtual_pointer_v1`.
@@ -111,39 +111,28 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ### Modos de captura
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/capture-modes.svg" alt="Barra de modos de la superposición de captura" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Región</strong>: selección libre o con relación bloqueada, ajuste píxel a píxel con el teclado, copia al portapapeles, editor de anotaciones y captura automática o manual con desplazamiento</li>
-        <li><strong>Ventana</strong>: detección instantánea de ventanas de Hyprland y captura en un paso entre monitores</li>
-        <li><strong>Texto</strong>: selección directa de una región o ventana para la extracción OCR sin conexión</li>
-        <li><strong>Código QR</strong>: escaneo directo de una región o ventana, con copia automática al portapapeles y detección de enlaces web</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/capture-modes.svg" alt="Barra de modos de la superposición de captura" width="605">
+</p>
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/capture-region.svg" alt="Superposición de selección de región" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/capture-qr.svg" alt="Modo de captura de código QR" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Selección de región</b>: copiar, anotar o iniciar la captura vertical con desplazamiento mediante las indicaciones del teclado</sub></td>
-    <td align="center"><sub><b>Modo de código QR</b>: decodificar códigos QR directamente desde cualquier región o ventana</sub></td>
-  </tr>
-</table>
+La superposición cambia entre los modos de región, ventana, reconocimiento de texto y código QR. La detección de ventanas funciona entre monitores.
+
+<p align="center">
+  <img src="../showcase/images/capture-region.svg" alt="Superposición de selección de región" width="820">
+</p>
+
+**Selección de región** admite una relación de aspecto fija, ajustes píxel a píxel con el teclado y captura vertical con desplazamiento. La selección puede ir directamente al portapapeles o al editor de anotaciones.
+
+<p align="center">
+  <img src="../showcase/images/capture-qr.svg" alt="Modo de captura de código QR" width="820">
+</p>
+
+**Escaneo de QR** decodifica una región o ventana, copia el resultado al portapapeles y reconoce enlaces web.
 
 ### Reconocimiento de texto
 
 <p align="center">
-  <img src="../showcase/images/text-review.svg" alt="Panel de revisión del texto extraído" width="100%">
+  <img src="../showcase/images/text-review.svg" alt="Panel de revisión del texto extraído" width="1080">
 </p>
 
 - **Motor PP-OCRv6 sin conexión**: se ejecuta en local sobre `rten`, con los modelos Apache-2.0 Fast, Balanced y Accurate, que se descargan cuando hacen falta.
@@ -152,21 +141,16 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 
 ### Grabación de pantalla y editor de vídeo
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/recording-hud.svg" alt="Barra HUD de la grabación en vivo" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Controles de la sesión</strong>: temporizador en vivo, pausa/reanudación y detención</li>
-        <li><strong>Anotaciones en vivo</strong>: puntero láser que se desvanece y trazos a mano alzada, con controles de color y grosor durante la grabación</li>
-        <li><strong>Audio y cursor</strong>: selección de la entrada del micrófono antes de grabar, con controles separados para el audio del sistema, el audio del micrófono y la visibilidad del cursor</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/recording-hud.svg" alt="Barra HUD de la grabación en vivo" width="496">
+</p>
+
+- **Controles de la sesión**: temporizador en vivo, pausa/reanudación y detención.
+- **Anotaciones en vivo**: puntero láser que se desvanece y trazos a mano alzada, con controles de color y grosor durante la grabación.
+- **Audio y cursor**: selección de la entrada del micrófono antes de grabar, con controles separados para el audio del sistema, el audio del micrófono y la visibilidad del cursor.
 
 <p align="center">
-  <img src="../showcase/images/video-editor.svg" alt="Editor de vídeo integrado" width="100%">
+  <img src="../showcase/images/video-editor.svg" alt="Editor de vídeo integrado" width="1280">
 </p>
 
 - **Recorte con precisión de fotograma**: vista previa de la línea de tiempo en tira de fotogramas, avance fotograma a fotograma y velocidad ajustable de reproducción y exportación.
@@ -176,7 +160,7 @@ hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
 ### Selector de color
 
 <p align="center">
-  <img src="../showcase/images/color-picker.svg" alt="Panel de resultados del selector de color" width="540">
+  <img src="../showcase/images/color-picker.svg" alt="Panel de resultados del selector de color" width="640">
 </p>
 
 - **Salida en varios formatos**: conversión en tiempo real entre HEX, RGB, HSL, OKLCH y otros formatos configurados, con mayúsculas y minúsculas configurables.
@@ -193,10 +177,12 @@ La regla detecta los bordes más cercanos alrededor del puntero y ajusta las ár
 ### Ajustes
 
 <p align="center">
-  <img src="../showcase/images/settings.svg" alt="Ventana de ajustes de Remy'a Screen Capture" width="100%">
+  <img src="../showcase/images/settings.svg" alt="Ventana de ajustes de Remy'a Screen Capture" width="1280">
 </p>
 
-Cubre los patrones de nombre de los archivos de captura, los valores predeterminados de grabación, los formatos y el historial del selector de color, los modelos y las preferencias de diseño del reconocimiento de texto sin conexión, el arranque con precalentamiento en segundo plano y el tema Material compartido de Remya. Remya Core guarda todas las preferencias y se aplican de inmediato.
+La ventana de ajustes cubre los nombres de archivo de las capturas, los valores predeterminados de grabación, los formatos y el historial de color, los modelos OCR y el diseño del texto, y el comportamiento de arranque.
+
+Screen Capture admite 20 idiomas de interfaz. Comparte el idioma y el tema Material con Bar y Launcher a través de Remya Core. La interfaz sigue el idioma del sistema de forma predeterminada.
 
 ## ⚡ Rendimiento
 
