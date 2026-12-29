@@ -54,46 +54,11 @@ Add `inputs.remya-screen-capture.nixosModules.default` to your system’s `modul
 
 ### 1c. Manual Arch Linux installation from the release archive (x86_64)
 
-First install [Remya Core 0.7.0](https://github.com/remya-apps/remya-core/releases/tag/v0.7.0) or later. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remya-apps/remya-screen-capture/releases/tag/v0.8.0), verify the checksum, and run `tool/install.py`.
-
-Before upgrading, finish any recording and close Screen Capture. If Fast startup is running, stop it with `systemctl --user stop top.remya.screen_capture.gui.service`. The installer starts the service again in an active graphical session.
-
-```bash
-# Verify file checksum
-sha256sum -c SHA256SUMS --ignore-missing
-
-# Extract and install
-tar --zstd -xf remya_screen_capture-0.8.0-linux-x86_64.tar.zst
-cd remya_screen_capture-0.8.0-linux-x86_64
-python tool/install.py
-```
+See the [manual installation guide](https://apps.remya.top/docs/screen-capture/install#release-archive).
 
 ### 2. Hyprland Configuration
 
-Add keybindings to your Hyprland configuration (use the executable's absolute path if `~/.local/bin` is outside your session's `PATH`):
-
-```lua
--- Screenshot (region overlay)
-hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("remya_screen_capture"))
-
--- Capture the screen under the pointer and show the result bar
-hl.bind("Print", hl.dsp.exec_cmd("remya_screen_capture screen"))
-
--- Screen recording
-hl.bind("SUPER + R", hl.dsp.exec_cmd("remya_screen_capture record"))
-
--- Color picker
-hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("remya_screen_capture color"))
-
--- Screen ruler
-hl.bind("SUPER + SHIFT + M", hl.dsp.exec_cmd("remya_screen_capture ruler"))
-
--- Text recognition
-hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("remya_screen_capture text"))
-
--- Scan QR code
-hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("remya_screen_capture qr"))
-```
+See [Set up keyboard bindings](https://apps.remya.top/docs/screen-capture/install#set-up-keyboard-bindings) for the screenshot, recording, color picker, ruler, text and QR code keys.
 
 ## ✨ Features
 
